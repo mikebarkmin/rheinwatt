@@ -1,0 +1,354 @@
+# Fronts of protected houses in Oberkassel and Niederkassel (Düsseldorf), read off photographs. Used by build_facades.py.
+# Address, year and coordinates: lists of protected buildings in the German Wikipedia, CC BY-SA 4.0.
+# The last fields name the photograph on Wikimedia Commons that was looked at, its licence and its author.
+# address | year | lat | lon | wall trim base gable bay balcony roof flags | photograph | licence | author
+#   wall, trim  colours; trim "." is a lighter wall
+#   base        ground floor: = like the wall, g grey stone, s sandstone, d dark, w white, l darker than the wall, b red brick
+#   gable       t pointed, c curved, s stepped, r round, m broad dormer; at L M R as seen from the street; capital letter: over the whole front; - none
+#   bay         L M R, O one on either side, 2 two in the middle, - none;   balcony  L M R -
+#   roof        k dark, r red tiles
+#   flags       b brick, p stone, a arches on the ground floor, t timber framing, w/w2/w3 shutters (white, white, brown), h green shutters,
+#               B plain brickwork of the 1910s to 30s, V village house, P plain front
+Achillesstraße 3|1913–1914|51.23117|6.75743|e6cf9a . = - 2 - k a|Haus Achillesstraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Achillesstraße 5|1913–1914|51.23101|6.75746|e3c797 . = tM 2 - k .|Haus Achillesstraße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Achillesstraße 7|1913–1914|51.23085|6.75748|ece4d2 . = - 2 - k a|Haus Achillesstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Alt-Niederkassel 41, 47|Mitte 19. Jh.|51.239516|6.753367|6e5a54 efeeea = - - - k b,V,h|Alt Niederkassel 41, Düsseldorf 19. Mai 2020 (1).jpg|CC0|Kürschner (talk) 09:58, 19 May 2020 (UTC)
+Alt-Niederkassel 65|Ende 18. Jh.|51.24039|6.75216|74493c 2e2624 = - - - r b,V,t|Düsseldorf-Niederkassel Kornbrennerei Schmittmann.JPG|CC BY-SA 3.0|Marek Gehrmann
+Alt-Niederkassel 75|1641|51.24081|6.751955|eceae4 3a3c3a = - - - k V,h|Düsseldorf Alt-Niederkassel Gaststätte Meuser 3.jpg|CC BY-SA 3.0|Marek Gehrmann
+Alt-Niederkassel 101|1888|51.24141|6.7511|a88a62 4a6a70 = - - - r b,V,h|Alt Niederkassel 101, Düsseldorf 19. Mai 2020 (1).jpg|CC0|Kürschner (talk) 09:52, 19 May 2020 (UTC)
+Alt-Niederkassel 107|Mitte 18. Jh.|51.241669|6.75166|c8382e 2e2626 = - - - r V,t|Alt Niederkassel 107, Düsseldorf 19. Mai 2020 (2).jpg|CC0|Kürschner (talk) 09:58, 19 May 2020 (UTC)
+Barbarossaplatz 3|1904|51.23088|6.75221|f3f1ea . = cM M L k .|Haus Barbarossaplatz 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barbarossaplatz 4|1904–1905|51.23096|6.75202|ecdcc8 . d - M M k .|Haus Barbarossaplatz 4 an der Ecke zur Dominikanerstraße, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 1|1914|51.22951|6.74672|9a5a48 f0eeea = - M - k b|Haus Barmer Straße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 3|1913|51.22967|6.74673|b0705c e6ddcc = sM - - k b|Haus Barmer Straße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 12|1908|51.22993|6.7472|f1f1f0 8a3a38 = - - M k .|Haus Barmer Straße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 14|1907|51.23016|6.74718|ece0d3 . = CM M - k a|Haus Barmer Straße 14, Düsseldorf-Oberkassel 1.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 28|1906–1907|51.23072|6.74723|c9a868 . = cL L R k p,a|Haus Barmer Straße 28, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 30|1908|51.23081|6.74723|f2efe9 . = - M - k .|Haus Barmer Straße 30, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Barmer Straße 35|1906–1907|51.2307|6.74678|d9dadd . = cR M - r .|Barmer Straße 35, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenplatz 1|1898–1900|51.23128|6.74798|dc9a4e efd7a8 = cM M - r a|Haus Belsenplatz 1, Düsseldorf-Oberkassel 1.jpg|CC BY-SA 4.0|Jula2812
+Belsenplatz 2|1892|51.23154|6.74681|cbb98a d9cba4 l tM - - r b,a|Gebäude Alter Bahnhof Obekassel, Belsenplatz, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenplatz 3|1899–1900|51.23115|6.74768|8e4038 eeebe4 w cR R M k b,a|Haus Belsenplatz 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenstraße 6|1899–1900|51.23102|6.74646|f0efee cfdde6 = - - - k .|Haus Belsenstraße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenstraße 12|1904|51.23066|6.74577|8d8478 e8e4da s cR - - k h|Haus Belsenstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenstraße 19|1910–1911|51.23024|6.74583|e9dfc9 6b5a50 = sM - - k a|Haus Belsenstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Belsenstraße 33|1902|51.22985|6.745|e9e7e0 . = rM M M k a|Haus Belsenstraße 33, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 10|1907|51.2308|6.76091|e6d8c0 . = cM M - k .|Haus Brend'amourstraße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 12|1907|51.23071|6.76091|d8cebf . = tL M - k .|Haus Brend'amourstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 14|1907|51.23059|6.7609|c59a80 . = cR R L k .|Haus Brend'amourstraße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 16|1909|51.23049|6.76094|eae7e0 . = mM M - k .|Haus Brend'amourstraße 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 18|1909|51.2304|6.76093|eae7df . = tR - R k .|Haus Brend'amourstraße 18, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 20|1909|51.2303|6.76093|e9e1d6 . = mM O - k .|Haus Brend'amourstraße 20, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 28|1910–1911|51.22989|6.76091|ebe9e5 . = mM M - k .|Haus Brend'amourstraße 28, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 30|1914–1915|51.22973|6.76086|f4f3f1 . = sM - - k a|Haus Brend’amourstraße 30, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 32|1914|51.22937|6.76072|c9664a d98a6c = tM - - r a|Haus Brend'amourstraße 32, Düsseldorf-Oberkassel (03).jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 33|1913–1914|51.22891|6.76088|a8805e e6cfa4 = - O - k b,h|Haus Brend'amourstraße 33, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 49|1907|51.22844|6.76043|e6e9ec . = tM M - k .|Haus Brend'amourstraße 49, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 68|1910|51.22815|6.75953|f3ecdb . = TL R - k w|Haus Brend'amourstraße 68, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 70|1910|51.2281|6.75945|f2f2f1 . = TL L - k .|Haus Brend'amourstraße 70, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 72|1910|51.22806|6.75934|f2f3f4 . = CM - - k w|Haus Brend'amourstraße 72, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 74|1909–1910|51.22801|6.75926|f5f0e2 . s TM L - k a|Haus Brend'amourstraße 74, Düsseldorf-Oberkassel (02).jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 76|1908–1910|51.22796|6.75917|f3f2ee . = cL L - k .|Haus Brend'amourstraße 76, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 78|1908–1909|51.22792|6.75908|f4f4f3 . = cL L - k .|Haus Brend'amourstraße 78, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Brend’amourstraße 80|1908–1909|51.22787|6.75899|f2f3f4 . = tR R - k a|Haus Brend'amourstraße 80, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 39|1898–1899|51.22964|6.75346|a83f38 efe9e0 = tR R - k b,a|Haus Cheruskerstraße 39, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 41|1900–1901|51.22968|6.75334|a0453f ebe4dc = tL L - k b,a|Haus Cheruskerstraße 41, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 43|1904|51.22974|6.75317|f2f2ee . d cM M - k a|Haus Cheruskerstraße 43, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 48|1905–1906|51.23025|6.75242|f3f4f5 6a6a68 = mM M L k a|Haus Cheruskerstraße 48, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 49|1900|51.2299|6.75267|d9dbe0 4d5166 g cM M - k p|Haus Cheruskerstraße 49, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 51|1899–1900|51.22994|6.75255|ecd298 f3ecdc g sR R - r b|Haus Cheruskerstraße 51, Düsseldorf-Oberkassel (in 2020).jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 53|1900|51.22999|6.75242|eef0f3 8a4a42 = cR R - r a|Haus Cheruskerstraße 53, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 57|1903|51.23004|6.7523|f1f2f5 . l sL - - k a|Haus Cheruskerstraße 57, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 59|1903|51.23007|6.75217|f2f2f0 3a3236 l TR - - k t,a|Haus Cheruskerstraße 59, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 61|1901–1902|51.23011|6.75204|e6e5e3 . = rR R - k a|Haus Cheruskerstraße 61, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 67a|1899|51.23027|6.75144|f4f4f3 . d cM - - k .|Haus Cheruskerstraße 67a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cheruskerstraße 69|1902–1903|51.23043|6.75103|8c4a3e e6e0d4 = cM M - r b,a|Haus Cheruskerstraße 69 Ecke Dominikanerstraße, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Cimbernstraße 3, 5|1927–1928|51.22741|6.75657|dd8e5c e6a274 = sM - - k .|Haus Cimbernstrasse 3 und 5 in Duesseldorf-Oberkassel, von Westen.jpg|CC BY 3.0|Wiegels
+Columbusstraße 7|1911–1912|51.23135|6.7432|c9b283 4a4038 = TM R - k p,t|Haus Columbusstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Columbusstraße 9|1909|51.23136|6.7431|8a6248 cdb084 = CM L - k b|Haus Columbusstraße 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Columbusstraße 11|1906|51.23135|6.74297|e9e7e2 . = mM M - k .|Haus Columbusstraße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Comeniusstraße 1|1910 und 1954|51.23441|6.75237|efdcb2 cdb07a s - M - k a,p|Eingangsportal Comenius-Gymnasium von 1912, heute Creativhaus "comenius eins", Comeniusstraße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 2|1903|51.23112|6.75163|efeeec 98493f d cM - - r a|Haus Dominikanerstraße 2 (illuminiert), Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 3|1907|51.23083|6.75188|f3ecdc . d rM M - k .|Haus Dominikanerstraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 4|1903|51.23102|6.75151|e8e4da . d cR - - k .|Haus Dominikanerstraße 4 mit Eisenwaren, Haus- und Küchengeräte Reinhold Cowalsky, um 1905.jpg|Public domain|unbekannter Fotograf, um 1905
+Dominikanerstraße 5|1906–1907|51.23071|6.75179|ecebea . d TM M M k .|Haus Dominikanerstraße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 6|1903|51.23091|6.75145|cfcfae e8e6cc w mM M L k .|Haus Dominikanerstraße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 7|1906–1907|51.23062|6.75169|ece5dc . w cM M - k .|Haus Dominikanerstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 10|1906|51.23072|6.75129|f0e6d0 . = CM M - k a|Haus Dominikanerstraße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 11a|1899|51.23013|6.75129|cfc6b0 b8684a l - - - k b,a|Haus Dominikanerstraße 11a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 12|1904|51.23061|6.75118|e6e2da . g - M - k .|Haus Dominikanerstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 14|1902|51.23032|6.75095|f0f0f0 34373d = TL M - k a,t|Haus Dominikanerstraße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 15|1902|51.23005|6.75122|b9a98c cdbf9f = - - - k p|Haus Dominikanerstraße 15, Düsseldorf-Oberkassel, Architekt Carl Schaumburg in 1902.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 17|1902|51.22998|6.75117|d6b978 a4683f = TM M M k b,a|Haus Dominikanerstraße 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 19|1902|51.2299|6.75111|c9893f 9a5a36 = - M M k b,a|Haus Dominikanerstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 21|1902|51.22983|6.75105|d4b06a 9c5f3c = TM M - k b,a|Haus Dominikanerstraße 21, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 22|1900|51.22972|6.75041|efdfbf . = TL - R k a|Haus Dominikanerstraße 22, Düsseldor-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 23|1903|51.22975|6.75097|7f3a34 efe6d8 = cM M - k b|Haus Dominikanerstraße 23, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Dominikanerstraße 24|1902|51.22965|6.75035|e0bd72 f0deb0 = cM R - k b|Haus Dominikanerstraße 24, Düsseldor-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakeplatz 1|1899–1900|51.22924|6.75297|b85442 f0e2c4 = tR R - k b,a|Haus Drakeplatz 1, Düsseldor-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Drakeplatz 2|1904|51.22934|6.75292|eae7e0 . = cM - - k .|Haus Drakeplatz 2, Düsseldor-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Drakeplatz 3|1904|51.22936|6.75239|f0dfbf . = sL L L k .|Haus Drakeplatz 3, Düsseldor-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakeplatz 6|1905–1906|51.22887|6.75222|e8e9ea . = - M - r .|Haus Drakeplatz 6, Düsseldor-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakeplatz 7|1905|51.22885|6.7526|eceeef . = - M - k .|Haus Drakeplatz 7, Düsseldor-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 1|1907–1908|51.23062|6.75306|cbb793 . = rM M - k p|Haus Drakestraße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 3|1907–1908|51.23055|6.75308|c6ad84 . = - O - k p,a|Haus Drakestraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 5|1905–1906|51.23047|6.75311|c7ae85 . = rM M - k p|Haus Drakestraße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 7|1904|51.23039|6.75313|cdb692 . = - - - k p|Haus Drakestraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 9|1904–1905|51.2303|6.75316|b9a688 . = - - M k p|Haus Drakestraße 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 11|1905–1906|51.23021|6.75319|cbb68e . = rM M - k p|Haus Drakestraße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 15|1907–1908|51.23014|6.75321|c4a877 . = - O - k p,a|Haus Drakestraße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 15a|1909|51.23005|6.75324|f2eed8 9c5a44 b - L - r w3,a|Haus Drakestraße 15a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 17|ca. 1908|51.22967|6.75307|eee9da . = CM M - k .|Haus Drakestraße 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 19|1900|51.22959|6.75303|eadfc8 a0563f b - - - k a|Haus Drakestraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 21|1899|51.22952|6.753|eeeade 9c5744 b tL - - k a|Haus Drakestraße 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 22, Cheruskerstraße 47|1901|51.22982|6.75276|9c5c60 efe9e4 = tM M - k a|Häuser Drakestraße 22, Cheruskerstraße 47, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 23|1899–1900|51.22944|6.75296|cf8292 f4eeee = cR R - k .|Haus Drakestraße 23, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 24|1898–1899|51.2297|6.75268|f1eee6 8e5a3e b mR - - k a|Haus Drakestraße 24, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 26|1898|51.22962|6.75263|f1efea b04a38 b tR - - k a|Haus Drakestraße 26, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 28|1898–1899|51.22953|6.75259|f1efea b04a38 b tL - - k a|Haus Drakestraße 28, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 30|1899|51.22946|6.75256|f0eee8 98503e = tL - - k a|Haus Drakestraße 30, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Drakestraße 32|1906|51.22937|6.75253|e7e8ea . = rM M - k a|Haus Drakestraße 32 an der Ecke zum Drakeplatz, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 6|1904–1905|51.22702|6.75843|efdcb8 . l cM M L k .|Haus Düsseldorfer Straße 6, Düsseldorf-Oberkassel (Okt. 2017).jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 8|1905–1906|51.22708|6.75829|a8483e eee6d8 = CL M - k a|Haus Düsseldorfer Straße 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 10|1906|51.22711|6.75812|ebe8df . = CM M L k a|Haus Düsseldorfer Straße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 12|1905–1906|51.22709|6.75795|6f8fae e6eaee = tM M R k a|Haus Düsseldorfer Straße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 14, 16|1909|51.22712|6.75771|e6dcb4 . = mM - L r .|Haus Düsseldorfer Straße 14, 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 19|1903|51.22707|6.75567|bd6a56 e6dccb = - - - k b|Haus Düsseldorfer Straße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 23|1904–1905|51.2271|6.75537|a65546 eee9df = rL L - k b,a|Haus Düsseldorfer Straße 23, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 25a|1907–1908|51.22714|6.75506|e8d3a4 . = tR - - r .|Haus Düsseldorfer Straße 25a, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 31|1924–1925|51.22732|6.75388|a87660 c49a84 = SM - - k b|Haus Düsseldorfer Straße 31, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 37|1904|51.22742|6.7535|b8323a e6dfca = sL L L k .|Haus Düsseldorfer Straße 37, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 39|1902|51.22745|6.75337|dcd8cf . = CL - - k .|Haus Düsseldorfer Straße 39, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 49|1910|51.22765|6.75252|eeeae0 9a9a94 = cL R - k .|Haus Düsseldorfer Straße 49, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 50|ca. 1892|51.22784|6.7539|b46f58 c98f74 = - - - k b|Haus Düsseldorfer Straße 50, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 51|1911|51.22768|6.75242|ece4d8 5a5450 = TR - - k .|Haus Düsseldorfer Straße 51, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 53|1910–1911|51.2277|6.7523|f0ede6 . = rM M - r .|Haus Düsseldorfer Straße 53, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 55|1910|51.22774|6.75218|80828a c9c9cc = mM - M k .|Haus Düsseldorfer Straße 55, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 57|1910–1911|51.22776|6.75205|efe6d6 dcc690 b CL L - k .|Haus Düsseldorfer Straße 57, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 59|1905–1906|51.22779|6.75193|98453a d6c6b4 = TR - - k b,t|Haus Düsseldorfer Straße 59, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 61|1911–1912|51.22781|6.7518|a77a63 dbc492 = CM L - k b|Haus Düsseldorfer Straße 61, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 63|1910–1911|51.22784|6.75169|ecd28e 8c4436 = TM - - k w3|Haus Düsseldorfer Straße 63, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 69a|1924–1925|51.22795|6.75122|a4644e e8e0d2 = CM - - k b,w3|Haus Düsseldorfer Straße 69a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 71|1924–1925|51.22797|6.75111|a1604b d8d0c4 = mM R - k b,w3|Haus Düsseldorfer Straße 71, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 71a|1924–1925|51.228|6.75101|a4685a e4dca8 = - L - k b,w2|Haus Düsseldorfer Straße 71a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 73|1924–1925|51.22802|6.7509|a35e4c e8e2d8 = SM R - k b,w3|Haus Düsseldorfer Straße 73, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 77|1912–1913|51.22813|6.75041|f1efea . = CM - - k .|Haus Düsseldorfer Straße 77, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 83|1913–1914|51.2282|6.75009|c9b796 . = RM L - k p|Haus Düsseldorfer Straße 83, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Düsseldorfer Straße 85|1914–1915|51.22822|6.74995|b8a68c . = RM L L k p|Haus Düsseldorfer Straße 85, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 1|1911|51.22996|6.74873|eff0ec . = - M - k .|Haus Glücksburger Straße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 2|1907|51.23021|6.74844|f0e2bd c8a056 s cL R - k a|Haus Glücksburger Straße 2, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 3|1907–1908|51.22996|6.74853|a5977d . = - R - k p|Haus Glücksburger Straße 3, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 4|1906–1907|51.23019|6.74834|f0e6cc e0cd9c = mL L - k .|Haus Glücksburger Straße 4, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 5|1907–1908|51.22995|6.74842|dcd0b8 . = cL - - k p|Haus Glücksburger Straße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 6|1909–1910|51.2302|6.74823|efe9da . = TL L L k .|Haus Glücksburger Straße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 7|1907|51.22994|6.74832|e3e4e6 . d TM L - k .|Haus Glücksburger Straße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 8|1906|51.23019|6.74813|e6d9b9 . = tM - - k p,a|Haus Glücksburger Straße 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 9|1907–1908|51.22994|6.74821|f0f0ef . = cL M - k .|Haus Glücksburger Straße 9, Düsseldorf-Oberkassel (02).jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 10|1906|51.23018|6.74803|dac6a0 . = cR - - k p,a|Haus Glücksburger Straße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 11|ca.1907|51.22994|6.7481|8c5248 e2c0a8 = CM - - k b,a|Haus Glücksburger Straße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 12|1906|51.23018|6.74792|d0b797 . = tL - - k p,a|Haus Glücksburger Straße 12, Düsseldorf-Oberkassel (02).jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 14|1906–1907|51.23018|6.74781|cddac8 c4a98c = TM - - k a|Haus Glücksburger Straße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 15|1907–1908|51.22994|6.748|f3f1ea . = CM M - k .|Haus Glücksburger Straße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 16|1906|51.23018|6.7477|d0c29d . = - - - k p|Haus Glücksburger Straße 18 und 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 17|1907–1908|51.22993|6.74789|a65142 efe9dc = CM - - k b,a|Haus Glücksburger Straße 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 18|1906|51.23018|6.7476|d0c29d . = - - - k p|Haus Glücksburger Straße 18 und 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 19|1908|51.22993|6.74778|f2eee4 . = tM - M k .|Haus Glücksburger Straße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 20|1906–1907|51.23017|6.74749|f1eee8 . = CM L - k a|Haus Glücksburger Straße 20, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 21|1908–1909|51.22993|6.74768|e9deba . = CM - M k .|Haus Glücksburger Straße 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 23|1909|51.22992|6.74758|eeeee8 cdd0bc = CM M - k .|Haus Glücksburger Straße 23, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 24|1907|51.23016|6.74729|dcd8cb efefea b cL - - k a|Haus Glücksburger Straße 24, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 25|1908|51.22992|6.74747|bb5a4a e6dccb = CM - - k b|Haus Glücksburger Straße 25, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Glücksburger Straße 27|1908|51.22993|6.74735|eadfb9 a8604c = rL L - k .|Haus Glücksburger Straße 27, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Hansaallee 9, 11, 11a, 11b|1897, 1912 und 1951|51.23514|6.74208|efece4 7a4034 b tM - - k a|Gebäude Hansaallee 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 3.0|Taurus65
+Heerdter Sandberg 15–35, 44–52, Hansaallee 33|1927, 1928, 1936–1937|51.23625|6.73733|9a5a40 e8e2d4 = - - - k b,B|Haeuser Heerdter Sandberg 29 bis 35 in Duesseldorf-Oberkassel, von Suedwesten.jpg|CC BY-SA 3.0|Jörg Wiegels
+Kaiser-Friedrich-Ring 1|1905|51.23202|6.762|c0a884 . = tR - - k p,a|Brückenschlösschen, Kaiser-Friedrich-Ring 1 Ecke Luegplatz, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 6|1903|51.23255|6.76197|cbbfa0 40343a g TL M L k t,a|Haus Kaiser-Friedrich-Ring 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 7|1904|51.23266|6.76198|f1f1f3 a08c7c = cR O L r .|Haus Kaiser-Friedrich-Ring 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 8|1904|51.23276|6.76198|f1f1f3 a08c7c = CM O R r .|Haus Kaiser-Friedrich-Ring 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 9|1903–1905|51.23285|6.76199|efe8d6 . = CM - M k a|Haus Kaiser-Friedrich-Ring 9 (Düsseldorf-Oberkassel) (01).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 10|1903|51.23293|6.76198|f0efec c8bca8 = CM - R k a|Haus Kaiser-Friedrich-Ring 10 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 11|1903–1904|51.23302|6.76197|f2f1ee . = CM M M k .|Haus Kaiser-Friedrich-Ring 11 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 12|1904|51.23311|6.76194|657a68 eef0ee = tR R - k .|Haus Kaiser-Friedrich-Ring 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 15|1904|51.2333|6.76191|f3efe8 a8906c = tR - R k .|Haus Kaiser-Friedrich-Ring 15 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 16|1903–1904|51.23339|6.76189|b7a68a . = cR R L k p|Haus Kaiser-Friedrich-Ring 16 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 20|1908|51.2339|6.76175|8c5048 a88a70 = - L M k b|Haus Kaiser-Friedrich-Ring 20 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 22|1904|51.2341|6.76167|bfae90 . = CM - M k p|Haus Kaiser-Friedrich-Ring 22 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 24|1927–1928|51.23427|6.7616|9a5c56 efe6d6 = - - - k b|Haus Kaiser-Friedrich-Ring 24 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 25|1925|51.23437|6.76156|ac9880 . = tM - - k p|Haus Kaiser-Friedrich-Ring 25 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 28|1905–1906|51.23455|6.76147|b9a78a . = cM M R k p,a|Haus Kaiser-Friedrich-Ring 28 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 33|1907–1908|51.23499|6.76122|b9a784 . = - - - k p|Haus Kaiser-Friedrich-Ring 33 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 42|1907|51.23564|6.76074|c2ae96 . = rM M - r p|Haus Kaiser-Friedrich-Ring 42 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 43|1911|51.23571|6.76069|b8a384 . = TM M - r p|Haus Kaiser-Friedrich-Ring 43 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 44|1908–1909|51.23578|6.76063|b2a68e . = - - R k p|Haus Kaiser-Friedrich-Ring 44 (Düsseldorf-Oberkassel).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Friedrich-Ring 62|1927|51.237138|6.759573|8a4440 e4ddd4 = - - - k b,B|Kaiser-Friedrich-Ring 62, Düsseldorf 19. Mai 2020 (2).jpg|CC0|Kürschner (talk) 10:33, 19 May 2020 (UTC)
+Kaiser-Wilhelm-Ring 1|1902|51.23113|6.76204|e8cfa8 a08274 l - O - k .|Haus Kaiser-Wilhelm-Ring 1, Düsseldorf-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 2|1902–1903|51.23099|6.76204|eceef0 . = tL - L k .|Haus Kaiser-Wilhelm-Ring 2, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 3|1905–1906|51.23091|6.76203|f2f2f0 5a4c40 d CM - R k a|Haus Kaiser-Wilhelm-Ring 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 4|1904–1905|51.23083|6.76203|f3f4f5 9a6a54 s rR - R r .|Haus Kaiser-Wilhelm-Ring 4 und 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 5|1904–1905|51.23077|6.76204|f3f4f5 9a6a54 s rR - R r .|Haus Kaiser-Wilhelm-Ring 4 und 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 6|1904–1905|51.2307|6.76204|f3f4f5 b09468 s TM - R k t|Haus Kaiser-Wilhelm-Ring 6 und 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 7|1904–1905|51.23063|6.76205|f3f4f5 b09468 s TM - R k t|Haus Kaiser-Wilhelm-Ring 6 und 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 8|1904–1905|51.23055|6.76208|c0ad86 . = cL - L k p|Haus Kaiser-Wilhelm-Ring 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 9|1904|51.23048|6.76208|b8a27c . = cL - L k p|Haus Kaiser-Wilhelm-Ring 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 10|1905|51.2304|6.76208|bfa878 . = cL - R k p,a|Haus Kaiser-Wilhelm-Ring 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 14|1903–1904|51.23022|6.76208|c0ab78 . = cL L - k p,a|Haus Kaiser-Wilhelm-Ring 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 17|1903|51.22998|6.76206|eef0f2 . = cR L - k .|Haus Kaiser-Wilhelm-Ring 17, Düsseldorf-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 18|1899|51.2299|6.76204|a4382e c8a888 = sM M M k b|Haus Kaiser-Wilhelm-Ring 18, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 19|1905–1906|51.2298|6.76203|bda68c . = cM L - k p|Haus Kaiser-Wilhelm-Ring 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 22|1905–1906|51.22957|6.76198|efe9d2 d9bd7c = - R - k a|Haus Kaiser-Wilhelm-Ring 22, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 23|1905–1906|51.22949|6.76195|efe9d8 d4b98a = tR O - r a|Haus Kaiser-Wilhelm-Ring 23 an der Ecke zur Salierstraße, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 24|1907|51.22921|6.76182|f0f0ee c9b48a s cR L R k .|Haus Kaiser-Wilhelm-Ring 25 und 24, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 25|1907|51.22911|6.76181|f0f0ee c9b48a s tM L R k t|Haus Kaiser-Wilhelm-Ring 25, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 27|1904|51.22902|6.76174|efeeea . = CM - - k .|Kaiser-Wilhelm-Ring 27, Casa Viola, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 33|1906|51.22862|6.76145|c4aa78 . = tM - M k p|Haus Kaiser-Wilhelm-Ring 33, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 34, 35|1908–1909|51.22852|6.76136|efebe4 96604c = rL O M k .|Haus Kaiser-Wilhelm-Ring 35 und 34, Düsseldorf-Oberkassel, Wilhelm Saddeler.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 36|1900–1901|51.22834|6.76117|e2d8e6 f2eef2 = - - O k .|Lila Haus, Kaiser-Wilhelm-Ring 36, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 37|1906–1907|51.22818|6.761|efe8c8 . = CR - L k .|Haus Kaiser-Wilhelm-Ring 37, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Kaiser-Wilhelm-Ring 41|1899|51.22786|6.76062|ddd3dc f1edf0 = SM M L k .|Haus Kaiser-Wilhelm-Ring 41, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Lanker Straße 1|1904|51.23223|6.74671|eadfba . d tL O - k .|Haus Lanker Straße 1, Düsseldorf-Oberkassel 1.jpg|CC BY-SA 4.0|Jula2812
+Lanker Straße 2|1902–1903|51.23209|6.7471|f2f0ea . = cM M - r a|Haus Lanker Straße 2, Düsseldorf-Oberkassel 1.jpg|CC BY-SA 4.0|Jula2812
+Leostraße 1a|1898–1899|51.23186|6.76088|e9e2da a84a3c = cM M - k a|Prinzinger, Leostraße 1a, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Lohengrinstraße 10|1907|51.23173|6.74062|eeeeea 5c6670 = TM M - k t|Haus Lohengrinstraße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Lohengrinstraße 12|1907|51.23182|6.74062|e9e6da c8c4b4 = mR R - k .|Haus Lohengrinstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 3|1910|51.23137|6.76062|e6e0e4 . d mM M - k .|Haus Luegallee 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 5|1910–1911|51.23136|6.76035|f0f0ee . l mM - - k .|Haus Luegallee 5 Fassade an der Markgrafenstraße (neben Haus Nr. 1), Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 26|1925|51.23177|6.75703|b9cbe0 dccb9a s - - - k .|Haus Luegallee 26, Architekt Theodor Balzer, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 35|1903|51.23136|6.75718|ede6d4 . d rM M - k .|Haus Luegallee 35, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 37|1903|51.2313|6.75701|e9e3da . = rM M R k .|Haus Luegallee 37, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 49|1912|51.23133|6.75567|d8cfc4 . d mM 2 R r .|Haus Luegallee 49, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 50|1903|51.23177|6.75588|f1f0ee . = tR M - k .|Haus Luegallee 50, Düsseldorf-Oberkassel 2.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 52|1926–1928|51.23177|6.75535|8c6458 b09a88 = - - - k b,B|Haus Luegallee 52 in Duesseldorf-Oberkassel, von Suedwesten.jpg|CC BY 3.0|Wiegels
+Luegallee 91|1910–1911|51.23129|6.75065|e8e8e4 . d - O M k .|Haus Luegallee 91, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegallee 140|1902–1903|51.232|6.74723|e3e6e6 . = cM M - r .|Haus Luegallee 140, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegplatz 1|1902–1904|51.23114|6.76181|d3b196 e2c8b2 l - - R k a|Haus Luegplatz 1, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Luegplatz 2|1907|51.23203|6.76174|f1efec cf9a82 l sM M R k .|Haus Luegplatz 2, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Luegplatz 3|1910–1911|51.23113|6.76145|e9e6d2 . s mM - - k .|Haus Esplanade, Luegplatz 3, Düsseldorf-Oberkassel 02.jpg|CC BY-SA 4.0|Jula2812
+Luegplatz 4|1909|51.23204|6.76151|f1efe9 . = - - M k .|Haus Luegplatz 4, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Luegplatz 6|1910–1911|51.23204|6.76127|eae4d8 . = tR - - k .|Haus Luegplatz 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Maasstraße 1–19|1919–1921|51.23854|6.73849|9c5a48 efece4 = tR - - k b,V|Maasstraße 1-19 (Düsseldorf) (1).jpg|CC0|Kürschner (talk) 15:39, 17 October 2025 (UTC)
+Markgrafenstraße 1|1909|51.23118|6.76036|f1e2b8 . = cM M - k .|Haus Markgrafenstraße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 3|1907–1908|51.23108|6.76036|eeeeee . = cM M - k a|Haus Markgrafenstraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 5|1909|51.23097|6.76038|eff0f2 . = TM M - k a|Haus Markgrafenstraße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 6|1909–1910|51.2307|6.75999|f0f1f2 . = cL L - k .|Haus Markgrafenstraße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 7|1909|51.23086|6.76038|dcbb68 ecd596 = CL M - k a|Haus Markgrafenstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 8|1909–1910|51.23057|6.75999|c3c5cc eef0f2 = rM M - k a|Haus Markgrafenstraße 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 9|1909–1910|51.23076|6.76039|b8c7e2 f0ecd4 = TM M - k .|Haus Markgrafenstraße 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 10|1910–1911|51.23045|6.76|8e4a50 74343c = rM M - k .|Haus Markgrafenstraße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 11|1909–1910|51.23065|6.76039|e0b898 efe6d2 = mM M - k .|Haus Markgrafenstraße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 12|1913|51.23032|6.75999|e6dcc2 . l mM O - k a|Haus Markgrafenstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 13|1910|51.23056|6.7604|eeeade . s tR R - k p,a|Haus Markgrafenstraße 13, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 14|1914–1916|51.23014|6.75995|c9d2d6 eaeef0 l rM O - k .|Haus Markgrafenstraße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 15|1910|51.23047|6.7604|a65a48 e9dfc6 s - M - k b|Haus Markgrafenstraße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 17|1910|51.23038|6.76041|e8d2ac . s mM M - k .|Haus Markgrafenstraße 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 19|1910|51.23028|6.76041|dc9c62 e8dcc0 s rL L - k .|Haus Markgrafenstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 21|1910|51.23018|6.7604|f0e2c2 . s CM M - k .|Haus Markgrafenstraße 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 22|1914–1915|51.22956|6.7597|d8d3d8 . = tL - - k a|Haus Markgrafenstraße 22, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 23|1910–1911|51.23008|6.76037|dfe3ea . = rM M - k .|Haus Markgrafenstraße 23, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 25|1910|51.22997|6.76034|c9b8a6 . s tM M M k .|Haus Markgrafenstraße 25, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 27|1912|51.22983|6.76027|e4e6e8 . = TM L - k .|Haus Markgrafenstraße 27, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 61, 61a|1913|51.22808|6.75873|a39f94 . = - - - k p|Haus Markgrafenstraße 61 und 61a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Markgrafenstraße 66 / Ecke Düsseldorfer Straße|1928|51.22722|6.75724|6e4a40 b5a48f = - R - k b,B|Haus Markgrafenstraße 66, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Niederkasseler Straße 36|1844–1845, Ende 19. Jh.|51.237453|6.753847|ececea . = - - - k V|Weißes Haus Hofseite, Städt. Katholische Grundschule, Niederkasseler Straße 36, Düsseldorf (Niederkassel) 2.jpg|CC BY-SA 4.0|Jula2812
+Niederkasseler Straße 104|1818|51.24044|6.75157|efe9da 6a3a32 = - - - k V|Niederkasseler Straße 104, Düsseldorf 19. Mai 2020 (7).jpg|CC0|Kürschner (talk) 10:38, 19 May 2020 (UTC)
+Oberkasseler Straße 5, 7|1924–1925|51.228|6.75334|9a6a54 cdb79a = tM - - k b,B|Haus Oberkasseler Straße 5, 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 6|1784|51.22797|6.75392|ece8e2 5a4a44 = - - - r V|Faustenhof, Oberkasseler Straße 6, Düsseldorf-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 28|Ende 19. Jh.|51.2291|6.75558|b08560 a9c4d0 = - - - k b,V,w2|Haus Oberkasseler Straße 28, Düsseldorf-Oberkassel (03).jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 52|Anfang des 19. Jhdt.|51.22983|6.75611|efeee6 3c4048 = - - - k V,w3|Haus Oberkasseler Straße 52, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 62|Ende 18. Jh.|51.23009|6.75619|75594c e8e4da = - - - r b,V,t|Haus Oberkasseler Straße 62, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 81|1896–1897|51.23207|6.75585|e2d6b8 f2ecdc l cL - - k .|Haus Oberkasseler Straße 81, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 83|1896–1897|51.23223|6.75576|ecdfb2 f3ecd0 = tL O - k .|Haus Oberkasseler Straße 83, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Oberkasseler Straße 86|1901|51.23197|6.75628|7c2f38 efe6da = tR M - r b,a|Haus Oberkasseler Straße 86, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Quirinstraße 1a|1911|51.2318|6.74818|e7e6df d9bfa8 w - L - r .|Haus Quirinstraße 1a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Quirinstraße 20–22, Arnulfstraße 8–18|1927–1929|51.23264|6.75019|6f5048 cdb48e s - - - k b,B|Wohnbauten Quirinstraße 20–22 und Arnulfstraße 8–18, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 3|1899|51.22925|6.76161|f1e8d8 . = cM M - k .|Haus Salierstraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 4|1903–1904|51.22956|6.76164|f3f1ec . = cR L R k .|Haus Salierstraße 4, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 5|1900|51.22927|6.76147|eceaea . = cM M L k .|Haus Salierstraße 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 6|1900|51.22959|6.76149|f0e4d2 b65a4a = cR L R k a|Haus Salierstraße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 7|1911|51.2293|6.7613|ecebef . = SM M - k .|Haus Salierstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 9|1911|51.22933|6.76112|dccfae . = tM M R r .|Eckhaus Salierstraße 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 13|1910|51.22943|6.76052|b9babd eceaea = mM M - k a|Haus Salierstraße 13, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 14|1912|51.22975|6.76064|eecac4 a84a56 = RM M - k a|Haus Salierstraße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 15|1911|51.22947|6.76035|dcd9c8 c0b878 = rM M - k .|Haus Salierstraße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 16|1912|51.22978|6.76048|f0efec . = RM M - k a|Haus Salierstraße 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 17|1910–1911|51.22949|6.7601|e9e5da . = tM - - r .|Eckhaus Salierstraße 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 19|1914|51.2296|6.75947|e6e3ea . = RM M - k a|Haus Salierstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Salierstraße 21|1914|51.22963|6.75925|e8e7ee 9a9ab0 = TM - - k a|Haus Salierstraße 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+San-Remo-Straße 1|1903–1904|51.2336|6.76176|eceef4 b4b8c4 g rM M - k .|Haus San-Remo-Straße 1, Düsseldorf-Oberkassel 02.jpg|CC BY-SA 4.0|Jula2812
+San-Remo-Straße 7|1904|51.23356|6.76128|a3a45a f0ecdc = cL L - k a|Haus San-Remo-Straße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 1a|1928|51.2308|6.74589|6b3e36 eee8dc w - - - k b,B|Schanzenstraße 1a, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 9|1904–1905|51.23097|6.7452|e9ded2 . = - M - r .|Haus Schanzenstraße 9, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 11|1904–1905|51.23101|6.74507|ece2da . = - M L k a|Haus Schanzenstraße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 11a|1904–1905|51.23107|6.74485|cfc0a8 e8dcc6 = - - M k .|Haus Schanzenstraße 11a, Düsseldorf-Oberkassel (1).jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 15|1904–1905|51.23117|6.74464|eee4dc . = - - M r a|Haus Schanzenstraße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 20a|1921–1925|51.23161|6.7453|eeeff0 . = - - - k P|Schanzenstraße 20a, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Schanzenstraße 54 / Greifweg|1907–1908|51.23206|6.743|d8dade . = tL - - k P|Gebäude Schanzenstraße 54 und 54a, am Greifweg, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Schorlemerstraße 1, Luegallee 66–74|1910–1911|51.23183|6.75361|e8d9b8 . = tM O M k .|Kyffhaeuserblock in Duesseldorf-Oberkassel, von Suedwesten.jpg|CC BY-SA 3.0|Wiegels
+Schwalmstraße 11, 13|1928|51.2373|6.73974|6a4c42 e9e6e0 = - - - k b,B|Haus Schwalmstraße 11 und 13, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schwalmstraße 15, 17|1921|51.23741|6.74002|74503f eeebe6 = - - - k b,B,w2|Haus Schwalmstraße 15 und 17, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Schwalmstraße 19, 21|1921|51.23753|6.74031|7a5242 eae8e2 = - - - r b,B,w2|Haus Schwalmstraße 19 und 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Siegfriedstraße 5–23|1911–1914|51.23055|6.74371|ece4cc . = - L - k a|Haus Siegfriedstraße 9 (von Nr. 5–23), Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 1|1902–1903|51.22999|6.75036|e0c27a efe0c0 = - M - k b|Haus Sonderburgstraße 1, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 1a|1906–1907|51.22992|6.75056|d9d6d0 . = tR L - k .|Haus Sonderburgstraße 1a, Düsseldorf-Oberkassel 01a.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 2|1903|51.23014|6.75074|e2d5a4 f0ebdc d - - - r b|Haus Sonderburgstraße 2, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 3|1903|51.23004|6.75021|e9dcb4 . = - M - k a|Haus Sonderburgstraße 3, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 4|1906|51.23021|6.7505|b5a598 . g CM - - k a,p|Haus Sonderburgstraße 4, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 7|1902|51.23016|6.74985|f0eeee 8a3f3c b TL - - k a|Haus Sonderburgstraße 7, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 9|1901|51.23019|6.74973|d3a060 a8473a = cL - L k b|Haus Sonderburgstraße 9, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 11|1901–1902|51.23024|6.7496|6a322c efe9dc = cR R - k b|Haus Sonderburgstraße 11, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 12|1903–1904|51.23036|6.7501|e6e4e6 . = cR R - k a|Haus Sonderburgstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 13|1900–1901|51.23028|6.74948|dc9a50 f1e9d8 = cL - L k b|Haus Sonderburgstraße 13, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 16|1904|51.23043|6.74989|cdc5a8 eeece4 = cL - - k b,a|Haus Sonderburgstraße 16, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 18|1904|51.23045|6.74979|cf8a40 efe8d8 = sL - - k b|Haus Sonderburgstraße 18, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 19|1905|51.23083|6.74774|e8ebf2 . = CL L - k .|Haus Sonderburgstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 20|1904|51.23049|6.74969|d2873f f0e6d4 = sR - - k b,a|Haus Sonderburgstraße 20, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 21|1910|51.23086|6.74764|ece5d0 . = tR R - r .|Haus Sonderburgstraße 21, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 22|1904|51.23052|6.74959|c69450 efeeec = cL - - k b,a|Haus Sonderburgstraße 22, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 24|1905|51.23056|6.74949|eceeef . = cL R - k .|Haus Sonderburgstraße 24, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 26|1905|51.23059|6.74939|eff1f4 . = - L - k .|Haus Sonderburgstraße 26, 24, ff., Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 27|1906–1907|51.23094|6.74726|efeeec . d - M - k .|Haus Sonderburgstraße 27, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 28|1905|51.23062|6.74929|d2b78c . d mL - - k p,a|Haus Sonderburgstraße 28, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 30|1905|51.23065|6.74919|cfb48c . d tL - - k p,a|Haus Sonderburgstraße 30, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 32|1905–1906|51.23068|6.74909|d2b88c 4a5260 d TM - - k p|Haus Sonderburgstraße 32, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 34|1905–1906|51.23071|6.74899|d4ba90 4a5260 = tR - - k p|Haus Sonderburgstraße 34, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 36|1906|51.23075|6.7489|bda27c . = cR - - r p,a|Haus Sonderburgstraße 36, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 38|1906|51.23078|6.7488|c8b48e . = cL - - r p,a|Haus Sonderburgstraße 38, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 40|1906–1907|51.23081|6.7487|efeae0 b08c58 s tL - - r .|Haus Sonderburgstraße 40, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 42|1906–1907|51.23084|6.74859|dfe4e4 c9b088 d CM - L k a|Haus Sonderburgstraße 42, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 44|1902–1903|51.23088|6.74845|ece2cc . = CM M - r .|Haus Sonderburgstraße 44, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Sonderburgstraße 46|1902–1903|51.23092|6.74831|dfe1e8 f0f1f4 = tL L - k b,a|Haus Sonderburgstraße 46, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 7 , Wildenbruchstraße 107a|1911–1912|51.22922|6.74892|f3f0ea . = - M - k .|Haus Steffenstraße 7, Wildenbruchstraße 107a, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 19|1910–1911|51.2295|6.74885|ebe7e4 . = tM - - k a|Haus Steffenstraße 19, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 30|1911|51.23|6.74916|f0ece8 . = RM M - k a|Haus Steffenstraße 30, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 32|1911–1912|51.2301|6.74914|efe8d6 a08058 s TL - - k .|Haus Steffenstraße 32, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 33|1905|51.23033|6.7486|ecdcc0 . = mL L - r a|Haus Steffenstraße 33, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 35|1905|51.23041|6.74848|eedfcc . = mM M - k a|Haus Steffenstraße 35, Düsseldorf-Oberkassel (in 2018).jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 36, Sonderburgstraße 17|1906|51.23037|6.7491|ecdfc6 . l rM M - k .|Haus Steffenstraße 36, Sonderburgstraße 17, Düsseldorf-Oberkassel 01.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 37|1905–1906|51.2305|6.74834|e9dac8 . = cM M - k a|Haus Steffenstraße 37, Düsseldorf-Oberkassel (in 2018).jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 45|1927–1928|51.23075|6.74792|7c5048 d9d0c0 = - - - k b,B|Haus Steffenstraße 45, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Steffenstraße 47|1910–1911|51.23079|6.74784|eeeeec . = CM M - k .|Haus Steffenstraße 47, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 1, Markgrafenstraße 4|1921–1922|51.23087|6.7599|e8e9ec . = tM - - k P|Haus Markgrafenstraße 4, Teutonenstraße 1, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 2|1910–1911|51.2312|6.75956|ece0b4 . s tL L L k .|Haus Teutonenstraße 2, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 3, 5|1910–1911|51.23076|6.75965|f1f2f4 a89478 s TM - M k .|Häuser Teutonenstraße 3 und 5, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 4|1909|51.23112|6.75942|e9ebea . s CM M M k .|Haus Teutonenstraße 4, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 6|1909|51.23105|6.75932|ecd6a0 . = TM M - k a|Haus Teutonenstraße 6, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 10|1910–1911|51.23089|6.75911|dde2e8 . = rM M L k .|Haus Teutonenstraße 10, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 12|1910–1911|51.23081|6.759|e6dfca . = tM M - k .|Haus Teutonenstraße 12, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 14|1911|51.23073|6.75889|dcd6cc cdb0a8 = rM M - k .|Haus Teutonenstraße 14, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Teutonenstraße 16 / Salierplatz|1912|51.23062|6.75874|dcd9cc . = tR - M k .|Haus Teutonenstraße 16, Düsseldorf-Oberkassel (01).jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 8|1910–1911|51.22767|6.75958|dcd8ca . = cR - R k a|Haus Wildenbruchstraße 8, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 11|1912|51.22748|6.75875|ece6c2 . = rM - - k a|Haus Wildenbruchstraße 11, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 13|1929|51.22751|6.75863|5e4240 dcd8cc = - - L k b,B|Haus Wildenbruchstraße 13, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 15|1928|51.22753|6.75849|7e3e36 a88a70 = mM L - k b,B|Haus Wildenbruchstraße 15, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 16 / Ecke Brend’amourstraße|1909–1911|51.22781|6.75885|e8e6d0 . = tL - - k .|Haus Wildenbruchstraße 16 Ecke Brend’amourstraße, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 18|1911|51.22785|6.75857|e9cf86 efe6c8 = CM L - k .|Haus Wildenbruchstraße 18, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 18a|1911|51.22785|6.75857|e2e4d4 . = - L - k w3|Haus Wildenbruchstraße 18a, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 18b / Ecke Markgrafenstraße|1911|51.22785|6.75857|e6d09c . = mM - - k a,w2|Haus Wildenbruchstraße 18b, Düsseldorf-Obekassel (02).jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 27a, 27b|1929|51.22791|6.75665|6a3434 e8e6e0 = - - - k b,B|Haus Wildenbruchstraße 27a und 27b, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 28|1905–1906|51.22822|6.75682|a07c66 b8a894 = sR L - k b|Haus Wildenbruchstraße 28, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 33|1925|51.22801|6.75614|73584e c9b078 = SM - - k b|Haus Wildenbruchstraße 33, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 39|1927|51.2281|6.7557|5a3c3c dcd6c8 = SM - - k b,B|Haus Wildenbruchstraße 39, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 41|1906|51.22843|6.75427|dcd6cc . = cM M M r .|NRW, Düsseldorf - Oberkassel 02.jpg|CC BY-SA 3.0|Островский Александр, Киев
+Wildenbruchstraße 44|1899–1900|51.2287|6.75433|eceded . = tR R - k a|Haus Wildenbruchstraße 44, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 46|1900|51.22874|6.75421|dac69c 8c8a88 = tL L L k p|Haus Wildenbruchstraße 46, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 50|1899|51.22881|6.75399|a2443e eae6e0 = CM M - r b,a|Haus Wildenbruchstraße 50, Düsseldorf-Obekassel.jpg|CC BY-SA 4.0|Jula2812
+Wildenbruchstraße 94|1901–1902|51.22953|6.74998|dcd6bc . = mL - - k .|Haus Wildenbruchstraße 94, Düsseldorf-Oberkassel.jpg|CC BY-SA 4.0|Jula2812

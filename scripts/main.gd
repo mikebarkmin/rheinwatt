@@ -1,0 +1,596 @@
+extends Node3D
+## Ties everything together: menu -> ride -> pause / finish.
+
+enum State {MENU, RIDE, PAUSE, FINISH, FLY}
+const VIEWS := ["third", "first", "side", "overview"]
+const ROAM := "roam"               # stands for a file name in the list of routes
+const SETTINGS := "user://settings.cfg"
+const MY_RIDES := "res://my_rides/"          # written by tools/polar_rides.py; private, not in git
+
+var profile_index := 0
+var profiles: Array = []
+var state := State.MENU
+var view := "third"
+var route: Route
+var route_path := ""
+var roam_from := ""
+var engine := RideEngine.new()
+var recorder := Recorder.new()
+var sensors := Sensors.new()
+var calibration := preload("res://scripts/gr7_calibration.gd").new()
+var world := World.new()
+var rider := Cyclist.new()
+var group := preload("res://scripts/pace_group.gd").new()
+var cam := Camera3D.new()
+var ui := UI.new()
+var fly := Fly.new()
+var before_fly := State.MENU
+var crank := 0.0
+var lean := 0.0
+var glide := Glide.new()          # the line it takes on the road
+var clock := 0.0
+var shown_distance := 0.0     # smooth between physics steps
+var snap_camera := true
+var cue_text := ""
+var cue_until := 0.0
+var cue_block := 0.0          # no new cue before this distance
+var tile_wait := 0.0
+
+
+func _ready() -> void:
+	for n in [sensors, world, rider, group, cam, ui, fly]:
+		add_child(n)
+	cam.near = 0.03
+	cam.far = 8000              # the Rheinturm shows from all over the city
+	cam.make_current()
+	ui.route_picked.connect(load_route)
+	ui.place_entered.connect(load_roam)
+	ui.steered.connect(steer)
+	ui.turned_back.connect(turn_back)
+	ui.choose_pace.pressed.connect(group.cycle)
+	ui.follow.pressed.connect(_follow)
+	ui.sprint.pressed.connect(_sprint)
+	ui.bike_picked.connect(set_bike)
+	ui.figure_picked.connect(set_figure)
+	ui.real_toggled.connect(world.set_real)
+	ui.start_pressed.connect(start_ride)
+	ui.restart_pressed.connect(start_ride)
+	ui.resume_pressed.connect(resume)
+	ui.pause_pressed.connect(toggle_pause)
+	ui.menu_pressed.connect(to_menu)
+	ui.view_pressed.connect(next_view)
+	ui.fly_pressed.connect(toggle_fly)
+	fly.left.connect(toggle_fly)
+	ui.power_changed.connect(func(w): sensors.sim_power = w)
+	if Streets.shared():
+		ui.add_route(ROAM, "Free roam: Düsseldorf, Meerbusch, Ratingen")
+	for folder in ["res://routes/", "res://", MY_RIDES]:
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for f in DirAccess.get_files_at(folder):
+			if f.get_extension().to_lower() == "gpx":
+				var label := f.get_basename().capitalize() if folder == "res://routes/" else f.get_basename().replace("_", " ")
+				ui.add_route(folder + f, label)
+	ui.riders.item_selected.connect(_switch_profile)
+	ui.add_rider.pressed.connect(_add_profile)
+	ui.rider_name.text_submitted.connect(func(_text): _add_profile())
+	ui.sensor_menu.setup(sensors)
+	ui.sensor_menu.changed.connect(_save_settings)
+	ui.zones_changed.connect(_save_settings)
+	_load_settings()
+	if route == null:
+		load_route("res://routes/rolling_hills.gpx")
+	ui.show_page("menu")
+
+
+## Free roam from a street, district, map link or "lat, lon".
+func load_roam(from: String) -> void:
+	var net := Streets.shared()
+	var node := net.find(from) if from.strip_edges() != "" else net.start_near(Streets.project(51.2383, 6.7322))
+	if node < 0:
+		ui.show_error("“%s” is not on the map of Düsseldorf, Meerbusch and Ratingen." % from)
+		if route is Roam:
+			return
+		from = ""
+		node = net.start_near(Streets.project(51.2383, 6.7322))
+	roam_from = from
+	ui.start_at.text = from
+	ui.set_roam(null)
+	world.real = true
+	_take_route(Roam.new(net, node, net.found), ROAM)
+	var where := world.place_at(0.0)
+	if ui.route_info.text.find("not on the map") < 0:
+		ui.route_info.text = "Start: %s\nPress Enter after typing another place." % ", ".join([where[2], where[0], where[1]].filter(func(t): return t != ""))
+
+
+func steer(step: int) -> void:
+	if route is Roam and state == State.RIDE:
+		route.steer(engine.distance, step)
+		_route_changed()
+
+
+func turn_back() -> void:
+	if route is Roam and state == State.RIDE:
+		var problem: String = route.turn_back(engine.distance)
+		if problem != "":
+			cue_text = problem
+			cue_until = clock + 3.0
+		_route_changed()
+
+
+func _route_changed() -> void:
+	if route.changed < INF:
+		group.detour(route.changed - engine.distance)
+		world.repave(route.changed)
+		route.changed = INF
+
+
+func load_route(path: String) -> void:
+	if path == ROAM:
+		load_roam(roam_from)
+		return
+	var r := Route.new()
+	var problem := r.load_gpx(path)
+	if problem != "":
+		if route != null:
+			ui.add_route(route_path, route.name)   # selects the old one again
+		ui.show_error("%s: %s" % [path.get_file(), problem])
+		return
+	ui.set_roam(null)
+	world.real = ui.real.button_pressed
+	_take_route(r, path)
+
+
+func _take_route(r: Route, path: String) -> void:
+	route = r
+	glide = Glide.new()
+	route_path = path
+	ui.add_route(path, r.name)
+	if r is Roam:
+		ui.set_roam(r)
+	else:
+		ui.show_route(r)
+	engine.reset()
+	shown_distance = 0.0
+	world.load_route(r)
+	world.finish_loading(0.0)
+	snap_camera = true
+
+
+func set_bike(id: String) -> void:
+	set_rider(id if BikeKit.BIKES.has(id) else rider.bike, rider.who)
+
+
+func set_figure(id: String) -> void:
+	set_rider(rider.bike, id if RiderKit.RIDERS.has(id) else rider.who)
+
+
+func set_rider(bike: String, who: String) -> void:
+	if bike == rider.bike and who == rider.who:
+		return
+	rider.free()
+	rider = Cyclist.new(bike, who)
+	add_child(rider)
+	UI.select(ui.bikes, bike)
+	UI.select(ui.figures, who)
+
+
+func _leave() -> void:
+	group.following = false
+	sensors.set_erg(0)
+
+
+func _follow() -> void:
+	if state != State.RIDE or group.racing:
+		return
+	if group.stage == group.Stage.ALONE:
+		group.appear(group.CALLED)
+	elif group.stage != group.Stage.MEETING:
+		return
+	elif group.following:
+		_leave()
+		group.part()
+	elif not sensors.is_lost("power"):
+		group.following = true
+		group.result_time = 0.0
+		sensors.set_erg(group.target())
+	tile_wait = 0.0
+
+
+func _can_sprint() -> bool:
+	return route.length - engine.distance > 40.0 and not sensors.is_lost("power")
+
+
+func _sprint() -> void:
+	if state != State.RIDE or group.stage != group.Stage.MEETING or not (group.racing or _can_sprint()):
+		return
+	_leave()
+	group.sprint()
+	tile_wait = 0.0
+
+
+func start_ride() -> void:
+	_leave()
+	group.reset(int(ui.ftp.value))
+	_save_ride()
+	if route is Roam and state != State.MENU:
+		load_roam(roam_from)      # back to the start with an open choice of ways
+	_save_settings()
+	calibration.reset()
+	engine.reset()
+	engine.mass = ui.weight.value + rider.kit.mass
+	recorder = Recorder.new()
+	shown_distance = 0.0
+	cue_text = ""
+	cue_block = 0.0
+	if state == State.MENU:
+		if route is Roam and ui.start_at.text != roam_from:
+			load_roam(ui.start_at.text)
+		sensors.connect_devices()
+	ui.slider.max_value = maxf(500, ceilf(group.ftp * 1.75 / 5) * 5)
+	ui.slider.value = sensors.sim_power
+	world.finish_loading(0.0)
+	state = State.RIDE
+	snap_camera = true
+	ui.show_page("ride")
+
+
+func toggle_pause() -> void:
+	if state == State.PAUSE:
+		resume()
+	elif state == State.RIDE:
+		calibration.reset()
+		_leave()
+		state = State.PAUSE
+		_show_result("Paused", "")
+		ui.show_page("pause")
+
+
+func resume() -> void:
+	state = State.RIDE
+	ui.show_page("ride")
+
+
+func finish() -> void:
+	_leave()
+	state = State.FINISH
+	_show_result("Finished!", _save_ride())
+	ui.show_page("finish")
+
+
+func to_menu() -> void:
+	_leave()
+	group.hide()
+	_save_ride()
+	if route is Roam:
+		load_roam(roam_from)
+	engine.reset()
+	shown_distance = 0.0
+	world.finish_loading(0.0)
+	state = State.MENU
+	snap_camera = true
+	ui.show_page("menu")
+
+
+func _save_ride() -> String:
+	var path := recorder.save()
+	recorder = Recorder.new() if path != "" and state != State.FINISH else recorder
+	return path
+
+
+func _show_result(title: String, saved: String) -> void:
+	ui.dialog_title.text = title
+	var lines := ["%.2f km in %s" % [minf(engine.distance, route.length) / 1000.0, UI.clock(recorder.seconds)],
+		"Average  %.1f km/h   ·   %d W" % [engine.distance / maxf(recorder.seconds, 0.1) * 3.6, roundi(recorder.mean_power())]]
+	if group.met > 0:
+		lines.append("Met other riders  %d time%s" % [group.met, "" if group.met == 1 else "s"] + ("   ·   sprints won  %d of %d" % [group.won, group.sprints] if group.sprints > 0 else ""))
+	if recorder.mean_heart() > 0:
+		lines.append("Average heart rate  %d bpm" % roundi(recorder.mean_heart()))
+	if saved != "":
+		lines.append("Saved as %s" % saved.get_file())
+	ui.dialog_text.text = "\n".join(lines)
+
+
+func next_view() -> void:
+	view = VIEWS[(VIEWS.find(view) + 1) % VIEWS.size()]
+	snap_camera = true
+
+
+## Fly mode: leaves the bicycle where it is and looks at the map from the air. A ride is paused meanwhile.
+func toggle_fly() -> void:
+	if state == State.FLY:
+		fly.stop()
+		world.focus = null
+		world.finish_loading(shown_distance)
+		state = before_fly
+		snap_camera = true
+		ui.visible = true
+		ui.show_page({State.MENU: "menu", State.PAUSE: "pause", State.FINISH: "finish"}[state])
+		return
+	if state == State.RIDE:
+		toggle_pause()
+	if state == State.MENU and Streets.shared() and not (route.in_city and world.real):
+		load_roam(roam_from)              # the city is what there is to see
+	before_fly = state
+	state = State.FLY
+	ui.visible = false
+	var here := route.at(shown_distance)
+	fly.start(here + Vector3(route.origin.x, 0, route.origin.y), -rider.global_basis.z)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible:
+		toggle_fly()
+		return
+	if state == State.FLY and event.keycode != KEY_F11:
+		return
+	if not event.pressed or state == State.MENU:
+		return
+	match event.keycode:
+		KEY_SPACE, KEY_ESCAPE:
+			if not event.echo:
+				toggle_pause()
+		KEY_V:
+			if not event.echo:
+				next_view()
+		KEY_R:
+			if not event.echo and state == State.RIDE:
+				group.cycle()
+		KEY_F:
+			if not event.echo:
+				_follow()
+		KEY_S:
+			if not event.echo:
+				_sprint()
+		KEY_UP:
+			if not group.following:
+				ui.slider.value += 10
+		KEY_DOWN:
+			if not group.following:
+				ui.slider.value -= 10
+		KEY_LEFT:
+			steer(-1)
+		KEY_RIGHT:
+			steer(1)
+		KEY_B:
+			if not event.echo:
+				turn_back()
+		KEY_F11:
+			var full := get_window().mode == Window.MODE_FULLSCREEN
+			get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+
+
+func _physics_process(dt: float) -> void:
+	if state != State.RIDE:
+		return
+	if (group.following or group.racing) and sensors.is_lost("power"):
+		_leave()
+		group.racing = false
+		group.result = "Power signal lost"
+		group.result_time = 5.0
+	calibration.observe(sensors)
+	engine.step(sensors.power, route.grade_at(engine.distance), dt)
+	recorder.add(dt, engine, route, sensors)
+	group.step(route, engine, dt)
+	if route is Roam:
+		route.plan(engine.distance)
+		route.changed = INF       # only longer, nothing to build again
+	elif engine.distance >= route.length - 6.0:   # the finish gate
+		finish()
+
+
+func _process(dt: float) -> void:
+	clock += dt
+	if state == State.RIDE:
+		shown_distance = engine.distance + engine.speed * (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second
+		crank = fmod(crank + sensors.cadence / 60.0 * TAU * dt, TAU)
+	elif state == State.MENU:
+		crank = fmod(crank + 0.9 * TAU * dt, TAU)
+	if state == State.FLY:
+		fly.move(dt)
+		world.focus = fly.pos
+	world.update(shown_distance, cam.position)
+	_place_rider(dt)
+	if state == State.FLY:
+		fly.world_state = "%d of %d pieces of land loading" % [world.jobs.size(), world.chunks.size() + world.jobs.size()] if not world.jobs.is_empty() else "land complete"
+		fly.show_from(cam, route.origin, dt)
+		world.clear_leaves(1.0)
+	else:
+		_place_camera(dt)
+	if group.visible:
+		group.place(route, shown_distance, engine.speed)
+	tile_wait -= dt
+	if state == State.RIDE and tile_wait <= 0.0:
+		tile_wait = 0.1
+		_update_display()
+
+
+func _place_rider(dt: float) -> void:
+	var d := shown_distance
+	var way := glide.step(route, d)
+	rider.transform = Transform3D(Basis.looking_at(way.dir), way.pos + Vector3.UP * 0.015)
+	# lean into bends, and rock gently with the pedals
+	lean = lerpf(lean, clampf(atan(way.bend * engine.speed * engine.speed / 9.81), -0.45, 0.45), 1.0 - exp(-dt * 4.0))
+	var rock := sin(crank) * 0.018 if sensors.cadence > 0.0 or state == State.MENU else 0.0
+	rider.rotate_object_local(Vector3.BACK, lean + rock)
+	rider.pose(crank, fmod(d, rider.kit.wheel * TAU) / rider.kit.wheel)
+	rider.set_first_person(view == "first" and state != State.MENU and state != State.FLY)
+
+
+func _place_camera(dt: float) -> void:
+	var b := rider.global_transform
+	b.basis = Basis.looking_at(-b.basis.z)     # without the leaning
+	var from: Vector3
+	var to: Vector3
+	var fov := 58.0
+	if state == State.MENU:
+		var a := sin(clock * 0.15) * 0.35
+		from = b * Vector3(2.9 * cos(a) - 0.9, 1.15, -3.4 + 1.5 * sin(a))
+		to = b * Vector3(-0.55, 1.0, 0.75)
+		fov = 44.0
+	elif view == "first":
+		# the head sways a little against the pedal stroke
+		var sway := 0.006 * sin(crank) if sensors.cadence > 0.0 else 0.0
+		from = b * Vector3(sway, 1.50 + absf(sway) * 0.6, -0.17)
+		to = b * Vector3(0, -0.77, -4.2)
+		fov = 78.0
+	elif view == "side":
+		from = b * Vector3(3.4, 1.1, -2.6)
+		to = b * Vector3(0, 0.72, -0.05)
+		fov = 44.0
+	elif view == "overview":
+		from = b.origin + b.basis.z * 45.0 + Vector3.UP * 38.0
+		to = b.origin - b.basis.z * 25.0
+	else:
+		from = b * Vector3(0.75, 2.15, 3.5)
+		to = b * Vector3(-0.1, 0.72, -3.0)
+	# The overview never needs cockpit-scale depth precision near the lens.
+	cam.near = 3.0 if view == "overview" and state != State.MENU else 0.03
+	cam.fov = fov
+	var goal := Transform3D(Basis.IDENTITY, from).looking_at(to)
+	# the position is rigid (it moves with the bike); only turning is smoothed
+	var soft := 1.0 if snap_camera or view == "first" or state == State.MENU else 1.0 - exp(-dt * 6.0)
+	cam.transform = Transform3D(cam.basis.orthonormalized().slerp(goal.basis, soft), from)
+	snap_camera = false
+	world.clear_leaves(4.6 if view == "third" else 1.0)
+
+
+func _update_display() -> void:
+	var g := route.grade_at(engine.distance)
+	var lost_power := sensors.is_lost("power")
+	ui.show_pace(group, sensors.erg_mode(), _can_sprint())
+	if lost_power and group.stage == group.Stage.MEETING:
+		ui.follow.disabled = true
+	ui.set_tile("power", "--" if lost_power else str(roundi(sensors.power)))
+	ui.set_tile("cadence", "--" if sensors.is_lost("cadence") else str(roundi(sensors.cadence)))
+	ui.tiles.heart[0].get_parent().get_parent().visible = sensors.heart > 0 or not sensors.sources.hr in ["sim", "off"]
+	ui.set_tile("heart", str(roundi(sensors.heart)) if sensors.heart > 0 and not sensors.is_lost("hr") else "--")
+	ui.set_tile("speed", "%.1f" % (engine.speed * 3.6))
+	ui.set_tile("gradient", "%.1f" % (g * 100.0), Route.grade_color(g))
+	var notes := []
+	for metric in Sensors.METRICS:
+		var key: String = sensors.sources[metric]
+		if sensors.devices.has(key) and sensors.is_lost(metric):
+			var text: String = sensors.status.get(key, "Searching…")
+			if text.begins_with("Connected"):
+				text = "No signal · " + sensors.devices[key].label
+			notes.append("%s: %s" % [Sensors.METRICS[metric], text])
+	if sensors.gr7 and sensors.resistance:
+		notes.append("Resistance  %d / 11" % sensors.resistance)
+	ui.sensor_status.visible = not notes.is_empty()
+	ui.sensor_status.text = "\n".join(notes)
+	ui.progress.text = "%.2f%s km   ·   %s" % [engine.distance / 1000.0, "" if route is Roam else " / %.1f" % (route.length / 1000.0), UI.clock(recorder.seconds)]
+	rider.show_on_computer("%.1f" % (engine.speed * 3.6), "--" if lost_power else str(roundi(sensors.power)))
+	ui.profile.set_progress(engine.distance)
+	ui.map.set_progress(engine.distance)
+	if route is Roam:
+		ui.streets.set_progress(engine.distance)
+		var j: Dictionary = route.next_junction(engine.distance)
+		var far: float = j.arc - engine.distance if not j.is_empty() else INF
+		ui.set_turns(j if far < 260.0 else {}, far)
+	ui.set_place(world.place_at(engine.distance))
+	_update_cue()
+
+
+## The spin bike's resistance is manual, so announce when to change it.
+func _update_cue() -> void:
+	var d := engine.distance
+	var closed: float = route.closed_ahead(d) if route is Roam else INF
+	if closed < INF:
+		cue_text = "Road closed in %d m   you turn round there" % (roundi(closed / 10.0) * 10) if closed > 15.0 else "Road closed   turning round"
+		cue_until = clock + 0.5
+		ui.set_cue(cue_text)
+		return
+	var ahead := route.mean_grade(d + 40.0, d + 120.0)
+	var change := ahead - route.mean_grade(d - 10.0, d + 20.0)
+	if d > cue_block and absf(change) > 0.025 and d + 120.0 < route.length:
+		var what := "Climb" if ahead > 0.015 else ("Descent" if ahead < -0.015 else "Flat")
+		cue_text = "%s ahead  %+.0f %%   %s resistance" % [what, ahead * 100.0, "add" if change > 0 else "reduce"]
+		cue_until = clock + 6.0
+		cue_block = d + 130.0
+	ui.set_cue(cue_text if clock < cue_until and not group.following and not group.racing else "")
+
+
+func _add_profile() -> void:
+	var title := ui.rider_name.text.strip_edges()
+	if title.is_empty():
+		ui.rider_name.grab_focus()
+		return
+	ui.rider_name.clear()
+	for i in profiles.size():
+		if profiles[i].name.nocasecmp_to(title) == 0:
+			_switch_profile(i)
+			return
+	profiles.append({"name": title})
+	ui.riders.add_item(title)
+	_switch_profile(profiles.size() - 1)
+
+
+func _switch_profile(index: int) -> void:
+	_store_profile()
+	_apply_profile(index)
+	_save_settings()
+
+
+func _apply_profile(index: int) -> void:
+	profile_index = index
+	ui.riders.select(index)
+	var data: Dictionary = profiles[index]
+	sensors.load_profile(data)
+	ui.sensor_menu.refresh()
+	ui.zones = data.get("zones", UI.DEFAULT_ZONES).duplicate(true)
+	ui.ftp.value = data.get("ftp", 200)
+	ui.weight.value = data.get("weight", 75.0)
+	set_bike(data.get("bike", "road"))
+	set_figure(data.get("figure", "woman"))
+	sensors.sim_power = data.get("sim_power", 180.0)
+
+
+func _store_profile() -> void:
+	profiles[profile_index] = {
+		"name": profiles[profile_index].name, "devices": sensors.devices.duplicate(true),
+		"sources": sensors.sources.duplicate(),
+		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who,
+		"sim_power": sensors.sim_power,
+	}
+
+
+func _load_settings() -> void:
+	var c := ConfigFile.new()
+	c.load(SETTINGS)
+	profiles = c.get_value("profiles", "riders", [])
+	if profiles.is_empty():
+		var source: String = c.get_value("sensors", "power", "sim")
+		profiles.append({
+			"name": "Default", "power": source, "meters": {source: c.get_value("sensors", "power_id", "")},
+			"hr": c.get_value("sensors", "hr", "sim"), "hr_id": c.get_value("sensors", "hr_id", ""),
+			"weight": c.get_value("rider", "weight", 75.0), "bike": c.get_value("rider", "bike", "road"),
+			"figure": c.get_value("rider", "figure", "woman"), "sim_power": c.get_value("sensors", "sim_power", 180.0),
+		})
+	for data in profiles:
+		ui.riders.add_item(data.name)
+	_apply_profile(clampi(c.get_value("profiles", "active", 0), 0, profiles.size() - 1))
+	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
+	world.set_real(ui.real.button_pressed)
+	var last: String = c.get_value("ride", "route", "")
+	roam_from = c.get_value("ride", "roam_from", "")
+	if last == ROAM and Streets.shared() or last != "" and FileAccess.file_exists(last):
+		load_route(last)
+
+
+func _save_settings() -> void:
+	var c := ConfigFile.new()
+	_store_profile()
+	c.set_value("profiles", "riders", profiles)
+	c.set_value("profiles", "active", profile_index)
+	c.set_value("ride", "route", route_path)
+	c.set_value("ride", "real", ui.real.button_pressed)
+	c.set_value("ride", "roam_from", roam_from)
+	c.save(SETTINGS)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and route != null:
+		if state in [State.RIDE, State.PAUSE]:
+			_save_ride()
+		_save_settings()

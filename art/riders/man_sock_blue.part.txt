@@ -1,0 +1,27 @@
+partdown 2
+part "Man: Blue sock hoop" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#2f6bff"
+  made by sew
+  or made by print, material "PLA"
+  let leg = formula(is: group([
+      group([
+      limb([[92.8, -38.6, 893.2], [96, -130.6, 853.6], [98.3, -193.5, 823.1], [100.1, -236.8, 798]], d: [131, 125, 112, 103]),
+      ball([100, -253.2, 808.3], d: [78, 70, 74], blend: 20),
+      limb([[100.6, -231.3, 785.2], [102.8, -205.4, 735.4], [105.3, -170.3, 674.3], [109.1, -138.4, 590.2], [113.5, -106.1, 495.3], [117.4, -68.5, 408.2]], d: [99, 99, 111, 89, 66, 61]),
+      limb([[121.7, -183, 745.9], [124.3, -147.9, 684.9], [120.2, -125.4, 601.7]], d: [44, 64, 34], blend: 26),
+      limb([[81.8, -183.8, 743.8], [84.2, -152.6, 686.5], [95.5, -133.8, 618.8]], d: [40, 50, 28], blend: 26),
+      limb([[103.7, -240.6, 731.1], [109.2, -179.6, 605.1], [113.8, -124.7, 498.2]], d: [34, 26, 20], blend: 26)
+    ], blend: 16)
+    ], pair: true))
+  // A knitted hoop round each sock.
+  shape = sculpt([
+    leg(),
+    raise(ball([0, 0, 1000], d: [3000, 3000, 3000]), by: 3.9, blend: 3),
+    keep([
+      slab(rect(150, 150), 11, on: xy, turn: [-23.3 deg, 177.5 deg, 0], at: [112, -120.5, 528.8], pair: true)
+    ], blend: 0.4)
+  ], blend: 0.4, detail: 1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

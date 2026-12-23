@@ -1,0 +1,12 @@
+partdown 2
+part "Saddle rails" {
+  material "Titanium" (density: 0.00443 g/mm3)
+  color "#c9d1da"
+  made by bend
+  or made by "wire forming"
+  // One bent rod on each side.
+  right_rail = tube(along: [[-20, 70, 934], [-20, 112, 915], [-20, 240, 917], [-34, 275, 942]], d: 7, bend: 14)
+  left_rail = tube(along: [[20, 70, 934], [20, 112, 915], [20, 240, 917], [34, 275, 942]], d: 7, bend: 14)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

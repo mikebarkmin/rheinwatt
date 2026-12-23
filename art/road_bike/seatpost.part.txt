@@ -1,0 +1,17 @@
+partdown 2
+part "Seat post" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#5b6480"
+  made by layup
+  or made by print
+  // Post, from inside the seat tube up to the saddle clamp.
+  post = tube(along: [[0, 150, 772], [0, 182.5, 898]], d: 27)
+  // Collar that grips the post at the top of the frame.
+  collar = tube(along: [[0, 157, 800], [0, 160.5, 813.5]], d: 38)
+  // Cradle under the saddle rails.
+  sketch cradle_plan on yz { side = polygon([[160, 890], [208, 890], [204, 912], [164, 912]], corner: 5) }
+  cradle = extrude(cradle_plan, 54, both: true)
+  cradle_edges = fillet(edges(cradle.start + cradle.end), 3)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

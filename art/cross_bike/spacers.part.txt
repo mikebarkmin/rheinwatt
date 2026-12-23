@@ -1,0 +1,12 @@
+partdown 2
+part "Headset cover" {
+  material "6061-T6"
+  color "#5b6070"
+  bought
+  or made by turn
+  // Tall tapered cover between the frame and the stem.
+  sketch side on xz { half = polygon([[0, 0], [23.4, 0], [23.4, 2.5], [18.5, 19.1], [18.5, 25.1], [0, 25.1]], corner: [0, 0.6, 0.6, 3, 0, 0]) }
+  stack = revolve(side, axis: y)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

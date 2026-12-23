@@ -1,0 +1,27 @@
+partdown 2
+part "Frame" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#ff4d5e"
+  made by layup
+  or made by print
+  // Width of the down tube, seen from the front.
+  param down_w: length = 42 in 34..50 "Down tube width"
+  // Width of the top tube, seen from above.
+  param top_w: length = 34 in 26..44 "Top tube width"
+  // The head tube's ends are cut square to the steering axis, which leans back 13.5 degrees.
+  // All tubes in one skin, melted together at the joints like a moulded carbon frame.
+  shell = sculpt([
+    limb([[0, 4, 284], [0, -215, 503], [0, -424, 724]], d: [[52, 56, 56], [down_w, 62, 62], [46, 58, 58]]),
+    limb([[0, -448, 672], [0, -426, 760], [0, -403, 858]], d: [[48, 54, 54], [42, 50, 50], [47, 50, 50]]),
+    limb([[0, 152, 782], [0, -120, 806], [0, -412, 802]], d: [[28, 34, 34], [top_w, 28, 28], [40, 44, 44]]),
+    limb([[0, 0, 284], [0, 78, 540], [0, 162, 814]], d: [[46, 50, 50], [30, 46, 46], [31, 38, 38]]),
+    limb([[-50, 0, 280], [50, 0, 280]], d: 54),
+    limb([[24, 24, 282], [36, 120, 288], [44, 230, 302], [64, 414, 338]], d: [[24, 40, 40], [15, 32, 32], [14, 26, 26], [13, 24, 24]], pair: true, blend: 12),
+    cut(slab(rect(100, 100), 60, on: yz, at: [68, 0, 280]), blend: 1),
+    cut(slab(rect(100, 100), 60, on: yz, at: [-68, 0, 280]), blend: 1),
+    cut(slab(circle(d: 56), 60, on: xy, turn: [-13.5 deg, 0, 0], at: [0, -455, 642.8]), blend: 1),
+    cut(slab(circle(d: 60), 60, on: xy, turn: [-13.5 deg, 0, 0], at: [0, -401, 866.2]), blend: 0.3)
+  ], blend: 16, detail: 2.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

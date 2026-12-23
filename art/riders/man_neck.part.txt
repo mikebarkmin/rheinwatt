@@ -1,0 +1,14 @@
+partdown 2
+part "Man: Neck" {
+  material "Silicone" (density: 0.0011 g/mm3)
+  color "#eab38c"
+  made by cast
+  or made by print, material "PLA"
+  // Neck, from the collar up into the head.
+  shape = sculpt([
+    limb([[0, -215, 1440], [0, -262, 1505], [0, -289, 1572]], d: [[116, 112, 112], [101, 104, 101], [108, 124, 106]]),
+    limb([[18, -250, 1470], [44, -285, 1560]], d: [16, 18], pair: true, blend: 16)
+  ], blend: 12, detail: 1.6)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

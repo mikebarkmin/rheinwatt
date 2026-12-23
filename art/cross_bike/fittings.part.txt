@@ -1,0 +1,21 @@
+partdown 2
+part "Cable ports and bolts" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#5b6070"
+  bought
+  or made by mold
+  // Bolts for two bottle cages.
+  down_bolt_0 = tube(along: [[0, -135.9, 476.84], [0, -129.46, 482.39]], d: 10)
+  down_bolt_1 = tube(along: [[0, -177.67, 525.33], [0, -171.23, 530.88]], d: 10)
+  seat_bolt_0 = tube(along: [[0, 37.27, 450.45], [0, 30.11, 452.69]], d: 10)
+  seat_bolt_1 = tube(along: [[0, 56.34, 511.55], [0, 49.18, 513.78]], d: 10)
+  // Rubber port on each side of the down tube, where the cables go in.
+  ports = sculpt([
+    limb([[20.5, -348.9, 699.12], [21, -360, 712], [21, -367.83, 721.09]], d: [[5, 12, 12], [7, 14, 14], [9, 13, 13]], pair: true)
+  ], blend: 2, detail: 0.9)
+  // Mudguard bolt on each stay.
+  right_stay_bolt = tube(along: [[-32, 226, 634], [-41.5, 226, 634]], d: 11)
+  left_stay_bolt = tube(along: [[32, 226, 634], [41.5, 226, 634]], d: 11)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

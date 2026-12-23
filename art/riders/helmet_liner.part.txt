@@ -1,0 +1,17 @@
+partdown 2
+part "Helmet liner" {
+  material "ABS"
+  color "#565d74"
+  made by injection_mold
+  or made by print, material "PLA"
+  // Dark foam, seen through the vents.
+  shape = sculpt([
+    limb([[0, -28, 66], [0, 34, 62]], d: [[285, 285, 217], [277, 285, 205]]),
+    ball([0, 128, 62], d: [199, 135, 135], blend: 50),
+    cut([
+      slab(path([-240, -90], line([240, -90]), line([240, 58]), spline([[150, 44], [60, 42], [-40, 60], [-140, 72], [-240, 74]])), 600, on: yz)
+    ], blend: 8)
+  ], blend: 40, detail: 2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

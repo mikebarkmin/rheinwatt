@@ -1,0 +1,13 @@
+partdown 2
+part "Hair tie" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#ff3b4e"
+  made by sew
+  or made by print, material "PLA"
+  // Red hair tie.
+  shape = sculpt([
+    limb([[0, 2, 2], [0, 9, 2]], d: [[54, 18, 54], [54, 18, 54]])
+  ], blend: 2, detail: 1.1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

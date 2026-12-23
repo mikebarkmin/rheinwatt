@@ -1,0 +1,14 @@
+partdown 2
+part "Rim stripes" {
+  material "Vinyl" (density: 0.0013 g/mm3)
+  color "#ff6a2b"
+  made by cut
+  or made by coat
+  // Orange arc over a fifth of the rim, on each side.
+  sketch face on yz(-13.7) { arc = (circle(r: 306.5) - circle(r: 303)) & polygon([[0, 0], [-243, -350], [243, -350]]) }
+  right_arc = extrude(face, 4)
+  sketch left_face on yz(9.7) { arc = (circle(r: 306.5) - circle(r: 303)) & polygon([[0, 0], [-243, -350], [243, -350]]) }
+  left_arc = extrude(left_face, 4)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

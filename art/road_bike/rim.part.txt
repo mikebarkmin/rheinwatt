@@ -1,0 +1,16 @@
+partdown 2
+part "Rim" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#5b6480"
+  made by layup
+  or made by print
+  // How deep the rim is, from the brake track to the spoke side.
+  param depth: length = 48 in 30..60 "Rim depth"
+  let foot = 321 - depth
+  sketch section on xy {
+    hoop = path([-12.5, 321], line([-13.6, 306]), spline([[-10.5, foot + 14], [-5, foot + 2.5], [0, foot], [5, foot + 2.5], [10.5, foot + 14], [13.6, 306]]), line([12.5, 321]))
+  }
+  hoop = revolve(section, axis: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

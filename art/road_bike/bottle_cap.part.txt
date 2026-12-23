@@ -1,0 +1,12 @@
+partdown 2
+part "Bottle nozzle" {
+  material "Silicone" (density: 0.00115 g/mm3)
+  color "#ff4d5e"
+  bought
+  or made by mold
+  // Push-pull drinking nozzle.
+  sketch side on xz { half = polygon([[0, 172], [9, 172], [7.5, 180], [10.5, 184], [10.5, 189], [7, 193], [0, 193]], corner: [0, 0, 1, 1, 2, 2, 0]) }
+  nozzle = revolve(side, axis: y)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,260 @@
+extends SceneTree
+## Checks every rider on every bike and the choice between them:  godot --headless --path . -s tests/bikes.gd
+var failed := 0
+
+
+func check(ok: bool, what: String) -> void:
+	print(("ok    " if ok else "FAIL  ") + what)
+	if not ok: failed += 1
+
+
+func _init() -> void:
+	if OS.get_environment("XDG_DATA_HOME") == "":      # it may save settings, so it must never see the real ones
+		print("Not started: this test needs an XDG_DATA_HOME of its own. Use tests/all.sh.")
+		quit(1)
+		return
+	_run.call_deferred()
+
+
+## Distance from a point to the nearest vertex drawn with one of these looks.
+func nearest(mesh: Mesh, looks: Array, p: Vector3) -> float:
+	var best := INF
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_name(s) in looks:
+			for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]: best = minf(best, v.distance_to(p))
+	return best
+
+
+func looks_ok(file: String, want: Array, known: Dictionary) -> bool:
+	var mesh: Mesh = load(file)
+	var have := {}
+	for s in mesh.get_surface_count(): have[mesh.surface_get_name(s)] = true
+	for look: String in want:
+		if not have.erase(look) or not known.has(look): return false
+	return have.is_empty()
+
+
+## A rider's mesh as it is drawn: look -> [points, normals, triangles, points in the sculpted pose]. moves: one per bone.
+func bent(file: String, moves: Array, place := Transform3D.IDENTITY) -> Dictionary:
+	var mesh: Mesh = load(file)
+	var out := {}
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var points := PackedVector3Array()
+		var normals := PackedVector3Array()
+		for k in a[Mesh.ARRAY_VERTEX].size():
+			var v: Vector3 = a[Mesh.ARRAY_VERTEX][k]
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][k]
+			if moves:
+				var w := Vector3.ZERO
+				var m := Vector3.ZERO
+				for j in 4:
+					var move: Transform3D = moves[a[Mesh.ARRAY_BONES][k * 4 + j]]
+					w += move * v * a[Mesh.ARRAY_WEIGHTS][k * 4 + j]
+					m += move.basis * n * a[Mesh.ARRAY_WEIGHTS][k * 4 + j]
+				points.append(w)
+				normals.append(m.normalized())
+			else:
+				points.append(place * v)
+				normals.append((place.basis * n).normalized())
+		out[mesh.surface_get_name(s)] = [points, normals, a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_VERTEX]]
+	return out
+
+
+func solid(surfaces: Array) -> TriangleMesh:
+	var faces := PackedVector3Array()
+	for s: Array in surfaces:
+		for i: int in s[2]: faces.append(s[0][i])
+	var t := TriangleMesh.new()
+	t.create_from_faces(faces)
+	return t
+
+
+## Share of these skin points that have cloth over them, close by. Leave out the cut ends hidden inside the clothes.
+func covered(skin: Array, pick: Callable, cloth: TriangleMesh) -> float:
+	var n := 0
+	var ok := 0
+	for k in skin[0].size():
+		if not pick.call(skin[3][k]): continue
+		n += 1
+		var hit := cloth.intersect_ray(skin[0][k], skin[1][k])
+		if hit and hit.position.distance_to(skin[0][k]) < 0.03: ok += 1
+	return float(ok) / n if n else 0.0
+
+
+func _rider(who: String) -> void:
+	for g: String in RiderKit.KIT:
+		if g == "tail" and not RiderKit.RIDERS[who].tail: continue
+		var want := {}
+		for look: String in RiderKit.KIT[g].values(): want[look] = true
+		check(looks_ok("res://models/%s_%s.res" % [who, g], want.keys(), RiderKit.LOOKS), "%s: %s has all its looks" % [who, g])
+
+
+## The rider fits the bike and the clothes fit the rider, through a turn of the cranks.
+func _fit(who: String, id: String) -> void:
+	var name := "%s on the %s bike" % [who, id]
+	var r := Cyclist.new(id, who)
+	root.add_child(r)
+	var rest := RiderKit.rest(who)
+	var saddle := -INF
+	var seat: Mesh = load("res://models/%s_body.res" % id)
+	for i in seat.get_surface_count():
+		for v: Vector3 in seat.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			if absf(v.x) < 0.06 and v.z > 0.2 and v.z < 0.26: saddle = maxf(saddle, v.y)
+	var gap := 0.0
+	var wrist := 0.0
+	var ankle := 0.0
+	var joint := 0.0
+	var cuff := 1.0
+	var hem := 1.0
+	var sock := 1.0
+	var sit := Vector2(INF, -INF)
+	var watch := Vector2(INF, -INF)
+	for s in [-1, 1]: gap = maxf(gap, nearest(seat, ["hood"], r.grips[s]))
+	for step in 8:
+		r.pose(step * TAU / 8, 0.0)
+		var pose := []
+		var moves := []
+		for i in rest.size():
+			pose.append(r.skeleton.get_bone_pose(i))
+			moves.append(pose[i] * rest[i].affine_inverse())
+		for i in 2:
+			var s: int = [-1, 1][i]
+			var foot: Vector3 = pose[2 + i * 4] * Vector3(0, RiderKit.SHIN, 0)
+			ankle = maxf(ankle, absf(Vector2(foot.y, foot.z).distance_to(Vector2(r.shoes[i].position.y, r.shoes[i].position.z)) - Vector2(0.078, 0.046).length()))
+			wrist = maxf(wrist, (pose[4 + i * 4] * Vector3(0, RiderKit.FORE, 0)).distance_to(r.grips[s] + Cyclist.P(RiderKit.WRIST.x, RiderKit.WRIST.y, s * RiderKit.WRIST.z)))
+			joint = maxf(joint, (pose[1 + i * 4] * Vector3(0, RiderKit.THIGH, 0)).distance_to(pose[2 + i * 4].origin))
+			joint = maxf(joint, (pose[3 + i * 4] * Vector3(0, RiderKit.UPPER, 0)).distance_to(pose[4 + i * 4].origin))
+		if step % 2: continue
+		var limbs := bent("res://models/%s_limbs.res" % who, moves)
+		var bottom := INF
+		for v: Vector3 in limbs.shorts[0]:
+			if absf(v.x) < 0.05 and v.z > 0.2 and v.z < 0.26: bottom = minf(bottom, v.y)
+		sit = Vector2(minf(sit.x, saddle - bottom), maxf(sit.y, saddle - bottom))
+		# along a bone: how far down it a point of the sculpted pose lies
+		var shorts := solid([limbs.shorts, limbs.red])
+		var socks := solid([limbs.white])
+		hem = minf(hem, covered(limbs.skin, func(v: Vector3) -> bool:
+				var b := rest[1 if v.x < 0 else 5]
+				var t := (v - b.origin).dot(b.basis.y)
+				return v.y < 0.95 and v.z > -0.15 and t > 0.27 and t < 0.296, shorts))
+		sock = minf(sock, covered(limbs.skin, func(v: Vector3) -> bool: return v.y < 0.55 and (v - rest[2 if v.x < 0 else 6].origin).dot(rest[2 if v.x < 0 else 6].basis.y) > 0.265 and (v - rest[2 if v.x < 0 else 6].origin).dot(rest[2 if v.x < 0 else 6].basis.y) < 0.2815, socks))
+		if step: continue      # the arms don't move with the cranks
+		for s in [-1, 1]:
+			var hand := bent("res://models/%s_hand.res" % who, [], Transform3D(Basis.from_scale(Vector3(-s, 1, 1)), r.grips[s]))
+			var fore := rest[4 if s < 0 else 8]
+			cuff = minf(cuff, covered(limbs.skin, func(v: Vector3) -> bool: return v.x * s > 0.15 and v.y > 0.9 and v.y < 1.1 and (v - fore.origin).dot(fore.basis.y) > 0.249 and (v - fore.origin).dot(fore.basis.y) < 0.2585, solid([hand.red, hand.black])))
+		var strap := solid([limbs.black])
+		var axis := rest[4]
+		for k in 24:      # from the middle of the wrist outwards: skin first, then the strap
+			var from: Vector3 = axis * Vector3(0, 0.206, 0)
+			var dir := axis.basis * Vector3(cos(k * TAU / 24), 0, sin(k * TAU / 24))
+			var m: Transform3D = moves[4]
+			var a := solid([limbs.skin]).intersect_ray(m * from, m.basis * dir)
+			var b := strap.intersect_ray(m * from + m.basis * dir * 0.2, -(m.basis * dir))
+			if a and b:
+				var d: float = b.position.distance_to(m * from) - a.position.distance_to(m * from)
+				watch = Vector2(minf(watch.x, d), maxf(watch.y, d))
+			else: watch.x = -1.0
+	check(gap < 0.045, "%s: both hands are on the hoods (%.0f mm)" % [name, gap * 1000])
+	check(wrist < 0.002, "%s: arms end at the gloves (%.1f mm)" % [name, wrist * 1000])
+	check(ankle < 0.004, "%s: legs end in the shoes (%.1f mm)" % [name, ankle * 1000])
+	check(joint < 0.002, "%s: knees and elbows stay joined (%.1f mm)" % [name, joint * 1000])
+	check(cuff > 0.99, "%s: no skin shows through the glove cuffs (%.0f %% covered)" % [name, cuff * 100])
+	check(hem > 0.99, "%s: no skin shows through the shorts (%.0f %% covered)" % [name, hem * 100])
+	check(sock > 0.99, "%s: no skin shows through the socks (%.0f %% covered)" % [name, sock * 100])
+	check(watch.x > 0.0005 and watch.y < 0.012, "%s: the watch lies on the wrist all round (%.1f to %.1f mm thick)" % [name, watch.x * 1000, watch.y * 1000])
+	var moved := 0.0      # the hem stays put when the arms reach for another bike
+	var trunk := bent("res://models/%s_body.res" % who, range(rest.size()).map(func(i: int) -> Transform3D: return r.skeleton.get_bone_pose(i) * rest[i].affine_inverse()))
+	for look: String in ["white", "blue"]:
+		for k in trunk[look][0].size():
+			if trunk[look][3][k].y < 1.1 and trunk[look][3][k].z > 0.05: moved = maxf(moved, trunk[look][0][k].distance_to(trunk[look][3][k]))
+	check(moved < 0.001, "%s: the jersey's hem stays at the hips (%.1f mm)" % [name, moved * 1000])
+	check(sit.x > 0.0 and sit.y < 0.045, "%s: sits on the saddle all the way round (%.0f to %.0f mm into the padding)" % [name, sit.x * 1000, sit.y * 1000])
+	r.free()
+
+
+func _bike(id: String) -> void:
+	var r := Cyclist.new(id)
+	root.add_child(r)
+	var kit: Dictionary = r.kit
+	for g: String in kit.groups:
+		var want := {}
+		for look: String in kit.groups[g].values(): want[look] = true
+		check(looks_ok("res://models/%s_%s.res" % [id, g], want.keys(), BikeKit.LOOKS), "%s: %s has all its looks" % [id, g])
+	var wheel: AABB = load("res://models/%s_wheel.res" % id).get_aabb()
+	check(absf(wheel.size.y / 2 - kit.wheel) < 0.004 and absf(kit.rear.y - kit.wheel) < 0.008, "%s: wheels stand on the road" % id)
+	var body: Mesh = load("res://models/%s_body.res" % id)
+	var d := nearest(body, ["screen"], Cyclist.P(kit.computer.x, kit.computer.y))
+	check(d < 0.05, "%s: numbers sit on the bike computer (%.0f mm)" % [id, d * 1000])
+	var worst := 0.0
+	var reach := 0.0
+	for i in 24:
+		r.pose(i * TAU / 24, 0.0)
+		for p in 2:
+			var c: Vector3 = r.pedals[p].position
+			worst = maxf(worst, absf(Vector2(-c.z, c.y).distance_to(Cyclist.BB) - Cyclist.CRANK))
+			reach = maxf(reach, r.shoes[p].position.distance_to(c))
+	check(worst < 0.001 and reach < 0.09, "%s: feet and pedals stay on the cranks" % id)
+	r.free()
+
+
+func _run() -> void:
+	for id: String in BikeKit.BIKES: _bike(id)
+	for who: String in RiderKit.RIDERS:
+		_rider(who)
+		for id: String in BikeKit.BIKES: _fit(who, id)
+
+	var path := "user://settings.cfg"
+	var old := FileAccess.get_file_as_bytes(path)
+	var had := FileAccess.file_exists(path)
+	if had: DirAccess.remove_absolute(path)
+	var main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	check(main.rider.bike == "road" and main.ui.bikes.item_count == BikeKit.BIKES.size(), "starts on the road bike and offers every bike")
+	main.ui.bikes.select(1)
+	main.ui.bikes.item_selected.emit(1)
+	await process_frame
+	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the menu changes the bike")
+	check(main.rider.who == "woman" and main.ui.figures.item_count == RiderKit.RIDERS.size(), "starts with the woman and offers every rider")
+	main.ui.figures.select(1)
+	main.ui.figures.item_selected.emit(1)
+	await process_frame
+	check(main.rider.who == "man" and main.rider.bike == "cross" and main.ui.figures.get_selected_metadata() == "man", "the menu changes the rider and keeps the bike")
+	main.view = "first"
+	main.start_ride()
+	await process_frame
+	await process_frame
+	check(is_equal_approx(main.engine.mass, main.ui.weight.value + BikeKit.BIKES.cross.mass), "the ride uses that bike's weight")
+	check(main.rider.body.all(func(n: Node3D) -> bool: return not n.visible), "first person hides the rider's body on it")
+	main.free()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the bike is remembered")
+	check(main.rider.who == "man" and main.ui.figures.get_selected_metadata() == "man", "the rider is remembered")
+	for who: String in RiderKit.RIDERS:
+		for id: String in BikeKit.BIKES:
+			main.set_rider(id, who)
+			var ok: bool = main.rider.bike == id and main.rider.who == who
+			for view: String in main.VIEWS:
+				var far := view != "first"
+				main.rider.set_first_person(not far)
+				ok = ok and main.rider.body.all(func(n: Node3D) -> bool: return n.visible == far) and main.rider.head.visible == far
+			check(ok, "%s on the %s bike: right parts shown in every view" % [who, id])
+	main.free()
+	var c := ConfigFile.new()
+	c.set_value("rider", "bike", "gone")
+	c.set_value("rider", "figure", "gone")
+	c.save(path)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	check(main.rider.bike == "road" and main.rider.who == "woman", "an unknown bike or rider in the settings falls back to the first")
+	main.free()
+	if had: FileAccess.open(path, FileAccess.WRITE).store_buffer(old)
+	else: DirAccess.remove_absolute(path)
+	await process_frame
+	print("\n%s" % ("ALL PASSED" if failed == 0 else "%d FAILED" % failed))
+	quit(1 if failed else 0)

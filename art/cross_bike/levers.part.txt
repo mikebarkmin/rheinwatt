@@ -1,0 +1,16 @@
+partdown 2
+part "Brifter lever blades" {
+  material "6061-T6"
+  color "#69707e"
+  made by forge then machine
+  or made by cast
+  // Combined brake and shift levers, after Shimano's cable-pulled Tiagra ST-4700.
+  // Pulled back, the blade brakes. Pushed inward, the same blade shifts.
+  // rough: proportions are taken from photos, not from Shimano's drawings.
+  blades = sculpt([
+    limb([[207, -606, 944], [209, -612, 925], [212, -611, 898], [216, -611, 870], [220, -619, 843], [223, -632, 822], [223, -634, 818]], d: [[22, 12, 18], [25, 11, 20], [22, 10, 20], [19, 10, 20], [17, 10, 18], [15, 10, 12], [14, 9, 9]], pair: true),
+    cut(ball([193, -622, 878], d: [18, 44, 60], pair: true), blend: 5)
+  ], blend: 3, detail: 0.9)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

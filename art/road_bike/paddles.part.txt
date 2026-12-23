@@ -1,0 +1,16 @@
+partdown 2
+part "Brifter release levers" {
+  material "Glass-filled nylon" (density: 0.00135 g/mm3)
+  color "#5b6480"
+  made by injection_mold
+  or made by print
+  // Small lever tucked against the back of each blade, reaching inward past its edge. It shifts the other way.
+  // The pivot block above carries both levers on one pin, under a name plate.
+  paddles = sculpt([
+    limb([[199, -676, 902], [197, -690, 880], [194, -692, 856], [191, -687, 836]], d: [[14, 10, 16], [20, 7, 18], [27, 7, 20], [25, 7, 15]], pair: true),
+    limb([[200, -664, 916], [200, -676, 914]], d: [[27, 20, 30], [25, 16, 26]], pair: true, blend: 2),
+    limb([[201, -684, 928], [204, -698, 904]], d: [[17, 7, 12], [17, 7, 14]], pair: true, blend: 1)
+  ], blend: 2, detail: 0.9)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

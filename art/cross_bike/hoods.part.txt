@@ -1,0 +1,21 @@
+partdown 2
+part "Brake hoods" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#5b6070"
+  bought
+  or made by mold
+  // Slim rubber hoods of a cable-pulled lever: long flat body, short round horn that leans forward.
+  hoods = sculpt([
+    limb([[206, -500, 918], [207, -532, 921], [207, -562, 925], [206, -584, 936], [205, -594, 956], [204, -600, 970]], d: [[36, 34, 34], [34, 38, 40], [32, 40, 42], [31, 38, 42], [29, 36, 36], [26, 32, 28]], pair: true),
+    limb([[207, -548, 903], [207, -582, 914]], d: [[28, 40, 36], [24, 32, 38]], pair: true, blend: 8),
+    cut([
+      limb([[185, -512, 911], [186, -545, 916], [187, -575, 925]], d: 3.2, pair: true),
+      limb([[228, -512, 911], [228, -545, 916], [226, -575, 925]], d: 3.2, pair: true),
+      limb([[191, -590, 975], [204, -583, 986], [218, -590, 975]], d: 3, pair: true),
+      limb([[190, -583, 967], [204, -575, 976], [219, -583, 967]], d: 3, pair: true),
+      limb([[189, -577, 958], [204, -567, 966], [220, -577, 958]], d: 3, pair: true)
+    ], on_surface: 0, blend: 1)
+  ], blend: 7, detail: 0.9)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

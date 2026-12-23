@@ -1,0 +1,14 @@
+partdown 2
+part "Handlebar" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#6b7492"
+  made by layup
+  or made by print
+  // Bare middle of the bar, thicker where the stem clamps it.
+  // rough: only the part that shows between the two tapes is shaped.
+  middle = sculpt([
+    limb([[-80, -490, 900], [-34, -490, 900], [0, -490, 900], [34, -490, 900], [80, -490, 900]], d: [[27, 28, 28], [31, 32, 32], [31, 32, 32], [31, 32, 32], [27, 28, 28]])
+  ], blend: 2, detail: 1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

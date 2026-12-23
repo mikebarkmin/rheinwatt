@@ -1,0 +1,177 @@
+class_name Things extends RefCounted
+## Street furniture at its mapped place: city/map/furniture.bin (tools/build_furniture.py) with the models of Furniture.
+## All objects of a chunk become two meshes: tall ones (lamps, stops, lights) that are seen from afar, and small ones.
+
+const FILE := "res://city/map/furniture.bin"
+const CELL := 96.0
+const TALL := [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 22, 26, 27, 28]     # numbers in Furniture.KINDS
+const STOPS := [3, 4]
+
+static var _shared: Things
+
+var count := 0
+var spots := PackedFloat32Array()      # x, z, turn
+var kinds := PackedByteArray()
+var guessed := PackedByteArray()
+var _grid := {}                        # cell -> numbers
+var _footprints: Array[Vector2] = []
+var _parts := []                       # kind -> [points, normals, colours], every triangle on its own
+
+
+## Call once on the main thread before chunks are built. Null while the file is not installed.
+static func shared() -> Things:
+	if _shared == null and FileAccess.file_exists(FILE):
+		_shared = Things.new()
+		_shared._load()
+	return _shared
+
+
+func _load() -> void:
+	var f := FileAccess.open(FILE, FileAccess.READ)
+	f.seek(4)
+	count = f.get_32()
+	spots = f.get_buffer(count * 12).to_float32_array()
+	kinds = f.get_buffer(count)
+	guessed = f.get_buffer(count)
+	for i in count:
+		_grid.get_or_add(Vector2i((Vector2(spots[i * 3], spots[i * 3 + 1]) / CELL).floor()), PackedInt32Array()).append(i)
+	for k in Furniture.KINDS.size():
+		var a := Furniture.mesh(k).surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		# Keep low parts and shelter roofs clear. Tall lamp arms may overhang.
+		var extent := Vector2.ZERO
+		for point in v:
+			if point.y <= 2.8:
+				extent = extent.max(Vector2(point.x, point.z).abs())
+		_footprints.append(extent)
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		if a[Mesh.ARRAY_INDEX] != null:
+			var fv := PackedVector3Array()
+			var fn := PackedVector3Array()
+			var fc := PackedColorArray()
+			for i: int in a[Mesh.ARRAY_INDEX]:
+				fv.append(v[i])
+				fn.append(n[i])
+				fc.append(c[i])
+			_parts.append([fv, fn, fc])
+		else:
+			_parts.append([v, n, c])
+
+
+## Numbers of the objects inside a box.
+func inside(box: Rect2) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for x in range(floori(box.position.x / CELL), floori(box.end.x / CELL) + 1):
+		for y in range(floori(box.position.y / CELL), floori(box.end.y / CELL) + 1):
+			for i: int in _grid.get(Vector2i(x, y), PackedInt32Array()):
+				if box.has_point(place(i)):
+					out.append(i)
+	return out
+
+
+## The nearest stop post, -1 if there is none.
+func stop_near(p: Vector2) -> int:
+	var best := 14.0
+	var found := -1
+	for i in inside(Rect2(p, Vector2.ZERO).grow(best)):
+		if kinds[i] in STOPS and place(i).distance_to(p) < best:
+			best = place(i).distance_to(p)
+			found = i
+	return found
+
+
+func place(i: int) -> Vector2:
+	return Vector2(spots[i * 3], spots[i * 3 + 1])
+
+
+## Project the rotated footprint onto the direction away from each street.
+## Check again after moving at junctions. Omit an object if there is no room nearby.
+static func beside(net: Streets, origin: Vector2, extent: Vector2, angle := 0.0) -> Vector2:
+	var nearby := net.inside(Rect2(origin, Vector2.ZERO).grow(20.0))
+	var axis := Vector2.from_angle(-angle)
+	var p := origin
+	for attempt in 5:
+		var moved := false
+		for s in nearby:
+			var way := net.sway[s]
+			if net.kind[way] > 19 or net.has_flag(s, Streets.TUNNEL):
+				continue
+			var a := net.flat(net.sa[s])
+			var b := net.flat(net.sb[s])
+			var delta := p - Geometry2D.get_closest_point_to_segment(p, a, b)
+			var gap := delta.length()
+			var half := maxf(net.width[way] / 20.0, 1.25 if net.sride[s] == 1 else 0.75)      # room to pass on a narrow path
+			if gap > half + extent.length() + Roam.CUT:
+				continue
+			var normal := delta / gap if gap > 0.001 else (b - a).orthogonal().normalized()
+			var span := absf(normal.dot(axis)) * extent.x + absf(normal.cross(axis)) * extent.y
+			var need := half + span + Roam.CUT
+			if gap < need:
+				p += normal * (need - gap + 0.01)
+				if p.distance_squared_to(origin) > 16.0:
+					return Vector2.INF
+				moved = true
+		if not moved:
+			return p
+	return Vector2.INF
+
+
+func roadside(net: Streets, i: int, blocked := Callable()) -> Vector2:
+	var angle := spots[i * 3 + 2]
+	var extent := _footprints[kinds[i]]
+	var p := beside(net, place(i), extent, angle)
+	if p.is_finite() and blocked.is_valid():
+		var axis := Vector2.from_angle(-angle)
+		if blocked.call(p, axis * extent.x, axis.orthogonal() * extent.y):
+			return Vector2.INF
+	return p
+
+
+## Height an object stands at: on the pavement of its street, else on the ground.
+static func stand(net: Streets, p: Vector2, ground: float) -> float:
+	var best := INF
+	var y := ground
+	for s in net.inside(Rect2(p, Vector2.ZERO).grow(12.0)):
+		if net.sride[s] == 0 or net.has_flag(s, Streets.TUNNEL):
+			continue
+		var a := net.node(net.sa[s])
+		var b := net.node(net.sb[s])
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var t := clampf((p - Vector2(a.x, a.z)).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
+		var beyond := p.distance_to(Vector2(a.x, a.z) + ab * t) - net.reach(net.sway[s])
+		var over := net.has_flag(s, Streets.BRIDGE)
+		var far := beyond + (3.0 if over else 0.0)      # what stands below a bridge belongs to the street there
+		if beyond < (0.6 if over else 1.6) and far < best:
+			best = far
+			var h := lerpf(a.y, b.y, t) + 0.08
+			y = h if over else maxf(ground, h - 0.6 * clampf(beyond / 1.6, 0.0, 1.0))
+	return y
+
+
+## {tall, small}: arrays of one mesh each, empty if there is nothing. height: ground at a point of the chunk.
+func build(net: Streets, base: Vector2, size: float, height: Callable, blocked := Callable()) -> Dictionary:
+	var out := {tall = [], small = []}
+	var v := [PackedVector3Array(), PackedVector3Array()]
+	var n := [PackedVector3Array(), PackedVector3Array()]
+	var c := [PackedColorArray(), PackedColorArray()]
+	for i in inside(Rect2(base, Vector2.ONE * size)):
+		var p := roadside(net, i, blocked)
+		if not p.is_finite():
+			continue
+		var q := p - base
+		var turn := Basis(Vector3.UP, spots[i * 3 + 2])
+		var m := 0 if kinds[i] in TALL else 1
+		var part: Array = _parts[kinds[i]]
+		v[m].append_array(Transform3D(turn, Vector3(q.x, stand(net, p, height.call(q.x, q.y)), q.y)) * (part[0] as PackedVector3Array))
+		n[m].append_array(Transform3D(turn, Vector3.ZERO) * (part[1] as PackedVector3Array))
+		c[m].append_array(part[2])
+	for m in 2:
+		if not v[m].is_empty():
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = v[m]
+			a[Mesh.ARRAY_NORMAL] = n[m]
+			a[Mesh.ARRAY_COLOR] = c[m]
+			out[["tall", "small"][m]] = a
+	return out

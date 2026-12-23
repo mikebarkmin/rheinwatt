@@ -1,0 +1,15 @@
+partdown 2
+part "Tyre" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#5b6480"
+  bought
+  or made by mold
+  // Outer radius of the inflated tyre.
+  param outer_r: length = 340 in 330..345 "Tyre radius"
+  // Width of the inflated tyre.
+  param width: length = 28 in 23..34 "Tyre width"
+  sketch section on xy { round_tyre = circle(d: width, center: [0, outer_r - width / 2]) }
+  casing = revolve(section, axis: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

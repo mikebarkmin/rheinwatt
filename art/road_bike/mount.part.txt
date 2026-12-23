@@ -1,0 +1,15 @@
+partdown 2
+part "Computer mount" {
+  material "6061-T6"
+  color "#5b6480"
+  made by machine
+  or made by cast
+  // Clamp round the bar beside the stem, and an arm that reaches forward to the computer.
+  arm = sculpt([
+    limb([[32, -488, 918], [31, -508, 924], [20, -536, 925], [4, -560, 925]], d: [[13, 12, 8], [14, 16, 8], [17, 18, 8], [30, 26, 8]]),
+    limb([[-32, -488, 918], [-31, -508, 924], [-20, -536, 925], [-4, -560, 925]], d: [[13, 12, 8], [14, 16, 8], [17, 18, 8], [30, 26, 8]]),
+    ball([0, -566, 926], d: [40, 40, 9])
+  ], blend: 4, detail: 0.9)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

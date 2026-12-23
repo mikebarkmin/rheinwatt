@@ -1,0 +1,14 @@
+partdown 2
+part "Bar tape" {
+  material "EVA foam" (density: 0.0002 g/mm3)
+  color "#5b6480"
+  bought
+  or made by cut
+  // Thickness of the bar with its tape.
+  param grip_d: length = 33 in 30..36 "Grip thickness"
+  // Follows the bar from the tops round the drop to its end.
+  left_grip = tube(along: spline([[78, -490, 900], [140, -491, 900], [187, -503, 900], [200, -555, 899], [203, -612, 880], [206, -636, 835], [210, -608, 785], [212, -555, 767], [213, -485, 765]]), d: grip_d)
+  right_grip = tube(along: spline([[-78, -490, 900], [-140, -491, 900], [-187, -503, 900], [-200, -555, 899], [-203, -612, 880], [-206, -636, 835], [-210, -608, 785], [-212, -555, 767], [-213, -485, 765]]), d: grip_d)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

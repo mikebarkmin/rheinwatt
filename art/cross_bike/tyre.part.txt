@@ -1,0 +1,27 @@
+partdown 2
+part "Tyre" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#5b6070"
+  bought
+  or made by mold
+  // Outer radius over the knobs.
+  param outer_r: length = 344 in 336..350 "Tyre radius"
+  // Width of the inflated tyre.
+  param width: length = 33 in 28..40 "Tyre width"
+  let base_r = outer_r - 3
+  sketch section on xy { round_tyre = circle(d: width, center: [0, base_r - width / 2]) }
+  casing = revolve(section, axis: x)
+  // Low knobs in the middle and taller ones on both shoulders, as on a cross tyre.
+  sketch middle_plan on yz(-3.5) { knobs = spin(rect(6, 11, center: [outer_r - 3, 0]), count: 84) }
+  middle = extrude(middle_plan, 7)
+  sketch inner_plan on yz(5.2) { knobs = spin(turn(rect(6, 9, center: [outer_r - 4.2, 0]), 2.14 deg), count: 84) }
+  left_inner = extrude(inner_plan, 4.4)
+  sketch inner_right on yz(-9.6) { knobs = spin(turn(rect(6, 9, center: [outer_r - 4.2, 0]), 2.14 deg), count: 84) }
+  right_inner = extrude(inner_right, 4.4)
+  sketch outer_plan on yz(11) { knobs = spin(rect(7, 10, center: [outer_r - 8, 0]), count: 84) }
+  left_outer = extrude(outer_plan, 4.8)
+  sketch outer_right on yz(-15.8) { knobs = spin(rect(7, 10, center: [outer_r - 8, 0]), count: 84) }
+  right_outer = extrude(outer_right, 4.8)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

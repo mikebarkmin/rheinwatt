@@ -1,0 +1,37 @@
+partdown 2
+part "Fingertips" {
+  material "Silicone" (density: 0.0011 g/mm3)
+  color "#f7c39f"
+  made by cast
+  or made by print, material "PLA"
+  // Two fingers over the lever, two round the hood, thumb on the inside. The glove covers the rest.
+  shape = sculpt([
+    group([
+      limb([[17, -6, 28], [25, -46, 23], [25, -69, 7], [20, -77, -13]], d: [23, 19, 17, 14], blend: 3),
+      ball([25, -45, 26.5], d: [16.3, 16.3, 16.3], blend: 8),
+      cut([slab(rect(60, 60), 60, on: xy, turn: [76.7 deg, 122.0 deg, 0], at: [14.4, 7.2, 29.6])], blend: 0.4)
+    ], blend: 3),
+    group([
+      limb([[36, -8, 25], [41, -49, 14], [38, -67, -6], [29, -68, -26]], d: [24, 19.5, 17.5, 14.5], blend: 3),
+      ball([41, -48, 17.5], d: [16.8, 16.8, 16.8], blend: 8),
+      cut([slab(rect(60, 60), 60, on: xy, turn: [73.6 deg, 155.6 deg, 0], at: [34.5, 4.4, 28.3])], blend: 0.4)
+    ], blend: 3),
+    group([
+      limb([[53, -1, 14], [56, -40, 0], [49, -54, -20], [36, -52, -36]], d: [23, 18.5, 16.5, 14], blend: 3),
+      ball([56, -39, 3.5], d: [15.9, 15.9, 15.9], blend: 8),
+      cut([slab(rect(60, 60), 60, on: xy, turn: [69.8 deg, 167.9 deg, 0], at: [52, 11.6, 18.5])], blend: 0.4)
+    ], blend: 3),
+    group([
+      limb([[65, 12, 1], [66, -20, -11], [58, -32, -25], [46, -32, -37]], d: [20.5, 16.5, 14.5, 12.5], blend: 3),
+      ball([66, -19, -7.5], d: [14.2, 14.2, 14.2], blend: 8),
+      cut([slab(rect(60, 60), 60, on: xy, turn: [69.4 deg, 175.2 deg, 0], at: [64.5, 27.3, 6.7])], blend: 0.4)
+    ], blend: 3),
+    group([
+      limb([[-21, 34, 18], [-29, 0, 9], [-26, -28, -3]], d: [24, 20, 15.5]),
+      limb([[-29, 4, 12], [-28, -8, 10]], d: [18, 17], blend: 8),
+      cut([slab(rect(60, 60), 60, on: xy, turn: [70.5 deg, -138.4 deg, 0], at: [-17.4, 49.4, 22.1])], blend: 0.4)
+    ], blend: 3)
+  ], blend: 0.8, detail: 0.7)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

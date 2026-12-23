@@ -1,0 +1,15 @@
+partdown 2
+part "Rear derailleur body" {
+  material "6061-T6"
+  color "#69707e"
+  made by machine
+  or made by cast
+  // Broad swept body, from the hanger down and forward to the cage.
+  body = sculpt([
+    limb([[-64, 447, 322], [-72, 446, 296], [-72, 424, 280], [-63, 408, 272]], d: [[14, 22, 22], [20, 26, 26], [22, 34, 30], [14, 28, 26]]),
+    limb([[-60, 440, 340], [-64, 447, 320]], d: [[10, 18, 18], [12, 20, 20]]),
+    limb([[-70, 456, 284], [-66, 474, 274]], d: [[12, 14, 14], [9, 9, 9]])
+  ], blend: 4, detail: 1.1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

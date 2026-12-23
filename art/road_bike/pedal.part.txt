@@ -1,0 +1,24 @@
+partdown 2
+part "Pedal" {
+  material "6061-T6"
+  color "#5b6480"
+  made by machine
+  or made by cast
+  // Size of the platform along the shoe.
+  param platform_l: length = 78 in 65..95 "Platform length"
+  // Body with four windows. The crank is on the +X side.
+  sketch body_plan on xy(-8) {
+    platform = rect(64, platform_l, corner: 11)
+    windows = repeat(rect(20, platform_l / 2 - 17, corner: 4), at: [[-14, -platform_l / 4 - 1], [14, -platform_l / 4 - 1], [-14, platform_l / 4 + 1], [14, platform_l / 4 + 1]])
+    body = platform - windows
+  }
+  body = extrude(body_plan, 16)
+  body_edges = chamfer(edges(body.top + body.bottom, body.sides), 1.5)
+  // Axle out to the crank arm.
+  sketch axle_plan on yz(28) { axle = circle(d: 11) }
+  axle = extrude(axle_plan, 16)
+  sketch collar_plan on yz(30) { collar = circle(d: 15) }
+  collar = extrude(collar_plan, 5)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Man: Watch face" {
+  material "ABS"
+  color "#8fe3c0"
+  made by injection_mold
+  or made by print, material "PLA"
+  // Lit watch face.
+  shape = sculpt([
+    slab(ellipse(29, 29), 5, on: xy, round: 0.4, turn: [33.2 deg, -10.9 deg, 0], at: [218.9, -469.2, 1030.1])
+  ], blend: 0.5, detail: 0.8)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

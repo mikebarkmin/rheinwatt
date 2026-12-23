@@ -1,0 +1,26 @@
+partdown 2
+part "Chainrings" {
+  material "7075-T6"
+  color "#c9d1da"
+  made by machine
+  or made by cast
+  // Big ring with 46 teeth, in line with the chain.
+  sketch big_plan on yz(-49) {
+    teeth = circle(r: 95.65) - spin(circle(d: 8.6, center: [94.25, 0]), count: 46)
+    tabs = spin(turn(slot(from: [52, 0], to: [85, 0], width: 15), 45 deg), count: 4)
+    face = teeth - circle(r: 79) + tabs
+  }
+  big = extrude(big_plan, 3)
+  // Small ring with 33 teeth, on the frame side.
+  sketch small_plan on yz(-43.5) {
+    teeth = circle(r: 69.4) - spin(circle(d: 8.6, center: [68, 0]), count: 33)
+    tabs = spin(turn(slot(from: [52, 0], to: [63, 0], width: 15), 45 deg), count: 4)
+    face = teeth - circle(r: 57) + tabs
+  }
+  small = extrude(small_plan, 2.4)
+  // Bolts that hold both rings on the four spider arms.
+  sketch bolt_plan on yz(-56) { bolts = spin(turn(circle(d: 9, center: [54, 0]), 45 deg), count: 4) - spin(turn(ngon(6, across: 4.5), 0 deg), count: 1) }
+  bolts = extrude(bolt_plan, 14)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

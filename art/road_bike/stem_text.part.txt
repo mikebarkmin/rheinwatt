@@ -1,0 +1,12 @@
+partdown 2
+part "Stem lettering" {
+  material "Vinyl" (density: 0.0013 g/mm3)
+  color "#ffffff"
+  made by cut
+  or made by print
+  // Monogram on the stem, read from the saddle.
+  sketch words on xy(13) { name = turn(text("CR", height: 13, font: bold, at: [0, 37], align: center), 180 deg) }
+  name = extrude(words, 3.7)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

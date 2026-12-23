@@ -1,0 +1,14 @@
+partdown 2
+part "Bottle lid" {
+  material "Polypropylene" (density: 0.000905 g/mm3)
+  color "#ffffff"
+  bought
+  or made by injection_mold
+  // Screw lid with a grip rim.
+  sketch lid_plan on xy(146) { lid = circle(d: 58) - spin(circle(d: 3.4, center: [29.5, 0]), count: 28) }
+  lid = extrude(lid_plan, 13)
+  sketch dome_plan on xz { half = polygon([[0, 158], [27, 158], [12, 170], [12, 174], [0, 174]], corner: [0, 0, 1.5, 1, 0]) }
+  dome = revolve(dome_plan, axis: y)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

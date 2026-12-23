@@ -1,0 +1,12 @@
+partdown 2
+part "Screen" {
+  material "Glass" (density: 0.0025 g/mm3)
+  color "#d8f7e4"
+  bought
+  or made by laser
+  // Glass, just below the rim of the housing.
+  sketch plan on xy(5.5) { glass = rect(50.4, 70.4, center: [0, -5], corner: 3.6) }
+  glass = extrude(plan, 1.6)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

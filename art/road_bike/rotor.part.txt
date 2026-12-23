@@ -1,0 +1,19 @@
+partdown 2
+part "Disc rotor" {
+  material "304 stainless"
+  color "#c9d1da"
+  made by laser
+  or made by stamp
+  // Outside size of the brake disc.
+  param disc_d: length = 150 in 140..160 "Disc size"
+  sketch face on yz(39) {
+    band = circle(d: disc_d) - circle(d: disc_d - 30)
+    vents = spin(slot(from: [disc_d / 2 - 11, -3], to: [disc_d / 2 - 4.5, 3], width: 3.4), count: 24)
+    arms = spin(stroke([[10, 0], [36, 9], [disc_d / 2 - 12, 0]], width: 6), count: 6)
+    boss = circle(d: 36)
+    plate = band - vents + arms + boss
+  }
+  plate = extrude(face, 2.4)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

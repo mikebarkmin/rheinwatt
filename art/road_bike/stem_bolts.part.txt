@@ -1,0 +1,24 @@
+partdown 2
+part "Stem bolts" {
+  material "304 stainless"
+  color "#c9d1da"
+  bought
+  or made by machine
+  // Four face-plate bolts that show above and below the bar, with hex sockets.
+  sketch upper_plan on xy(20) { heads = repeat(circle(d: 9), at: [[-15, -97], [15, -97]]) - repeat(ngon(6, across: 4.4), at: [[-15, -97], [15, -97]]) }
+  upper_heads = extrude(upper_plan, 6)
+  sketch upper_floor_plan on xy(18) { shanks = repeat(circle(d: 8), at: [[-15, -97], [15, -97]]) }
+  upper_shanks = extrude(upper_floor_plan, 4)
+  sketch lower_plan on xy(-26) { heads = repeat(circle(d: 9), at: [[-15, -97], [15, -97]]) }
+  lower_heads = extrude(lower_plan, 6)
+  // Two pinch bolts across the ears at the back.
+  sketch pinch_plan on yz(-15) { heads = repeat(circle(d: 8), at: [[23, -9], [23, 9]]) }
+  pinch = extrude(pinch_plan, 30)
+  // Bolt in the top cap.
+  sketch cap_plan on xy(27.5) { head = circle(d: 10) - ngon(6, across: 5) }
+  cap_bolt = extrude(cap_plan, 2.6)
+  sketch cap_floor_plan on xy(26) { head = circle(d: 10) }
+  cap_floor = extrude(cap_floor_plan, 2.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,14 @@
+partdown 2
+part "Computer buttons" {
+  material "Silicone" (density: 0.00115 g/mm3)
+  color "#ff4d5e"
+  bought
+  or made by mold
+  // Two keys below the screen and two on the sides.
+  sketch key_plan on xy(6) { keys = repeat(slot(from: [-6, 0], to: [6, 0], width: 5.5), at: [[-13, 38], [13, 38]]) }
+  keys = extrude(key_plan, 3)
+  sketch side_plan on yz { side_keys = repeat(rect(13, 4.5, corner: 2), at: [[-22, 0], [2, 0]]) }
+  side_keys = extrude(side_plan, 63.6, both: true)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

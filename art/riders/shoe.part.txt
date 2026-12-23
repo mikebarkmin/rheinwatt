@@ -1,0 +1,23 @@
+partdown 2
+part "Shoe" {
+  material "ABS"
+  color "#ffffff"
+  made by injection_mold
+  or made by print, material "PLA"
+  let upper = formula(is: group([
+      limb([[0, 66, 40], [0, 30, 42], [0, -20, 34], [2, -78, 22], [1, -126, 14]], d: [[64, 62, 72], [70, 74, 80], [76, 70, 64], [87, 68, 44], [62, 48, 28]]),
+      limb([[0, 62, 62], [0, 50, 74]], d: [[68, 72, 56], [78, 84, 44]], blend: 18),
+      cut([
+      ball([0, 50, 108], d: [64, 68, 70])
+    ], blend: 5),
+      cut([
+      ball([0, -20, -100], d: [200, 500, 200])
+    ], blend: 3)
+    ], blend: 22))
+  // Road shoe: stiff heel cup, low collar, narrow toe.
+  shape = sculpt([
+    upper()
+  ], blend: 2, detail: 1.1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

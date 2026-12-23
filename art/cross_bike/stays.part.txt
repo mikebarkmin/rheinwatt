@@ -1,0 +1,13 @@
+partdown 2
+part "Seat stays" {
+  material "6061-T6"
+  color "#aeb4c4"
+  made by form then weld
+  or made by machine
+  // Two straight stays from below the top tube to the rear axle, clear of the 33 mm tyre.
+  stays = sculpt([
+    limb([[9, 146, 744], [27, 205, 662], [43, 300, 530], [58, 392, 402], [64, 432, 350]], d: [[13, 23, 23], [13, 19, 19], [12, 18, 18], [12, 18, 18], [12, 24, 24]], pair: true)
+  ], blend: 6, detail: 1.5)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

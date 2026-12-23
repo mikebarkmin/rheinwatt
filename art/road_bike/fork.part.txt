@@ -1,0 +1,17 @@
+partdown 2
+part "Fork" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#ffffff"
+  made by layup
+  or made by print
+  // Width across the two legs at the wheel's axle, middle to middle.
+  param axle_w: length = 112 in 108..124 "Leg spacing at the axle"
+  // Crown and both legs in one skin. The arch leaves room for the tyre.
+  legs = sculpt([
+    limb([[-14, -449, 676], [14, -449, 676]], d: [40, 40]),
+    limb([[12, -450, 672], [30, -470, 628], [38, -502, 545], [46, -550, 440], [axle_w / 2, -600, 340]], d: [[28, 42, 42], [20, 46, 46], [14, 42, 42], [12, 32, 32], [12, 24, 24]], pair: true),
+    cut(slab(rect(120, 120), 60, on: xy, turn: [-13.5 deg, 0, 0], at: [0, -435, 726]), blend: 1)
+  ], blend: 12, detail: 1.8)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

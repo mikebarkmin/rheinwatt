@@ -1,0 +1,11 @@
+partdown 2
+part "Helmet straps" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#565d74"
+  made by sew
+  or made by print, material "PLA"
+  // Straps round the ears, down the jaw and under the chin.
+  shape = import("helmet_straps.stl")
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

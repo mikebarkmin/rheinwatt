@@ -1,0 +1,12 @@
+partdown 2
+part "Top cap" {
+  material "6061-T6"
+  color "#5b6070"
+  made by turn
+  or made by machine
+  // Cap that closes the steerer, with a stepped edge.
+  sketch side on xz { half = polygon([[0, 22.5], [19, 22.5], [19, 26], [16, 29.5], [0, 29.5]], corner: [0, 0, 1, 1, 0]) }
+  cap = revolve(side, axis: y)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

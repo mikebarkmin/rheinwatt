@@ -1,0 +1,15 @@
+partdown 2
+part "Fork" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#5b6070"
+  made by layup
+  or made by print
+  // Crown and both legs in one skin, with room for a muddy 33 mm tyre under the arch.
+  legs = sculpt([
+    limb([[-14, -437, 692], [14, -437, 692]], d: [44, 44]),
+    limb([[12, -440, 692], [31, -455, 652], [40, -478, 612], [48, -532, 478], [54, -580, 378], [56, -597, 344]], d: [[26, 42, 42], [21, 46, 46], [17, 47, 47], [14, 42, 42], [13, 32, 32], [13, 26, 26]], pair: true),
+    cut(slab(rect(120, 120), 60, on: xy, turn: [-17.57 deg, 0, 0], at: [0, -421.13, 737.03]), blend: 1)
+  ], blend: 12, detail: 1.8)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

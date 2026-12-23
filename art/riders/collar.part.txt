@@ -1,0 +1,16 @@
+partdown 2
+part "Collar" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#1c2f7a"
+  made by sew
+  or made by print, material "PLA"
+  // Low stand-up collar.
+  shape = sculpt([
+    limb([[0, -212, 1440], [0, -242, 1478]], d: [[128, 118, 112], [112, 106, 100]]),
+    cut([
+      limb([[0, -262, 1528], [0, -300, 1600]], d: [[112, 108, 100], 180])
+    ], blend: 2)
+  ], blend: 2, detail: 1.6)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

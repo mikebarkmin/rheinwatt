@@ -1,0 +1,15 @@
+.godot/
+*.uid
+__pycache__/
+.pytest_cache/
+
+# private training data
+polar-user-data-export*
+my_rides/
+
+# pictures and lists of map checks
+review/
+
+# photos and the city's photo models: only for comparing, about 1 GB
+reference/
+.codex-attachments/

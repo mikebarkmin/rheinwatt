@@ -1,0 +1,15 @@
+partdown 2
+part "Rim stripe" {
+  material "Vinyl" (density: 0.0013 g/mm3)
+  color "#ff4d5e"
+  made by cut
+  or made by coat
+  // Red ring on each side of the rim.
+  sketch rings on xy {
+    right_ring = polygon([[-14.6, 305], [-14.4, 297.5], [-11, 297.5], [-11, 305]])
+    left_ring = polygon([[14.6, 305], [14.4, 297.5], [11, 297.5], [11, 305]])
+  }
+  stripe = revolve(rings, axis: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

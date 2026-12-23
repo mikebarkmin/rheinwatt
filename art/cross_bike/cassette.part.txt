@@ -1,0 +1,33 @@
+partdown 2
+part "Cassette" {
+  material "1018 steel"
+  color "#c9d1da"
+  bought
+  or made by machine
+  // Carrier that all sprockets sit on.
+  sketch core_plan on yz(-59.5) { core = circle(d: 28) }
+  core = extrude(core_plan, 25)
+  // Ten sprockets, from 34 teeth beside the spokes to 11 outside.
+  sketch plan_0 on yz(-37) { cog = circle(r: 71.42) - spin(circle(d: 8.6, center: [70.02, 0]), count: 34) - spin(circle(d: 20.65, center: [44.05, 0]), count: 7) }
+  cog_0 = extrude(plan_0, 1.5)
+  sketch plan_1 on yz(-39.3) { cog = circle(r: 63.35) - spin(circle(d: 8.6, center: [61.95, 0]), count: 30) - spin(circle(d: 18.22, center: [38.88, 0]), count: 7) }
+  cog_1 = extrude(plan_1, 1.5)
+  sketch plan_2 on yz(-41.6) { cog = circle(r: 55.28) - spin(circle(d: 8.6, center: [53.88, 0]), count: 26) - spin(circle(d: 15.8, center: [33.72, 0]), count: 7) }
+  cog_2 = extrude(plan_2, 1.5)
+  sketch plan_3 on yz(-43.9) { cog = circle(r: 49.23) - spin(circle(d: 8.6, center: [47.83, 0]), count: 23) - spin(circle(d: 13.99, center: [29.85, 0]), count: 7) }
+  cog_3 = extrude(plan_3, 1.5)
+  sketch plan_4 on yz(-46.2) { cog = circle(r: 45.21) - spin(circle(d: 8.6, center: [43.81, 0]), count: 21) - spin(circle(d: 12.78, center: [27.27, 0]), count: 7) }
+  cog_4 = extrude(plan_4, 1.5)
+  sketch plan_5 on yz(-48.5) { cog = circle(r: 41.18) - spin(circle(d: 8.6, center: [39.78, 0]), count: 19) }
+  cog_5 = extrude(plan_5, 1.5)
+  sketch plan_6 on yz(-50.8) { cog = circle(r: 37.16) - spin(circle(d: 8.6, center: [35.76, 0]), count: 17) }
+  cog_6 = extrude(plan_6, 1.5)
+  sketch plan_7 on yz(-53.1) { cog = circle(r: 33.14) - spin(circle(d: 8.6, center: [31.74, 0]), count: 15) }
+  cog_7 = extrude(plan_7, 1.5)
+  sketch plan_8 on yz(-55.4) { cog = circle(r: 29.13) - spin(circle(d: 8.6, center: [27.73, 0]), count: 13) }
+  cog_8 = extrude(plan_8, 1.5)
+  sketch plan_9 on yz(-57.7) { cog = circle(r: 25.14) - spin(circle(d: 8.6, center: [23.74, 0]), count: 11) }
+  cog_9 = extrude(plan_9, 1.5)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

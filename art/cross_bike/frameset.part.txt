@@ -1,0 +1,27 @@
+partdown 2
+part "Frame" {
+  material "6061-T6"
+  color "#aeb4c4"
+  made by form then weld
+  or made by machine
+  // Depth of the down tube, seen from the side.
+  param down_d: length = 50 in 42..58 "Down tube depth"
+  // Width of the top tube, seen from above.
+  param top_w: length = 36 in 28..44 "Top tube width"
+  // All tubes in one skin, with smooth welds. The head tube's ends are cut square to the steering axis.
+  shell = sculpt([
+    limb([[0, 3, 285], [0, -205, 527], [0, -408, 762]], d: [[50, 48, 48], [44, down_d, down_d], [44, 56, 56]]),
+    limb([[0, -437.91, 684], [0, -404.36, 790], [0, -373.34, 888]], d: [[50, 52, 52], [44, 47, 47], [46, 48, 48]]),
+    limb([[0, 132, 776], [0, -110, 793], [0, -376, 825]], d: [[30, 34, 34], [top_w, 27, 27], [38, 36, 36]]),
+    limb([[0, 0, 284], [0, 80, 541], [0, 166, 816]], d: [[44, 44, 44], [33, 36, 36], [34, 36, 36]]),
+    limb([[0, 142, 742], [0, 100, 764], [0, 48, 778]], d: [[26, 30, 30], [24, 26, 26], [22, 18, 18]], blend: 14),
+    limb([[-48, 0, 280], [48, 0, 280]], d: 50),
+    limb([[22, 26, 280], [35, 120, 288], [44, 240, 304], [64, 431, 338]], d: [[24, 38, 38], [15, 32, 32], [14, 27, 27], [13, 22, 22]], pair: true, blend: 10),
+    cut(slab(rect(100, 100), 60, on: yz, at: [66, 0, 280]), blend: 1),
+    cut(slab(rect(100, 100), 60, on: yz, at: [-66, 0, 280]), blend: 1),
+    cut(slab(circle(d: 54), 60, on: xy, turn: [-17.57 deg, 0, 0], at: [0, -439.05, 680.4]), blend: 0.5),
+    cut(slab(circle(d: 60), 60, on: xy, turn: [-17.57 deg, 0, 0], at: [0, -371.56, 893.6]), blend: 0.3)
+  ], blend: 12, detail: 2.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

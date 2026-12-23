@@ -1,0 +1,37 @@
+partdown 2
+part "Cranks" {
+  material "7075-T6"
+  color "#6b7492"
+  made by forge then machine
+  or made by machine
+  // From the middle of the bottom bracket to the pedal.
+  param crank_l: length = 170 in 165..175 "Crank length"
+  // Axle through the frame.
+  sketch axle_plan on yz(-66) { axle = circle(d: 30) }
+  axle = extrude(axle_plan, 132)
+  // Right arm points up and left arm points down.
+  sketch right_plan on yz(-81) { arm = slot(from: [0, 0], to: [0, crank_l], width: 42, end_width: 27) }
+  right_arm = extrude(right_plan, 14)
+  sketch left_plan on yz(67) { arm = slot(from: [0, 0], to: [0, -crank_l], width: 42, end_width: 27) }
+  left_arm = extrude(left_plan, 14)
+  right_soft = fillet(edges(right_arm.start, right_arm.sides), 4.5)
+  left_soft = fillet(edges(left_arm.end, left_arm.sides), 4.5)
+  // Four spider arms that carry the chainrings.
+  sketch spider_plan on yz(-67) {
+    legs = spin(turn(slot(from: [0, 0], to: [55, 0], width: 34, end_width: 17), 45 deg), count: 4)
+    spider = legs + circle(d: 52)
+  }
+  spider = extrude(spider_plan, 15)
+  // Long hollow on the face of each arm.
+  sketch right_groove_plan on right_arm.start { hollow = slot(from: [0, 34], to: [0, 136], width: 13, end_width: 8) }
+  right_groove = cut(right_groove_plan, depth: 2.2)
+  sketch left_groove_plan on left_arm.end { hollow = slot(from: [0, -34], to: [0, -136], width: 13, end_width: 8) }
+  left_groove = cut(left_groove_plan, depth: 2.2)
+  // Axle bolts.
+  sketch cap_plan on yz(-83) { cap = circle(d: 22) - ngon(6, across: 10) }
+  cap = extrude(cap_plan, 3)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame right_pedal = place(origin: [-122, 0, crank_l], z: [1, 0, 0], x: [0, 1, 0])
+  frame left_pedal = place(origin: [122, 0, -crank_l], z: [-1, 0, 0], x: [0, -1, 0])
+}

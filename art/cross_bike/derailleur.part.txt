@@ -1,0 +1,18 @@
+partdown 2
+part "Rear derailleur" {
+  material "6061-T6"
+  color "#5b6070"
+  made by machine
+  or made by cast
+  // Two long cage plates, one on each side of the chain.
+  sketch cage_plan on yz(-54.5) { plate = slot(from: [410, 268], to: [389, 197], width: 25, end_width: 21) - slot(from: [405, 251], to: [394, 214], width: 8) }
+  outer_plate = extrude(cage_plan, 2.4)
+  sketch inner_plan on yz(-43) { plate = slot(from: [410, 268], to: [389, 197], width: 25, end_width: 21) - slot(from: [405, 251], to: [394, 214], width: 8) }
+  inner_plate = extrude(inner_plan, 2)
+  // Pins through the guide wheels tie the plates together.
+  sketch pin_plan on yz(-56.5) { upper = circle(d: 9, center: [410, 268])
+    lower = circle(d: 9, center: [389, 197]) }
+  pins = extrude(pin_plan, 16)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

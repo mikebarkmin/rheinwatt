@@ -1,0 +1,23 @@
+partdown 2
+part "Brake caliper" {
+  material "6061-T6"
+  color "#5b6070"
+  made by machine
+  or made by cast
+  // Block that straddles the disc. The disc runs in the slot.
+  sketch side_plan on xz(-14) { block = rect(26, 62, corner: 7) }
+  block = extrude(side_plan, 28)
+  soft = fillet(edges(block.start + block.end), 3)
+  sketch slot_plan on yz { gap = rect(40, 70, center: [-13, 0]) }
+  gap = cut(slot_plan, depth: 4, both: true)
+  // Cooling fins and the two bolts.
+  sketch fin_plan on block.right { fins = repeat(rect(16, 2.5), at: [[0, -14], [0, -7], [0, 0], [0, 7], [0, 14]]) }
+  fins = cut(fin_plan, depth: 2)
+  // Arm that the brake cable pulls.
+  sketch arm_plan on yz(12) { arm = slot(from: [-2, -10], to: [-26, 20], width: 13, end_width: 8) }
+  arm = extrude(arm_plan, 5)
+  sketch pivot_plan on yz(10.8) { pivot = circle(d: 22, center: [-2, -8]) }
+  pivot = extrude(pivot_plan, 8.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Seat stays" {
+  material "Carbon fibre" (density: 0.00155 g/mm3)
+  color "#ffffff"
+  made by layup
+  or made by print
+  // Two thin stays from the seat tube down to the rear axle, clear of the 28 mm tyre.
+  stays = sculpt([
+    limb([[7, 100, 690], [26, 170, 640], [40, 260, 535], [58, 380, 390], [64, 418, 344]], d: [[14, 26, 26], [14, 21, 21], [12, 18, 18], [12, 18, 18], [12, 24, 24]], pair: true)
+  ], blend: 8, detail: 1.5)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

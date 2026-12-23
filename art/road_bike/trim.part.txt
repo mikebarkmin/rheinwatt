@@ -1,0 +1,17 @@
+partdown 2
+part "Tape bands and end plugs" {
+  material "6061-T6"
+  color "#ff4d5e"
+  bought
+  or made by turn
+  // Finishing band at the start of each tape.
+  left_band = tube(along: [[71, -490, 900], [81, -490, 900]], d: 35)
+  right_band = tube(along: [[-71, -490, 900], [-81, -490, 900]], d: 35)
+  // Plugs in the ends of the drops.
+  left_plug = tube(along: [[213, -487, 765], [213.2, -474, 765]], d: 35)
+  right_plug = tube(along: [[-213, -487, 765], [-213.2, -474, 765]], d: 35)
+  left_rim = fillet(edges(left_plug.end, left_plug.sides), 4)
+  right_rim = fillet(edges(right_plug.end, right_plug.sides), 4)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

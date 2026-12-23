@@ -1,0 +1,16 @@
+partdown 2
+part "Rim" {
+  material "6061-T6"
+  color "#5b6070"
+  made by form then weld
+  or made by machine
+  // How deep the rim is, from the tyre to the spoke side.
+  param depth: length = 27 in 20..40 "Rim depth"
+  let foot = 316 - depth
+  sketch section on xy {
+    hoop = path([-12, 316], line([-13, 306]), spline([[-11.5, foot + 9], [-7, foot + 2], [0, foot], [7, foot + 2], [11.5, foot + 9], [13, 306]]), line([12, 316]))
+  }
+  hoop = revolve(section, axis: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

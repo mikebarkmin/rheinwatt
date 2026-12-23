@@ -1,0 +1,17 @@
+partdown 2
+part "Bottle cage" {
+  material "Glass-filled nylon" (density: 0.00135 g/mm3)
+  color "#5b6480"
+  made by injection_mold
+  or made by print
+  // Bent rod that wraps the bottle from both sides. +Y is the frame's side.
+  right_wire = tube(along: [[-8, 38.5, 2], [-10, 38.5, 60], [-34, 22, 70], [-39, -8, 84], [-20, -34, 104], [0, -39.5, 108]], d: 5.5, bend: 7)
+  left_wire = tube(along: [[8, 38.5, 2], [10, 38.5, 60], [34, 22, 70], [39, -8, 84], [20, -34, 104], [0, -39.5, 108]], d: 5.5, bend: 7)
+  // Foot that the bottle stands on.
+  foot = tube(along: [[-8, 38.5, 4], [-8, 38.5, -4], [-8, -14, -4], [8, -14, -4], [8, 38.5, -4], [8, 38.5, 4]], d: 5.5, bend: 5)
+  // Strip against the frame with its two bolts.
+  sketch strip_plan on xz(-37) { strip = rect(20, 90, center: [0, 36], corner: 5) }
+  strip = extrude(strip_plan, 5, down: true)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

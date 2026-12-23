@@ -1,0 +1,22 @@
+partdown 2
+part "Brake hoods" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#5b6480"
+  bought
+  or made by mold
+  // Rubber hood on each side: slim waist for the hand, tall horn at the front.
+  hoods = sculpt([
+    limb([[200, -540, 899], [200, -580, 906], [199, -620, 914], [198, -650, 927], [196, -670, 950], [195, -678, 975]], d: [[37, 36, 36], [36, 40, 42], [34, 44, 46], [33, 42, 44], [30, 34, 38], [25, 27, 26]], pair: true),
+    limb([[200, -640, 905], [201, -668, 912]], d: [[28, 34, 36], [22, 26, 34]], pair: true, blend: 8),
+    cut([
+      limb([[178, -556, 893], [177, -600, 900], [178, -640, 910], [180, -668, 936]], d: 3.4, pair: true),
+      limb([[222, -556, 893], [223, -600, 900], [221, -640, 910], [216, -668, 936]], d: 3.4, pair: true),
+      limb([[181, -662, 976], [195, -652, 986], [209, -662, 976]], d: 3.2, pair: true),
+      limb([[180, -655, 966], [195, -644, 975], [210, -655, 966]], d: 3.2, pair: true),
+      limb([[179, -647, 956], [195, -634, 964], [211, -647, 956]], d: 3.2, pair: true),
+      limb([[178, -638, 946], [195, -624, 953], [212, -638, 946]], d: 3.2, pair: true)
+    ], on_surface: 0, blend: 1)
+  ], blend: 7, detail: 0.9)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

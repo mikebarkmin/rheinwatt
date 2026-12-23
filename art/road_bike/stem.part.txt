@@ -1,0 +1,40 @@
+partdown 2
+part "Stem" {
+  material "6061-T6"
+  color "#6b7492"
+  made by forge then machine
+  or made by machine
+  // From the middle of the steerer to the middle of the bar.
+  param reach: length = 90.8 in 70..120 "Stem length"
+  // Width of the clamp on the bar.
+  param clamp_w: length = 46 in 38..54 "Bar clamp width"
+  // Tapered body with a flat top.
+  sketch back_end on xz(-6) { outline = rect(40, 38, corner: 8) }
+  sketch waist on xz(reach * 0.5) { outline = rect(32, 31, corner: 8) }
+  sketch front_end on xz(reach - 13) { outline = rect(clamp_w - 6, 38, corner: 8) }
+  body = loft([back_end, waist, front_end])
+  // Sleeve round the steerer.
+  sketch sleeve_plan on xy(-21) { sleeve = circle(d: 41) }
+  sleeve = extrude(sleeve_plan, 42)
+  sleeve_rim = fillet(edges(sleeve.top, sleeve.sides), 2)
+  // Pinch ears at the back, split by a slot.
+  sketch ear_plan on xy(-17) { ears = rect(24, 18, center: [0, 22], corner: 4) }
+  ears = extrude(ear_plan, 34)
+  sketch slit_plan on xy(30) { slit = rect(2.6, 30, center: [0, 30]) }
+  slit = cut(slit_plan, depth: 60)
+  // Clamp round the bar.
+  sketch clamp_plan on yz { clamp = circle(d: 45, center: [-reach, 0]) + rect(16, 48, center: [-reach, 0], corner: 4) }
+  clamp = extrude(clamp_plan, clamp_w, both: true)
+  clamp_edges = chamfer(edges(clamp.start + clamp.end), 1.5)
+  // Gap between the body and the face plate.
+  sketch gap_plan on yz { gap = rect(2.4, 60, center: [-reach, 0]) }
+  gap = cut(gap_plan, depth: clamp_w + 4, both: true)
+  // Window in the face plate.
+  sketch window_plan on xz(reach + 30) { window = rect(16, 20, corner: 4) }
+  window = cut(window_plan, depth: 16)
+  // Room for the bar.
+  sketch bore_plan on yz { bore = circle(d: 32, center: [-reach, 0]) }
+  bore = cut(bore_plan, depth: clamp_w + 4, both: true)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

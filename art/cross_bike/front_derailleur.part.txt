@@ -1,0 +1,20 @@
+partdown 2
+part "Front derailleur" {
+  material "6061-T6"
+  color "#69707e"
+  made by stamp then machine
+  or made by machine
+  // Two curved plates over the top of the big ring.
+  sketch outer_plan on yz(-57) { plate = (circle(r: 118.13, center: [0, 280]) - circle(r: 99.13, center: [0, 280])) & polygon([[-8, 363], [80, 330], [110, 390], [2, 420]]) }
+  outer = extrude(outer_plan, 2)
+  sketch inner_plan on yz(-41) { plate = (circle(r: 118.13, center: [0, 280]) - circle(r: 93.13, center: [0, 280])) & polygon([[-8, 363], [80, 330], [110, 390], [2, 420]]) }
+  inner = extrude(inner_plan, 2)
+  sketch bridge_plan on yz(-57) { bridge = (circle(r: 118.13, center: [0, 280]) - circle(r: 113.13, center: [0, 280])) & polygon([[8, 378], [56, 356], [76, 388], [8, 410]]) }
+  bridge = extrude(bridge_plan, 18)
+  // Arm and band clamp on the seat tube.
+  sketch arm_plan on yz(-42) { arm = slot(from: [38, 386], to: [37, 404], width: 16) }
+  arm = extrude(arm_plan, 28)
+  band = tube(along: [[0, 36.2, 396], [0, 40.56, 410]], d: 42)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

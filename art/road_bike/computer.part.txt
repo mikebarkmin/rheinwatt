@@ -1,0 +1,19 @@
+partdown 2
+part "Bike computer" {
+  material "Polycarbonate" (density: 0.0012 g/mm3)
+  color "#5b6480"
+  bought
+  or made by print
+  // Size of the housing.
+  param unit_w: length = 60 in 50..80 "Computer width"
+  param unit_l: length = 96 in 80..120 "Computer length"
+  sketch plan on xy(-7.5) { outline = rect(unit_w, unit_l, corner: 13) }
+  housing = extrude(plan, 15)
+  top_edge = fillet(edges(housing.top, housing.sides), 2.2)
+  bottom_edge = chamfer(edges(housing.bottom, housing.sides), 3)
+  // Shallow bed that the screen lies in.
+  sketch bed_plan on housing.top { bed = rect(unit_w - 9, unit_l - 25, center: [0, -5], corner: 4) }
+  bed = cut(bed_plan, depth: 1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,24 @@
+partdown 2
+part "Man: Sleeve bands" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#ffffff"
+  made by sew
+  or made by print, material "PLA"
+  let jersey = formula(is: group([
+      limb([[0, 212, 985], [0, 160, 1062], [0, 78, 1172], [0, -40, 1285], [0, -125, 1360]], d: [[308, 206, 206], [294, 206, 206], [282, 206, 206], [326, 236, 236], [342, 222, 222]]),
+      limb([[0, -100, 1352], [0, -172, 1400], [0, -222, 1446]], d: [[326, 190, 190], [214, 156, 156], [132, 126, 126]], blend: 40),
+      limb([[70, -122, 1272], [74, -158, 1326]], d: [[140, 84, 84], [140, 84, 84]], pair: true, blend: 50),
+      limb([[78, -160, 1384], [160, -168, 1385], [181.3, -187, 1346.2], [206.8, -215.2, 1281.6], [244.2, -256.7, 1186.8]], d: [[146, 146, 146], [144, 144, 144], 130, 118, 112], pair: true, blend: 30),
+      limb([[78, 152, 1020], [64, 110, 1100]], d: [[168, 176, 176], [126, 150, 150]], pair: true, blend: 40)
+    ], blend: 34))
+  // Snug white grippers at the ends of the sleeves.
+  shape = sculpt([
+    jersey(),
+    raise(ball([0, 0, 1000], d: [3000, 3000, 3000]), by: 2, blend: 3),
+    keep([
+      slab(rect(170, 170), 18, on: xy, turn: [22.1 deg, 158.5 deg, 0], at: [235, -246.5, 1210.1], pair: true)
+    ], blend: 0.5)
+  ], blend: 0.5, detail: 1.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

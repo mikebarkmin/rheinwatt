@@ -1,0 +1,23 @@
+partdown 2
+part "Hub and spokes" {
+  material "304 stainless"
+  color "#c9d1da"
+  bought
+  or made by machine
+  // Drawn thicker than a real 2 mm spoke, so that it shows from a distance.
+  param spoke_d: length = 2.8 in 1.8..3.5 "Spoke thickness"
+  // Hub shell with a flange for each side's spokes.
+  sketch shell_plan on xy { half = polygon([[-49, 0], [-49, 9], [-37, 12], [-34, 22], [-26, 22], [-22, 12], [0, 10], [22, 12], [26, 22], [34, 22], [37, 12], [49, 9], [49, 0]], corner: [0, 1, 2, 1.5, 1.5, 4, 0, 4, 1.5, 1.5, 2, 1, 0]) }
+  shell = revolve(shell_plan, axis: x)
+  // Twenty crossed spokes.
+  wire_a = tube(along: [[-31, -17.08, 5.68], [-3, 0, 275]], d: spoke_d)
+  ring_a = spin(wire_a, count: 5, about: x)
+  wire_b = tube(along: [[-27, 18, 0.12], [-3, 84.98, 261.54]], d: spoke_d)
+  ring_b = spin(wire_b, count: 5, about: x)
+  wire_c = tube(along: [[31, -10.48, 14.63], [3, 161.64, 222.48]], d: spoke_d)
+  ring_c = spin(wire_c, count: 5, about: x)
+  wire_d = tube(along: [[27, 14.63, -10.48], [3, 222.48, 161.64]], d: spoke_d)
+  ring_d = spin(wire_d, count: 5, about: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

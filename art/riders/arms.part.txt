@@ -1,0 +1,26 @@
+partdown 2
+part "Arms" {
+  material "Silicone" (density: 0.0011 g/mm3)
+  color "#f7c39f"
+  made by cast
+  or made by print, material "PLA"
+  let arm = formula(is: group([
+      group([
+      limb([[196.9, -218.6, 1274], [227.6, -250.4, 1201.3], [252.9, -276.6, 1141.6], [261.9, -286, 1120.2]], d: [84, 78, 74, 72]),
+      limb([[212.5, -234.7, 1264.1], [235.3, -258.4, 1213.9], [250.4, -274.1, 1162.8]], d: [46, 48, 36], blend: 24),
+      limb([[261.9, -286, 1120.2], [253, -322.8, 1095.8], [242.4, -366.4, 1064], [228.3, -424.7, 1019], [216.7, -472.3, 984.2], [210, -500, 964]], d: [73, 78, 75, 62, 54, [57, 48, 46]]),
+      limb([[274.2, -311.7, 1116.8], [260.5, -359.9, 1083.7], [240, -410.1, 1038.3]], d: [38, 44, 30], blend: 26),
+      ball([274.6, -278.4, 1111.8], d: [40, 40, 40], blend: 26)
+    ], blend: 16)
+    ], pair: true))
+  // Bare forearms. They end just inside the sleeves and the glove cuffs.
+  shape = sculpt([
+    arm(),
+    cut([
+      slab(rect(140, 140), 80, on: xy, turn: [52.4 deg, -161.6 deg, 0], at: [204.4, -523, 947.2], pair: true),
+      slab(rect(160, 160), 120, on: xy, turn: [22.0 deg, 157.1 deg, 0], at: [189, -210.4, 1292.7], pair: true)
+    ], blend: 0.5)
+  ], blend: 0.5, detail: 1.5)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

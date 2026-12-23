@@ -1,0 +1,11 @@
+partdown 2
+part "Man: Head" {
+  material "Silicone" (density: 0.0011 g/mm3)
+  color "#eab38c"
+  made by cast
+  or made by print, material "PLA"
+  // Head of a CC0 base mesh by mint.gg, fitted to the helmet and neck.
+  shape = import("man_head.stl")
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

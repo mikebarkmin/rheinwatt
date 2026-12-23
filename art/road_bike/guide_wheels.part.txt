@@ -1,0 +1,14 @@
+partdown 2
+part "Guide wheels" {
+  material "Nylon" (density: 0.00114 g/mm3)
+  color "#ff4d5e"
+  bought
+  or made by injection_mold
+  // Two 11-tooth wheels that lead the chain back to the front.
+  sketch wheel_upper on yz(-49) { rim = circle(r: 24.54, center: [428, 258]) - repeat(circle(d: 8.6), at: ring(center: [428, 258], d: 47.48, count: 11)) }
+  guide_upper = extrude(wheel_upper, 3.2)
+  sketch wheel_lower on yz(-49) { rim = circle(r: 24.54, center: [408, 206]) - repeat(circle(d: 8.6), at: ring(center: [408, 206], d: 47.48, count: 11)) }
+  guide_lower = extrude(wheel_lower, 3.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

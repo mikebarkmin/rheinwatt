@@ -1,0 +1,13 @@
+partdown 2
+part "Brifter name plates" {
+  material "6061-T6"
+  color "#c9d1da"
+  made by stamp
+  or made by cast
+  // Bright plate at the top of each lever.
+  caps = sculpt([
+    limb([[205, -613, 968], [206, -616, 956], [208, -616, 942]], d: [[19, 8, 12], [22, 9, 16], [20, 8, 12]], pair: true)
+  ], blend: 2, detail: 0.8)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

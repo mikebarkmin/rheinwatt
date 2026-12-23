@@ -1,0 +1,23 @@
+partdown 2
+part "Man: Shorts" {
+  material "Polyester" (density: 0.0002 g/mm3)
+  color "#3a477f"
+  made by sew
+  or made by print, material "PLA"
+  let shorts = formula(is: group([
+      limb([[0, 140, 1088], [0, 196, 1031], [0, 190, 1036]], d: [[270, 190, 190], [282, 195, 195], [278, 190, 186]]),
+      limb([[80.1, 139, 1006.9], [90.8, 82, 965.1], [91.1, 6.1, 915.6], [95.1, -101.5, 862.7]], d: [[148, 148, 148], [164, 172, 172], [160, 168, 168], [142, 146, 146]], pair: true, blend: 50),
+      cut([
+      limb([[0, -60, 936], [0, 70, 940], [0, 135, 930]], d: [[62, 60, 64], [64, 60, 64], [50, 50, 40]])
+    ], blend: 16),
+      cut([
+      slab(rect(190, 190), 200, on: xy, turn: [63.2 deg, 175.7 deg, 0], at: [98.4, -192.2, 820.4], pair: true)
+    ], blend: 1)
+    ], blend: 30))
+  // Padded bib shorts, smooth from the back over the hips to the thighs and flat on the saddle.
+  shape = sculpt([
+    shorts()
+  ], blend: 1, detail: 2.2)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

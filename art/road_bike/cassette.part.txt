@@ -1,0 +1,29 @@
+partdown 2
+part "Cassette" {
+  material "1018 steel"
+  color "#c9d1da"
+  bought
+  or made by machine
+  // Carrier that all sprockets sit on.
+  sketch core_plan on yz(-57) { core = circle(d: 27) }
+  core = extrude(core_plan, 23)
+  // Eight sprockets, from 28 teeth beside the spokes to 11 outside.
+  sketch plan_0 on yz(-37.3) { cog = circle(r: 59.31) - spin(circle(d: 8.6, center: [57.91, 0]), count: 28) - spin(circle(d: 18.15, center: [35.16, 0]), count: 6) }
+  cog_0 = extrude(plan_0, 1.8)
+  sketch plan_1 on yz(-40) { cog = circle(r: 53.26) - spin(circle(d: 8.6, center: [51.86, 0]), count: 25) - spin(circle(d: 16.21, center: [31.41, 0]), count: 6) }
+  cog_1 = extrude(plan_1, 1.8)
+  sketch plan_2 on yz(-42.7) { cog = circle(r: 47.22) - spin(circle(d: 8.6, center: [45.82, 0]), count: 22) - spin(circle(d: 14.28, center: [27.66, 0]), count: 6) }
+  cog_2 = extrude(plan_2, 1.8)
+  sketch plan_3 on yz(-45.4) { cog = circle(r: 41.18) - spin(circle(d: 8.6, center: [39.78, 0]), count: 19) - spin(circle(d: 12.35, center: [23.92, 0]), count: 6) }
+  cog_3 = extrude(plan_3, 1.8)
+  sketch plan_4 on yz(-48.1) { cog = circle(r: 37.16) - spin(circle(d: 8.6, center: [35.76, 0]), count: 17) }
+  cog_4 = extrude(plan_4, 1.8)
+  sketch plan_5 on yz(-50.8) { cog = circle(r: 33.14) - spin(circle(d: 8.6, center: [31.74, 0]), count: 15) }
+  cog_5 = extrude(plan_5, 1.8)
+  sketch plan_6 on yz(-53.5) { cog = circle(r: 29.13) - spin(circle(d: 8.6, center: [27.73, 0]), count: 13) }
+  cog_6 = extrude(plan_6, 1.8)
+  sketch plan_7 on yz(-56.2) { cog = circle(r: 25.14) - spin(circle(d: 8.6, center: [23.74, 0]), count: 11) }
+  cog_7 = extrude(plan_7, 1.8)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

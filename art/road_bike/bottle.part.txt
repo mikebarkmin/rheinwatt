@@ -1,0 +1,14 @@
+partdown 2
+part "Bottle" {
+  material "LDPE" (density: 0.00092 g/mm3)
+  color "#4cc3e0"
+  bought
+  or made by mold
+  // Outside size of the bottle.
+  param body_d: length = 70 in 64..74 "Bottle diameter"
+  let r = body_d / 2
+  sketch side on xz { half = polygon([[0, 0], [r - 1, 0], [r, 5], [r, 70], [r - 5, 80], [r - 5, 96], [r, 106], [r, 132], [r - 7, 146], [0, 146]], corner: [0, 4, 0, 6, 6, 6, 6, 9, 3, 0]) }
+  body = revolve(side, axis: y)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

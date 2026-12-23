@@ -1,0 +1,15 @@
+partdown 2
+part "Saddle" {
+  material "Polyurethane foam" (density: 0.0002 g/mm3)
+  color "#5b6480"
+  made by mold
+  or made by print
+  // Short nose, wide flat back, and a relief channel along the middle.
+  pad = sculpt([
+    limb([[0, 52, 941], [0, 120, 943], [0, 190, 946], [0, 262, 953]], d: [[34, 30, 20], [50, 60, 24], [104, 70, 25], [142, 66, 23]], blend: 10),
+    cut(limb([[0, 95, 961], [0, 170, 964], [0, 250, 971]], d: [[9, 20, 16], [18, 30, 19], [13, 20, 17]]), blend: 5),
+    cut(slab(rect(300, 400), 40, on: xy, at: [0, 160, 912]), blend: 5)
+  ], blend: 8, detail: 1.6)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

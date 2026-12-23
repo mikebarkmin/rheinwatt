@@ -1,0 +1,14 @@
+partdown 2
+part "Saddle shell" {
+  material "Nylon" (density: 0.00114 g/mm3)
+  color "#ff6a2b"
+  made by injection_mold
+  or made by print
+  // Orange shell that shows below the pad at the nose and the tail.
+  shell = sculpt([
+    limb([[0, 62, 937], [0, 120, 938], [0, 192, 936], [0, 266, 942]], d: [[37, 38, 20], [47, 60, 18], [104, 70, 20], [140, 62, 26]], blend: 10),
+    cut(slab(rect(300, 90), 40, on: xy, at: [0, 172, 915]), blend: 3)
+  ], blend: 6, detail: 1.6)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

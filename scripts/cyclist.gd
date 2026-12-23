@@ -1,0 +1,186 @@
+class_name Cyclist extends Node3D
+## A rider from RiderKit on a bike from BikeKit. Faces -z.
+## P(f, y, x): f = forward, y = up, x = right. Metres.
+
+const CEL := preload("res://shaders/cel.gdshader")
+const INK := preload("res://shaders/ink.gdshader")
+const BB := Vector2(0.0, 0.28)        # bottom bracket
+const CRANK := 0.17
+const BLACK := Color("23273a")
+
+static var folder := ""                # "light/" while the other riders are built
+
+var bike := "road"
+var who := "woman"
+var kit: Dictionary                   # the bike's entry in BikeKit.BIKES
+var grips := {}                       # side -> where the hand rests
+var head := Node3D.new()
+var tail := Node3D.new()              # ponytail, sways
+var body: Array[Node3D] = []          # hidden in first person
+var skeleton := Skeleton3D.new()      # bones as in RiderKit.rest
+var wheels: Array[Node3D] = []
+var cranks := Node3D.new()
+var pedals: Array[Node3D] = []
+var shoes: Array[Node3D] = []
+var screen_speed := Label3D.new()
+var screen_power := Label3D.new()
+
+
+static func cel(col: Color, rim := 0.0, ink := 2.2) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CEL
+	m.set_shader_parameter("col", col)
+	m.set_shader_parameter("rim", rim)
+	if ink > 0.0:
+		var o := ShaderMaterial.new()
+		o.shader = INK
+		o.set_shader_parameter("px", ink)
+		m.next_pass = o
+	return m
+
+
+static func P(f: float, y: float, x := 0.0) -> Vector3:
+	return Vector3(x, y, -f)
+
+
+func _init(which := "road", figure := "woman") -> void:
+	bike = which
+	who = figure
+	kit = BikeKit.BIKES[bike]
+	_build_bike()
+	_build_cockpit()
+	_build_rider()
+	pose(0.0, 0.0)
+
+
+# --- bike
+
+## The bike is modelled in CAD (art/), see tools/import_bike.gd.
+func _build_bike() -> void:
+	BikeKit.build(bike, "body", self)
+	for c: Vector2 in [kit.rear, kit.front]:
+		var w := Node3D.new()
+		w.position = P(c.x, c.y)
+		add_child(w)
+		wheels.append(w)
+		BikeKit.build(bike, "wheel", w)
+	BikeKit.build(bike, "cassette", wheels[0])
+	add_child(cranks)
+	cranks.position = P(BB.x, BB.y)
+	BikeKit.build(bike, "cranks", cranks)
+	for s in [-1, 1]:
+		var pedal := Node3D.new()
+		add_child(pedal)
+		pedals.append(pedal)
+		BikeKit.build(bike, "pedal", pedal).rotation.y = PI if s < 0 else 0.0   # axle towards the crank
+		if kit.label == "": continue
+		var name := Label3D.new()
+		name.text = kit.label
+		name.font_size = 64
+		name.outline_size = 0
+		name.pixel_size = 0.0007
+		add_child(name)
+		var along := P(0.436, 0.424).normalized()
+		var x: Vector3 = along * s
+		var z := Vector3(s, 0, 0)
+		name.transform = Transform3D(Basis(x, z.cross(x), z), P(0.25, 0.527, s * 0.0215))
+		name.double_sided = false
+
+
+## What the CAD model leaves out: the cables, and the live numbers on the bike computer.
+func _build_cockpit() -> void:
+	for s in [-1, 1]:
+		for path: Array in kit.both: _cable(path, s)
+	for path: Array in kit.single: _cable(path, 1)
+	var unit := Node3D.new()
+	add_child(unit)
+	unit.position = P(kit.computer.x, kit.computer.y)
+	unit.rotation.x = 0.34
+	for l in [[screen_speed, 110, -0.019], [screen_power, 74, 0.012]]:
+		l[0].font_size = l[1]
+		l[0].pixel_size = 0.00019
+		l[0].outline_size = 0
+		l[0].modulate = Color("14203c")
+		l[0].rotation.x = -PI / 2
+		l[0].position = Vector3(0, 0.0080, l[2])
+		unit.add_child(l[0])
+	show_on_computer("--", "--")
+
+
+func _cable(path: Array, side: int) -> void:
+	var i := MeshInstance3D.new()
+	i.mesh = Shape.loft(path.map(func(p: Vector3) -> Vector3: return P(p.x, p.y, p.z * side)), [0.0028, 0.0028, 0.0028, 0.0028], Vector3.RIGHT, 14)
+	i.material_override = cel(BLACK, 0.35, 0.8)
+	add_child(i)
+
+
+func show_on_computer(speed: String, power: String) -> void:
+	screen_speed.text = speed
+	screen_power.text = power + " W"
+
+
+# --- rider
+
+func _build_rider() -> void:
+	add_child(skeleton)
+	var rest := RiderKit.rest(who)
+	for i in rest.size():
+		skeleton.add_bone("bone%d" % i)
+		skeleton.set_bone_rest(i, rest[i])
+		skeleton.set_bone_pose(i, rest[i])
+	for group in ["body", "limbs"]:
+		var mesh := RiderKit.build(who, group, skeleton)
+		mesh.skin = skeleton.create_skin_from_rest_transforms()
+		mesh.skeleton = NodePath("..")
+		if group == "body": body.append(mesh)
+	for i in 2:
+		var s: int = [-1, 1][i]
+		var grip := P(kit.grip.x, kit.grip.y, s * kit.grip.z)
+		grips[s] = grip
+		var arm := RiderKit.arm(who, s, kit.grip)
+		skeleton.set_bone_pose(3 + i * 4, arm[0])
+		skeleton.set_bone_pose(4 + i * 4, arm[1])
+		# hands and shoes are sculpted for the left and mirrored for the right
+		var hand := RiderKit.build(who, "hand", self)
+		hand.position = grip
+		hand.scale.x = -s
+		var shoe := Node3D.new()
+		add_child(shoe)
+		shoes.append(shoe)
+		RiderKit.build(who, "shoe", shoe).scale.x = -s
+	add_child(head)
+	head.position = P(RiderKit.HEAD.x, RiderKit.HEAD.y)
+	head.rotation.x = -0.04
+	RiderKit.build(who, "head", head)
+	head.add_child(tail)
+	tail.position = RiderKit.TIE
+	if RiderKit.RIDERS[who].tail: RiderKit.build(who, "tail", tail)
+
+
+func set_first_person(on: bool) -> void:
+	head.visible = not on
+	for n in body:
+		n.visible = not on
+
+
+## Angles in radians: crank from cadence, wheel from distance ridden.
+func pose(crank: float, wheel: float) -> void:
+	for w in wheels:
+		w.rotation.x = -wheel
+	cranks.rotation.x = -crank
+	tail.rotation = Vector3(0.10 * sin(crank * 2.0), 0, 0.16 * sin(crank))
+	for i in 2:
+		var s: int = [-1, 1][i]
+		var a := crank + (PI if i == 0 else 0.0)
+		var c := BB + Vector2(sin(a), cos(a)) * CRANK
+		var tilt := 0.22 + 0.16 * sin(a + 2.2)    # ankle movement
+		var fwd := Vector2(cos(tilt), -sin(tilt))
+		var up := Vector2(sin(tilt), cos(tilt))
+		var level := Basis(Vector3.RIGHT, -tilt)
+		pedals[i].transform = Transform3D(level, P(c.x, c.y, s * 0.122))
+		var heel := c + up * 0.022 - fwd * 0.075
+		shoes[i].transform = Transform3D(level, P(heel.x, heel.y, s * 0.122))
+		var ank := heel + up * 0.078 - fwd * 0.046
+		var leg := RiderKit.leg(s, ank)
+		skeleton.set_bone_pose(1 + i * 4, leg[0])
+		skeleton.set_bone_pose(2 + i * 4, leg[1])

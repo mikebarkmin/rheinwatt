@@ -1,0 +1,17 @@
+partdown 2
+part "Tyre side wall" {
+  material "Rubber" (density: 0.00115 g/mm3)
+  color "#e8b878"
+  bought
+  or made by mold
+  // Tan band on both side walls, a hair proud of the casing.
+  sketch bands on xy {
+    casing = circle(d: 28.8, center: [0, 326])
+    inner = circle(d: 26, center: [0, 326])
+    zone = rect(40, 11, center: [0, 321.5])
+    both_sides = (casing - inner) & zone
+  }
+  band = revolve(bands, axis: x)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

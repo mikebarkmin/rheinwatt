@@ -1,0 +1,26 @@
+partdown 2
+part "Man: Watch strap" {
+  material "ABS"
+  color "#565d74"
+  made by injection_mold
+  or made by print, material "PLA"
+  let arm = formula(is: group([
+      group([
+      limb([[210.2, -219, 1273], [239.1, -251, 1199.8], [262.9, -277.4, 1139.5], [271.4, -286.8, 1117.9]], d: [99, 92, 84, 82]),
+      limb([[225.1, -235.5, 1262.9], [246.7, -259.4, 1212.2], [260.7, -275, 1160.7]], d: [60, 64, 46], blend: 24),
+      limb([[271.4, -286.8, 1117.9], [260.9, -323.5, 1093.9], [248.4, -366.9, 1062.6], [231.6, -425, 1018.2], [218, -472.4, 984], [210, -500, 964]], d: [83, 91, 87, 70, 59, [59, 50, 48]]),
+      limb([[282.6, -313.1, 1114.7], [266.7, -361, 1082.2], [244, -410.8, 1037.3]], d: [46, 54, 34], blend: 26),
+      ball([284.1, -279.5, 1109.3], d: [40, 40, 40], blend: 26)
+    ], blend: 16)
+    ], pair: true))
+  // Sports watch strap, close round the wrist.
+  shape = sculpt([
+    arm(),
+    raise(ball([0, 0, 1000], d: [3000, 3000, 3000]), by: 2.2, blend: 3),
+    keep([
+      slab(rect(130, 130), 19, on: xy, turn: [52.1 deg, -158.2 deg, 0], at: [224.6, -449.5, 1000.5])
+    ], blend: 0.8)
+  ], blend: 0.8, detail: 0.8)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

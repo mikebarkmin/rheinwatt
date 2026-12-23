@@ -1,0 +1,18 @@
+partdown 2
+part "Chainrings" {
+  material "7075-T6"
+  color "#5b6070"
+  made by machine
+  or made by cast
+  // Big ring with 50 teeth, in line with the chain, and its wide smooth outer face.
+  sketch big_plan on yz(-49) { face = circle(r: 103.73) - spin(circle(d: 8.6, center: [102.33, 0]), count: 50) - circle(r: 76) + turn(slot(from: [50, 0], to: [82, 0], width: 20), 35 deg) + turn(slot(from: [50, 0], to: [82, 0], width: 20), 145 deg) + turn(slot(from: [50, 0], to: [82, 0], width: 20), -38 deg) + turn(slot(from: [50, 0], to: [82, 0], width: 20), 218 deg) }
+  big = extrude(big_plan, 3)
+  sketch cover_plan on yz(-52) { cover = circle(r: 92) - circle(r: 74) + turn(slot(from: [50, 0], to: [80, 0], width: 24), 35 deg) + turn(slot(from: [50, 0], to: [80, 0], width: 24), 145 deg) + turn(slot(from: [50, 0], to: [80, 0], width: 24), -38 deg) + turn(slot(from: [50, 0], to: [80, 0], width: 24), 218 deg) }
+  cover = extrude(cover_plan, 3.4)
+  cover_rim = fillet(edges(cover.start, cover.sides), 1.4)
+  // Small ring with 34 teeth, on the frame side.
+  sketch small_plan on yz(-43.5) { face = circle(r: 71.42) - spin(circle(d: 8.6, center: [70.02, 0]), count: 34) - circle(r: 58) + turn(slot(from: [50, 0], to: [64, 0], width: 15), 35 deg) + turn(slot(from: [50, 0], to: [64, 0], width: 15), 145 deg) + turn(slot(from: [50, 0], to: [64, 0], width: 15), -38 deg) + turn(slot(from: [50, 0], to: [64, 0], width: 15), 218 deg) }
+  small = extrude(small_plan, 2.4)
+  // The axle, which it turns about.
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

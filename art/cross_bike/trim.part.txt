@@ -1,0 +1,17 @@
+partdown 2
+part "Tape bands and end plugs" {
+  material "Nylon" (density: 0.00114 g/mm3)
+  color "#5b6070"
+  bought
+  or made by turn
+  // Finishing band at the start of each tape.
+  left_band = tube(along: [[92, -461, 924], [104, -461, 924]], d: 34.6)
+  right_band = tube(along: [[-92, -461, 924], [-104, -461, 924]], d: 34.6)
+  // Plugs in the ends of the drops.
+  left_plug = tube(along: [[211.94, -390.99, 791.15], [212.23, -381.03, 790.39]], d: 32)
+  right_plug = tube(along: [[-211.94, -390.99, 791.15], [-212.23, -381.03, 790.39]], d: 32)
+  left_rim = fillet(edges(left_plug.end, left_plug.sides), 4)
+  right_rim = fillet(edges(right_plug.end, right_plug.sides), 4)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

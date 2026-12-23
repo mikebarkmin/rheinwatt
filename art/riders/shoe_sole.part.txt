@@ -1,0 +1,14 @@
+partdown 2
+part "Shoe sole" {
+  material "ABS"
+  color "#565d74"
+  made by injection_mold
+  or made by print, material "PLA"
+  // Carbon sole with a heel pad.
+  shape = sculpt([
+    limb([[0, 70, -1], [0, 20, 1], [0, -40, -3], [2, -86, -6], [1, -130, -3]], d: [[52, 54, 13], [56, 60, 12], [74, 60, 12], [86, 66, 12], [54, 46, 11]]),
+    ball([0, 72, -6], d: [40, 44, 12], blend: 4)
+  ], blend: 10, detail: 1.1)
+  // Where the assembly holds it.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
