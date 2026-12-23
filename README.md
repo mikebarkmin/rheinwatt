@@ -237,7 +237,7 @@ Each script says at the top what it needs. In this order:
     uv run --script tools/build_city.py           # ground and buildings; downloads 5.5 GB, about 10 minutes
     python tools/build_map.py ...                 # map tiles, from a Geofabrik extract
     uv run --script tools/renew_houses.py         # newer houses from the city's 3D model (tools/fetch_city3d.py), no stumps
-    python tools/build_streets.py city/map city/duesseldorf
+    python tools/build_streets.py city/map city/duesseldorf    # also moves and narrows streets between the houses (street_room.py)
     uv run --script tools/level_ground.py         # takes the earth away in front of ground-floor windows; about 8 minutes
     python tools/build_trees.py CACHE city/map    # the city's trees; about 250 small downloads
     python tools/build_ground.py city/map city/duesseldorf EXTRACT.osm.pbf    # banks, brooks, boats, parked cars, fences; about 5 minutes

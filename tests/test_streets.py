@@ -43,5 +43,22 @@ class Streets(unittest.TestCase):
             lane = dict(zip(FIELDS, fit(profile(t), t["highway"], 14, 14, True)))
             self.assertEqual((lane["walk_r"], lane["walk_l"], lane["park_r"], lane["park_l"]), (walks, walks, 0, 0))
 
+    def test_room_between_houses(self):            # a street gives way to a wall, and is narrower where that is not enough
+        try: import numpy as np, shapely, street_room
+        except ImportError: self.skipTest("needs numpy, shapely and zstandard")
+        flat = type("Flat", (), {"at": lambda self, p: np.zeros(len(p))})(); wide = lambda t, k: 5.5
+        def street(*boxes):
+            homes = shapely.STRtree([shapely.box(*b) for b in boxes]), np.zeros(len(boxes)), np.full(len(boxes), 6.0)
+            ways, xz = {1: [{"highway": "residential"}, "residential", [0, 1]]}, [(0.0, 0.0), (80.0, 0.0)]
+            street_room.shift(ways, xz, homes, flat, wide); P, ns = np.array(xz), ways[1][2]
+            return street_room.free(P[ns[:-1]], P[ns[1:]], homes, np.zeros(len(ns) - 1)).min(), street_room.split([tuple(ways[1])], P, homes, flat, wide)
+        least, parts = street((30, 1.5, 50, 12))
+        self.assertGreater(least, 2.6); self.assertEqual(len(parts), 1)
+        least, parts = street((30, 1.5, 50, 12), (30, -12, 50, -2.0))
+        self.assertGreater(least, 1.4); self.assertEqual(sum("room" in t for t, _, _ in parts), 1)
+        least, parts = street((30, -10, 50, 10))   # a passage stays where it is
+        self.assertEqual((least, len(parts)), (street_room.FAR, 1))
+        self.assertEqual(street_room.squeeze([55, 0, 0, 0, 0, 20, 0, 22, 22, 0], (1.8, 3.0), False), [34, 0, 0, 0, 0, 0, 0, 0, 13, 0])
+
 
 if __name__ == "__main__": unittest.main()

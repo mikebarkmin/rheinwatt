@@ -911,6 +911,7 @@ func _is_shelter(h: Dictionary) -> bool:
 
 ## Notes in h.lanes which streets pass through a house: Houses opens a gate for them.
 ## False for a shed or garage that is too low for that: then the map and the survey disagree, and the street wins.
+## The same for small buildings that stand on the asphalt with a quarter of their area or more.
 static func make_way(streets: Streets, h: Dictionary) -> bool:
 	if h.has("lifted") or h.code in WALLS:
 		return true
@@ -937,6 +938,8 @@ static func make_way(streets: Streets, h: Dictionary) -> bool:
 		lanes.append([Vector2(a.x, a.z), Vector2(b.x, b.z), maxf(streets.width[streets.sway[s]] / 20.0, 1.0) + 0.35, y, minf(3.6, clear - 0.35)])
 	if not lanes.is_empty():
 		h.lanes = lanes
+	elif box.get_area() < 60.0 and not h.code in Houses.CANOPIES and in_the_street(streets, h):
+		return false               # a shed on the asphalt, or a small tower that comes up through a bridge
 	return true
 
 

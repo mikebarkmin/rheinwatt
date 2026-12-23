@@ -9,7 +9,7 @@ Layout: "CRST", header length, header (JSON), then the arrays the header lists."
 import collections, glob, gzip, heapq, json, math, os, struct, sys
 import numpy as np
 import shapely
-import street_profile, tram_masts
+import street_profile, street_room, tram_masts
 
 LAT0, LON0, R = 51.24, 6.75, 6371000.0
 KX, KZ = math.radians(1) * R * math.cos(math.radians(LAT0)), math.radians(1) * R
@@ -44,6 +44,12 @@ def rideable(t):
     if k in ("footway", "pedestrian"): return b in YES
     if k == "service": return t.get("service") not in ("parking_aisle", "driveway", "drive-through", "emergency_access") or b == "designated"
     return True
+
+
+def lane(t, k):
+    """Metres between the kerbs of a street or path one can ride on the ground, 0 for everything else."""
+    if "highway" not in t or not rideable(t) or t.get("covered") == "yes" or t.get("bridge", "no") != "no" or t.get("tunnel", "no") != "no": return 0
+    return int(t["cs"].split(",")[0]) / 10 if "cs" in t else WIDTH[k]
 
 
 def space(xz, ns, houses):
@@ -142,6 +148,7 @@ def main(folder, terrain=None):
             w[2] = fine
         print(len(cut), "long pieces follow the land")
         underpasses(ways, xz, ground, shapely.STRtree([shapely.make_valid(shapely.Polygon(h.coords)) for h in houses if len(h.coords) > 3]))
+        homes = street_room.houses(terrain); street_room.shift(ways, xz, homes, ground, lane)
     P = np.array(xz)
     houses = [shapely.STRtree(houses)]
     before = len(ways); parts = []
@@ -150,6 +157,7 @@ def main(folder, terrain=None):
             parts += [({**t, "lonely": x}, k, piece) for piece, x in country(xz, ns, houses[0])]
         else: parts.append((t, k, ns))
     print(sum(bool(t.get("lonely")) for t, _, _ in parts), "streets or parts of them in open country,", len(parts) - before, "cuts")
+    if terrain: parts = street_room.split(parts, P, homes, ground, lambda t, k: lane(t, k) if k in CARS else 0)
     lo = P.min(0) - 1; dims = ((P.max(0) - lo) // CELL + 1).astype(int)
     ways = parts
     names, table = [""], []
@@ -169,7 +177,8 @@ def main(folder, terrain=None):
         s = t.get("surface", "")
         made = 1 if s in LOOSE or k == "track" and not s else 2 if s in STONES else 0
         cs = [int(x) for x in t["cs"].split(",")] if "cs" in t else [round(WIDTH[k] * 10)] + [0] * 10
-        cs = street_profile.fit(cs, k, *space(xz, ns, houses), t.get("lonely", False)) if cs[10] and not f & (BRIDGE | TUNNEL) else street_profile.fit(cs, k, 0, 0)
+        cs = street_profile.fit(cs, k, *space(xz, t.get("whole", ns), houses), t.get("lonely", False)) if cs[10] and not f & (BRIDGE | TUNNEL) else street_profile.fit(cs, k, 0, 0)
+        if "room" in t: cs = street_room.squeeze(cs, t["room"], k == "service")
         if k in ("path", "cycleway") and s in ("asphalt", "paving_stones") and "width" not in t and t.get("bicycle") == "designated" and t.get("segregated") != "yes" and t.get("oneway") != "yes":
             cs[0] = max(cs[0], 30)                 # paths shared with walkers, as on the dyke, are about 3 m wide
         table.append([KINDS.index(k), cs[0], made, f, index[n]] + cs[1:])
