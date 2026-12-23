@@ -199,19 +199,22 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 				var s1 := _nearest(segs, mid)
 				if _on(s1, mid)[0] < 45.0:
 					_note("houses_overlap", 1, mid, _on(s1, mid)[1], s1, "two houses (%d, %d) share %.0f m², %.0f%% of the smaller one" % [h.code, g.code, shared, shared / least * 100])
+	var walls := ChunkBuilder.outlines(city, box)
 	# --- trees and street furniture in the lane or inside houses
 	for kind: PackedFloat32Array in c.trees:
 		for o in range(0, kind.size(), 16):
 			_thing("tree", base + Vector2(kind[o + 3], kind[o + 11]), 0.25, segs, homes, boxes, marks)
 	for i in things.inside(box):
-		var p := things.roadside(net, i)
+		var p := things.roadside(net, i, Callable(), walls)
 		if p.is_finite():
 			_thing(str(Furniture.KINDS[things.kinds[i]]), p, 0.15, segs, homes, boxes, marks)
 	for m: int in net.masts_in(box):
 		var i := m * 8                 # kind 1: only a wire, its poles stand to the right and left; kind 2: a lamp on a wire
 		var right := Vector2(-net.masts[i + 3], net.masts[i + 2])
 		for off: float in [0.0] if net.masts[i + 4] < 0.5 else [net.masts[i + 5], net.masts[i + 6]] if net.masts[i + 4] < 1.5 else []:
-			_thing("tram mast", Vector2(net.masts[i], net.masts[i + 1]) + right * off, 0.1, segs, homes, boxes, marks)
+			var foot := Vector2(net.masts[i], net.masts[i + 1]) + right * off
+			if Things.inside_house(foot, walls) < 0:      # Trams leaves the others out
+				_thing("tram mast", foot, 0.1, segs, homes, boxes, marks)
 	# --- streets that cross without a junction, and bridges too low to pass below
 	for i in segs.size():
 		for k in range(i + 1, segs.size()):
@@ -239,7 +242,7 @@ func _thing(what: String, p: Vector2, r: float, segs: Array, homes: Array, boxes
 			_note("thing_in_road", 3, p, _on(s, p)[1], s, "%s stands in the lane, %.1f m from its middle" % [what, d])
 			return
 	for i in homes.size():
-		if boxes[i].has_point(p) and Geometry2D.is_point_in_polygon(p, homes[i].ring):
+		if homes[i].code not in Houses.CANOPIES and boxes[i].has_point(p) and Geometry2D.is_point_in_polygon(p, homes[i].ring):
 			var s0 := _nearest(segs, p)
 			if _on(s0, p)[0] < 30.0:
 				_note("thing_in_house", 1, p, _on(s0, p)[1], s0, "%s inside a house (%d, %.0f m tall)" % [what, homes[i].code, homes[i].tall])

@@ -16,8 +16,8 @@ static func is_live(net: Streets, s: int) -> bool:      # trams and light rail i
 	return k == 21 or k == 22
 
 
-## height: ground at x, z inside the square. Returns {solid = arrays, wires = arrays}, either may be empty.
-static func build(net: Streets, base: Vector2, size: float, height: Callable, paving: Paving) -> Dictionary:
+## height: ground at x, z inside the square; walls: see Things.roadside. Returns {solid = arrays, wires = arrays}, either may be empty.
+static func build(net: Streets, base: Vector2, size: float, height: Callable, paving: Paving, walls := []) -> Dictionary:
 	var solid := [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 	var wires := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array()]
 	var box := Rect2(base, Vector2.ONE * size)
@@ -82,6 +82,8 @@ static func build(net: Streets, base: Vector2, size: float, height: Callable, pa
 		var n := Vector3(-f[i + 3], 0, f[i + 2])
 		var up := Vector3.UP
 		if f[i + 4] < 0.5:
+			if Things.inside_house(Vector2(f[i], f[i + 1]), walls) >= 0:
+				continue
 			pole(solid, at, 7.0)
 			for x: float in [f[i + 5], f[i + 6]]:
 				if absf(x) < 0.5:
@@ -98,8 +100,9 @@ static func build(net: Streets, base: Vector2, size: float, height: Callable, pa
 		else:
 			var l := at + n * f[i + 5]
 			var w := at + n * f[i + 6]
-			pole(solid, l, 7.3)
-			pole(solid, w, 7.3)
+			for end: Vector3 in [l, w]:      # where a house stands, the wire hangs on its wall
+				if Things.inside_house(Vector2(end.x, end.z) + base, walls) < 0:
+					pole(solid, end, 7.3)
 			var pts := [l + up * 7.0, l.lerp(w, 0.3) + up * (WIRE + 0.12), l.lerp(w, 0.7) + up * (WIRE + 0.12), w + up * 7.0]
 			for j in 3:
 				wire(wires, pts[j], pts[j + 1], 0.025)

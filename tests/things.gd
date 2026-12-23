@@ -53,6 +53,23 @@ func _init() -> void:
 					if q.distance_to(c) < route.half_at(k * Route.STEP + a.distance_to(c)):
 						overlaps += 1
 		ok("%s keeps %d stop objects clear of the ridden road (%d overlaps)" % [street, stops.size(), overlaps], stops.size() >= 4 and overlaps == 0)
+	var town: City = Streets.terrain()
+	if town:
+		var within := 0
+		var moved := 0
+		var middle := Streets.project(51.3184, 6.5930)      # Fischeln, where the map puts lamps into houses
+		for x in range(-4, 5):
+			for y in range(-4, 5):
+				var part := Rect2(middle + Vector2(x, y) * 96.0, Vector2.ONE * 96.0)
+				var walls: Array = ChunkBuilder.outlines(town, part)
+				for i in things.inside(part):
+					var before := things.roadside(net, i)
+					if before.is_finite() and Things.inside_house(before, walls) >= 0:
+						moved += 1
+					var p := things.roadside(net, i, Callable(), walls)
+					if p.is_finite() and Things.inside_house(p, walls) >= 0:
+						within += 1
+		ok("none inside a house (%d would be, %d are)" % [moved, within], moved > 0 and within == 0)
 	var base := (Streets.project(51.2352, 6.7520) / 96.0).floor() * 96.0
 	var start := Time.get_ticks_usec()
 	var tall := 0

@@ -640,7 +640,7 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 				var out := e.normalized()
 				var ep := rp * side
 				var eq := rq * side
-				if stone.is_empty():
+				if stone.is_empty() and not _stops_riders(p + o + ep * half, q + o + eq * half, rides, 2.9):
 					quad.call([p + ep * half, q + eq * half, q + eq * half + deep, p + ep * half + deep], out, Color("c6c9d8"))
 				if not rail and [p, mid, q].any(func(m: Vector3) -> bool: return _in_lane(m + o + e, s, all)) or _stops_riders(p + o + ep * half, q + o + eq * half, rides):
 					continue
@@ -877,6 +877,20 @@ func _on_the_bridge(h: Dictionary) -> bool:
 	return true
 
 
+## [[box, outline], ...] of the houses that reach into a box, for all that must not stand inside them.
+static func outlines(town: City, box: Rect2) -> Array:
+	var out := []
+	for h: Dictionary in town.houses(box.grow(30.0)):
+		if City.is_pylon(h) or h.code in WALLS or h.code in Houses.CANOPIES:
+			continue
+		var r := Rect2(h.ring[0], Vector2.ZERO)
+		for p: Vector2 in h.ring:
+			r = r.expand(p)
+		if r.intersects(box):
+			out.append([r, h.ring])
+	return out
+
+
 ## True for a free-standing wall that lies on the asphalt of a street: a quarter of it is enough.
 static func in_the_street(streets: Streets, h: Dictionary) -> bool:
 	var box := Rect2(h.ring[0], Vector2.ZERO)
@@ -1100,6 +1114,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			homes = homes.filter(func(h: Dictionary) -> bool: return make_way(net, h) and not _is_shelter(h))
 		found.houses = homes          # nothing grows inside them
 		out.rings = homes.map(func(h: Dictionary) -> PackedVector2Array: return h.ring)
+	var walls := outlines(city, Rect2(base, Vector2.ONE * SIZE)) if net and city else []
 	if net:
 		var ways := []
 		for s in net.inside(Rect2(base, Vector2.ONE * SIZE).grow(20.0)):
@@ -1137,7 +1152,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			else:
 				places.append([])
 		out.paving = paving.build(pictures[0], beds)
-		out.trams = Trams.build(net, base, SIZE, height, paving)
+		out.trams = Trams.build(net, base, SIZE, height, paving, walls)
 		out.decks = _decks(base, func(x: float, z: float) -> Array: return [height.call(x, z), x < 0.0 or z < 0.0 or x >= SIZE or z >= SIZE or kind.call(x, z) == OsmLand.Kind.WATER])
 	if net:
 		out.shore = Shore.build(out, out.sea, found, base, height, kind)
@@ -1150,10 +1165,13 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 				if Rect2(base, Vector2.ONE * SIZE).grow(sight.reach).has_point(middle):
 					sights.append([middle, sight.reach + 1.0])
 	var indoors := func(p: Vector2) -> bool:
-		return sights.any(func(l: Array) -> bool: return p.distance_to(l[0]) < l[1]) or found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
+		return sights.any(func(l: Array) -> bool: return p.distance_to(l[0]) < l[1]) or Things.inside_house(p, walls) >= 0 \
+				or walls.is_empty() and found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
 	for i in known.size():
 		var t: Array = known[i]
 		if places[i].is_empty():
+			continue
+		if Things.inside_house(places[i][0], walls) >= 0:
 			continue
 		var q: Vector2 = places[i][0] - base
 		var kind_of: int = t[3]
@@ -1165,13 +1183,13 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
 			continue
 		var p := _beside(tree)
-		if not p.is_finite():
+		if not p.is_finite() or Things.inside_house(p, walls) >= 0:
 			continue
 		var q := p - base
 		_tree(out.trees[rng.randi() % 2], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), rng.randf_range(0.8, 1.25), 1.0, rng)
 	var blocked := Callable() if route is Roam else _blocks_box
 	if things:
-		out.things = things.build(net, base, SIZE, height, blocked)
+		out.things = things.build(net, base, SIZE, height, blocked, walls)
 	for p: Vector2 in found.lamps if not things else PackedVector2Array():
 		var q := p - base
 		_put(out.lamps, Vector3(q.x, height.call(q.x, q.y), q.y), 1.0, rng.randf() * TAU)
@@ -1183,7 +1201,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if things and i < 0:
 			continue
 		if i >= 0:                 # the name hangs on the post of the stop
-			var post := things.roadside(net, i, blocked)
+			var post := things.roadside(net, i, blocked, walls)
 			if not post.is_finite():
 				continue
 			q = post - base

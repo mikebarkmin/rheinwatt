@@ -117,15 +117,41 @@ static func beside(net: Streets, origin: Vector2, extent: Vector2, angle := 0.0)
 	return Vector2.INF
 
 
-func roadside(net: Streets, i: int, blocked := Callable()) -> Vector2:
+## walls: [[box, outline], ...] of the houses, see ChunkBuilder.outlines. What the map puts inside a house stands in front of the wall.
+func roadside(net: Streets, i: int, blocked := Callable(), walls := []) -> Vector2:
 	var angle := spots[i * 3 + 2]
 	var extent := _footprints[kinds[i]]
 	var p := beside(net, place(i), extent, angle)
+	if p.is_finite() and not walls.is_empty() and inside_house(p, walls) >= 0:
+		p = _before_wall(p, walls[inside_house(p, walls)][1], minf(extent.x, extent.y) + 0.15)
+		p = beside(net, p, extent, angle) if p.is_finite() else p
+		if not p.is_finite() or inside_house(p, walls) >= 0:
+			return Vector2.INF
 	if p.is_finite() and blocked.is_valid():
 		var axis := Vector2.from_angle(-angle)
 		if blocked.call(p, axis * extent.x, axis.orthogonal() * extent.y):
 			return Vector2.INF
 	return p
+
+
+## Number of the house around p, -1 outside.
+static func inside_house(p: Vector2, walls: Array) -> int:
+	for k in walls.size():
+		if (walls[k][0] as Rect2).has_point(p) and Geometry2D.is_point_in_polygon(p, walls[k][1]):
+			return k
+	return -1
+
+
+## The nearest place in front of a wall, up to 2 m away.
+static func _before_wall(p: Vector2, ring: PackedVector2Array, gap: float) -> Vector2:
+	var best := 2.0
+	var out := Vector2.INF
+	for k in ring.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, ring[k - 1], ring[k])
+		if q.distance_to(p) < best:
+			best = q.distance_to(p)
+			out = q + ((q - p).normalized() if best > 0.01 else Vector2.ZERO) * gap
+	return out
 
 
 ## Height an object stands at: on the pavement of its street, else on the ground.
@@ -150,13 +176,13 @@ static func stand(net: Streets, p: Vector2, ground: float) -> float:
 
 
 ## {tall, small}: arrays of one mesh each, empty if there is nothing. height: ground at a point of the chunk.
-func build(net: Streets, base: Vector2, size: float, height: Callable, blocked := Callable()) -> Dictionary:
+func build(net: Streets, base: Vector2, size: float, height: Callable, blocked := Callable(), walls := []) -> Dictionary:
 	var out := {tall = [], small = []}
 	var v := [PackedVector3Array(), PackedVector3Array()]
 	var n := [PackedVector3Array(), PackedVector3Array()]
 	var c := [PackedColorArray(), PackedColorArray()]
 	for i in inside(Rect2(base, Vector2.ONE * size)):
-		var p := roadside(net, i, blocked)
+		var p := roadside(net, i, blocked, walls)
 		if not p.is_finite():
 			continue
 		var q := p - base

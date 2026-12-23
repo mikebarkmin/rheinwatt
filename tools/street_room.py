@@ -11,7 +11,7 @@ import zstandard
 
 OPEN = {510091610, 510091611}                    # roofs on posts, see CANOPIES in houses.gd
 WALLS = {510091700, 510091750}
-FAR, MOST, STEP = 7.0, 2.0, 4.0                    # metres looked to either side; that a street may move; between points beside a house
+FAR, MOST, STEP, RAMP = 7.0, 2.0, 4.0, 10.0        # metres looked to either side; that a street may move; between points beside a house; around the end of a bridge
 
 
 def houses(folder):
@@ -53,7 +53,9 @@ def shift(ways, xz, homes, ground, wide):
         w = wide(t, k)
         if w: todo.append((key, w))
         elif t.get("railway") or t.get("bridge", "no") != "no" or t.get("tunnel", "no") != "no" or t.get("covered") == "yes": fixed.update(ns)
-    P = np.array(xz); segs = [(a, b, w, key) for key, w in todo for a, b in zip(ways[key][2], ways[key][2][1:]) if a != b]
+    P = np.array(xz); ends = [n for t, k, ns in ways.values() if t.get("bridge", "no") != "no" for n in (ns[0], ns[-1])]
+    if ends: fixed.update(shapely.STRtree(shapely.points(P)).query(shapely.points(P[ends]), "dwithin", distance=RAMP)[1].tolist())      # ramps keep their length
+    segs = [(a, b, w, key) for key, w in todo for a, b in zip(ways[key][2], ways[key][2][1:]) if a != b]
     a, b, w = (np.array([s[i] for s in segs]) for i in range(3)); y = ground.at((P[a] + P[b]) / 2)
     tight = free(P[a], P[b], homes, y).min(1) < w / 2 + .3
     cut = {}                                       # points beside the houses, so that a street gives way only there
