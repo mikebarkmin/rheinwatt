@@ -21,6 +21,31 @@ CITY = Path("city/duesseldorf")
 X, Z, W, H = -13000, -14000, 14500, 11000
 
 
+# Trees that had no leaves yet when the photo was taken: {way in the middle: metres to the rows, + right of it, - left}, every 9 m.
+ROWS = {1255047177: (2.9, -4.4)}           # the green strip of Poststraße in Büderich
+GIANTS = [(51.307408, 6.651337)]   # the old willow in the fields west of Lank
+
+
+def by_hand():
+    out, seen = [((lon - LON0)*KX, (LAT0 - lat)*KZ, 4) for lat, lon in GIANTS], set()
+    for path in sorted(MAP.glob("*_*.json.gz")):
+        with gzip.open(path) as f:
+            for e in json.load(f)["elements"]:
+                if e["type"] != "way" or e["id"] not in ROWS or e["id"] in seen:
+                    continue
+                seen.add(e["id"])
+                g, gone = e["geometry"], 0.0
+                line = [((b-LON0)*KX, (LAT0-a)*KZ) for a,b in zip(g[::2],g[1::2])]
+                for (ax,az),(bx,bz) in zip(line,line[1:]):
+                    long = math.dist((ax,az),(bx,bz))
+                    ux,uz = (bx-ax)/long,(bz-az)/long
+                    while gone < long:
+                        out += [(ax+ux*gone-uz*w, az+uz*gone+ux*w, 5) for w in ROWS[e["id"]]]
+                        gone += 9
+                    gone -= long
+    return [(round(x),round(z),k) for x,z,k in out]
+
+
 def pixel(x, z):
     return int((x-X)/2), int((z-Z)/2)
 
@@ -30,7 +55,7 @@ def xy(lat, lon):
 
 
 def masks():
-    plots = Image.new("L", (W, H))
+    plots = Image.new("L", (W, H), 3)      # 1 homes, 2 parks, 3 open land: belts beside roads, orchards, meadows with trees
     blocked = Image.new("1", plots.size)
     works = Image.new("L", plots.size)
     plant, avoid, industry = map(ImageDraw.Draw, (plots, blocked, works))
@@ -81,7 +106,7 @@ def masks():
             if ("building" in t or "building:part" in t or "aeroway" in t or "highway" in t
                 or t.get("amenity") in ("parking","school","hospital","fuel","place_of_worship")
                 or use in ("water","basin","wood","forest","pitch","track","playground","pool","swimming_pool",
-                           "industrial","commercial","retail","farmland","railway","construction","parking")):
+                           "industrial","commercial","retail","farmland","railway","construction","parking","allotments","greenhouse_horticulture","plant_nursery")):
                 avoid.polygon(line, 1)
     for line, kind in buildings:
         industry.polygon(line, kind)
@@ -159,12 +184,16 @@ def trees(plots, blocked):
             keep = (k>0) & ~np.asarray(blocked.crop(box),dtype=bool)[z,x]
             keep &= (shade[z//5,x//5] < 132) & (grain[z//5,x//5] > 9)
             keep &= (green[z//5,x//5] > 3) | (shade[z//5,x//5] < 82)
+            # Open land needs clearer signs: a crown is darker, greener and rougher than a meadow, and seldom stands alone in the photo.
+            crown = (shade < 112) & (grain > 11) & (green > 4)
+            keep &= (k != 3) | crown[z//5,x//5]
             for u,v,park in zip(x[keep],z[keep],k[keep]):
                 spots.append((i*1000+int(u)*2+1,j*1000+int(v)*2+1, int(park)))
     return spots
 
 
 def pack(spots):
+    """Chunks of x, z in metres and the kind: 1 home, 2 park, 3 open land, 4 a giant, 5 a row set by hand that may stand close to a street."""
     # Signed chunk coordinates, count, then three bytes per tree (local x, z, kind).
     chunks = {}
     for x,z,k in spots:
@@ -177,8 +206,9 @@ if __name__ == "__main__":
     print("Map read",flush=True)
     labels = survey(blocked, works, bunkers)
     print("Classified",len(labels),flush=True)
-    spots = trees(plots, blocked)
+    spots = trees(plots, blocked) + by_hand()
     print("Trees",len(spots),flush=True)
+    print("of them on open land", sum(s[2] == 3 for s in spots), flush=True)
     if not spots:
         raise SystemExit("No garden trees found. Check the local aerial cache.")
     (MAP/"structures.json").write_text(json.dumps(labels,sort_keys=True))

@@ -3,6 +3,7 @@ class_name ChunkBuilder extends RefCounted
 ## so it only reads the route and returns plain arrays.
 
 const WALLS := [510091700, 510091750]     # free-standing walls in the city's survey
+const GLASS := [[51.220376, 6.868957, 110.0]]      # there they are glass screens on a bridge, not to be drawn as concrete
 const SIZE := 96.0
 const N := 24                 # quads per side
 const Q := SIZE / N
@@ -311,6 +312,28 @@ func _in_lane(p: Vector3, s: int, bridges: Array) -> bool:
 	return false
 
 
+## Whether something as high as a railing from p to q (world, on the deck) would stand in a lane that is ridden, on the bridge or up to
+## below metres under its edge.
+static func _stops_riders(p: Vector3, q: Vector3, rides: Array, below := 1.5) -> bool:
+	var a := Vector2(p.x, p.z)
+	var b := Vector2(q.x, q.z)
+	for l: Array in rides:             # [from, to, half of the free width]
+		var c: Vector3 = l[0]
+		var d: Vector3 = l[1]
+		if minf(c.y, d.y) > maxf(p.y, q.y) + 0.8 or maxf(c.y, d.y) < minf(p.y, q.y) - below:
+			continue
+		var near := Geometry2D.get_closest_points_between_segments(a, b, Vector2(c.x, c.z), Vector2(d.x, d.z))
+		if near[0].distance_to(near[1]) >= l[2]:
+			continue
+		var long := Vector2(d.x - c.x, d.z - c.z).length()
+		var y := lerpf(c.y, d.y, Vector2(c.x, c.z).distance_to(near[1]) / maxf(long, 0.01))
+		var wide := a.distance_to(b)
+		var edge := lerpf(p.y, q.y, a.distance_to(near[0]) / maxf(wide, 0.01))
+		if y < edge + 0.8 and y > edge - below:
+			return true
+	return false
+
+
 ## How far the street beside a bridge piece is at its two ends, measured from `mid` metres in its middle.
 ## Without this the edges of lanes that converge would jump at every piece.
 func _ends_beside(p: Vector3, q: Vector3, dir: Vector2, side: float, mid: float) -> Vector2:
@@ -411,6 +434,10 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 	for s in net.inside(box.grow(24.0)):
 		if net.has_flag(s, Streets.BRIDGE):
 			all.append(s)
+	var rides := []
+	for s in net.inside(box.grow(12.0)) if not all.is_empty() else PackedInt32Array():
+		if net.sride[s] == 1 and not net.has_flag(s, Streets.TUNNEL):
+			rides.append([net.node(net.sa[s]), net.node(net.sb[s]), maxf(minf(net.width[net.sway[s]] / 20.0, 3.5) - 0.3, 0.4)])
 	var at_node := {}
 	for s: int in all:
 		for m: int in [net.sa[s], net.sb[s]]:
@@ -427,6 +454,12 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 		var parts := ceili(dir.length() / 4.0)
 		dir = dir.normalized()
 		var right := Vector2(-dir.y, dir.x)
+		if rail:                       # a deck of tracks close beside a street leaves its lane free
+			var most := half
+			while half > 1.5 and [-1.0, 1.0].any(func(side: float) -> bool: return _stops_riders(a + Vector3(right.x, 0, right.y) * half * side, b + Vector3(right.x, 0, right.y) * half * side, rides, 2.8)):
+				half -= 0.3
+			if half <= 1.5:
+				half = most            # it crosses the street: narrower does not help
 		var road := net.is_road(s)
 		var path := net.kind[way] > 13 and not rail
 		var fast := net.is_motorway(s)
@@ -575,7 +608,9 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 						var x: float = -by[1] / 2.0
 						var ends := _ends_beside(p + o, q + o, dir, -1.0, by[1])
 						shift = [-ends.x / 2.0 - x, -ends.y / 2.0 - x]
-						if fast:
+						if _stops_riders(p + o - rp * ends.x / 2.0, q + o - rq * ends.y / 2.0, rides):
+							pass
+						elif fast:
 							for e: float in [-0.5, 0.5]:
 								along.call(x + e, 0.5, 0.07, 0.5, Color("dcdbd6"))
 								along.call(x + e, 1.1, 0.05, 0.07, Color("a3abb8"))
@@ -607,7 +642,7 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 				var eq := rq * side
 				if stone.is_empty():
 					quad.call([p + ep * half, q + eq * half, q + eq * half + deep, p + ep * half + deep], out, Color("c6c9d8"))
-				if not rail and [p, mid, q].any(func(m: Vector3) -> bool: return _in_lane(m + o + e, s, all)):
+				if not rail and [p, mid, q].any(func(m: Vector3) -> bool: return _in_lane(m + o + e, s, all)) or _stops_riders(p + o + ep * half, q + o + eq * half, rides):
 					continue
 				if not solid or look.edge in ["tubes", "wall"]:          # a railing: kerb, posts, hand rail and bars
 					var steel: Color = stone.get("rail", look.steel)
@@ -631,7 +666,7 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 			# a pier now and then, but not in the water and not on a street
 			if k % 9 == 4 and stone.is_empty() and not big.any(func(l): return Geometry2D.get_closest_point_to_segment(Vector2(mid.x, mid.z) + base, l[0], l[1]).distance_to(Vector2(mid.x, mid.z) + base) < l[2]):
 				var ground: Array = height.call(mid.x, mid.z)
-				if mid.y - ground[0] > 3.5 and not ground[1] and net.room(Vector2(mid.x, mid.z) + base) > 2.0:
+				if mid.y - ground[0] > 3.5 and not ground[1] and [-0.7, -0.35, 0.0, 0.35, 0.7].all(func(u: float) -> bool: return net.room(Vector2(mid.x, mid.z) + base + right * half * u) > 1.2):
 					if _blocks_box(Vector2(mid.x, mid.z) + base, right * half * 0.7, dir * 0.6):
 						continue
 					for f in 4:
@@ -806,6 +841,8 @@ func _streets(base: Vector2, found: Dictionary) -> void:
 ## underneath, so it starts at the deck. False if it is to be left out: exactly 3 m tall means that nobody
 ## measured it, and on a bridge that is the railing, which _decks builds anyway.
 func _on_the_bridge(h: Dictionary) -> bool:
+	if GLASS.any(func(g: Array) -> bool: return Landmarks.to_city(g[0], g[1]).distance_to(h.ring[0]) < g[2]):
+		return false
 	h.blind.fill(1)
 	var box := Rect2(h.ring[0], Vector2.ZERO)
 	for p: Vector2 in h.ring:
@@ -1101,8 +1138,16 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		out.decks = _decks(base, func(x: float, z: float) -> Array: return [height.call(x, z), x < 0.0 or z < 0.0 or x >= SIZE or z >= SIZE or kind.call(x, z) == OsmLand.Kind.WATER])
 	if net:
 		out.shore = Shore.build(out, out.sea, found, base, height, kind)
+	var sights := []               # small sights that replace no house: nothing grows in them
+	if net:
+		for id: String in Landmarks.ids():
+			var sight := Landmarks.site(id)
+			if sight.reach < 25.0:
+				var middle := Landmarks.to_city(sight.lat, sight.lon)
+				if Rect2(base, Vector2.ONE * SIZE).grow(sight.reach).has_point(middle):
+					sights.append([middle, sight.reach + 1.0])
 	var indoors := func(p: Vector2) -> bool:
-		return found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
+		return sights.any(func(l: Array) -> bool: return p.distance_to(l[0]) < l[1]) or found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
 	for i in known.size():
 		var t: Array = known[i]
 		if places[i].is_empty():
@@ -1149,12 +1194,12 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		for i in range(0, gardens.size(), 3):
 			var q := Vector2(gardens[i], gardens[i + 1])
 			var p := base + q
-			if kind.call(q.x, q.y) not in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN]:
+			if gardens[i + 2] < 4 and kind.call(q.x, q.y) not in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN]:
 				continue
 			var g: Vector2 = sample.call(q.x, q.y)
-			if g.y < 5.0 or indoors.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN):
+			if (g.y < 5.0 if gardens[i + 2] != 5 or net == null else net.room(p) < 0.8) or indoors.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN):
 				continue
-			var size := leaves.randf_range(0.9, 1.55) * (1.35 if gardens[i + 2] == 2 else 1.0)
+			var size := leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0][mini(gardens[i + 2], 5)] as float)
 			_tree(out.trees[leaves.randi() % 2], Vector3(q.x, g.x - 0.12, q.y), size * leaves.randf_range(0.9, 1.25), size, leaves)
 	for i in 140:                  # woods, and here and there a garden tree
 		var x := rng.randf() * SIZE

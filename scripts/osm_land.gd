@@ -230,8 +230,8 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 		"construction", "brownfield", "landfill", "quarry": look = [0, Color("cdbd9c"), Kind.HARD]
 		"fairground": look = [0, Color("c9bfae"), Kind.HARD]
 		"farmyard": look = [1.2, Color("c9bfae"), Kind.HARD]
-		"farmland", "vineyard", "orchard", "plant_nursery": look = [1, FIELDS[int(id) % FIELDS.size()], Kind.FIELD]
-		"grass", "meadow", "village_green", "recreation_ground", "park", "garden", "golf_course", "grassland", "allotments", "nature_reserve", "flowerbed": look = [2 if use not in ["park", "nature_reserve"] else 1, Color("7fd257"), Kind.GRASS]
+		"farmland", "vineyard", "plant_nursery": look = [1, FIELDS[int(id) % FIELDS.size()], Kind.FIELD]
+		"grass", "meadow", "orchard", "village_green", "recreation_ground", "park", "garden", "golf_course", "grassland", "allotments", "nature_reserve", "flowerbed": look = [2 if use not in ["park", "nature_reserve"] else 1, Color("7fd257"), Kind.GRASS]
 		"forest", "wood": look = [3, Color("8f9a55"), Kind.WOOD]      # old leaves and moss
 		"scrub", "heath", "wetland", "shrubbery": look = [2.5, Color("6fb64f"), Kind.GRASS]
 		"water", "basin", "reservoir", "bay", "swimming_pool": look = [4, Color("55b9ec"), Kind.WATER]

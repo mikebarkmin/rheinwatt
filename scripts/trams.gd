@@ -30,7 +30,8 @@ static func build(net: Streets, base: Vector2, size: float, height: Callable, pa
 			tracks.append(s)
 		elif k < 15:
 			streets.append(s)
-	if tracks.is_empty() and net.masts_in(box).is_empty():
+	SkyTrain.add(solid, net, box, o, height)
+	if tracks.is_empty() and net.masts_in(box).is_empty() and solid[0].is_empty():
 		return {solid = [], wires = []}
 	for s: int in tracks:
 		var a := net.node(net.sa[s])

@@ -3,9 +3,10 @@ class_name StoneBridge
 
 const GRASS := Color("7fb552")
 ## Where (lat, lon), how many arches, metres of a pier along the bridge, from the deck to the crown of an arch, and the rise of the arch.
+## shift: metres the piers are moved along the bridge, so that none stands in a way below.
 ## The numbers of arches and the sizes are estimated from photographs and the length in the map.
 const ALL := [
-	{at = Vector2(51.332860, 6.944609), arches = 5, pier = 3.6, crown = 1.9, rise = 9.0, wall = Color("b58a6c"), ring = Color("93694f"), rail = Color("a5483f")},
+	{at = Vector2(51.332860, 6.944609), arches = 5, shift = 6.2, pier = 3.6, crown = 1.9, rise = 9.0, wall = Color("b58a6c"), ring = Color("93694f"), rail = Color("a5483f")},
 	{at = Vector2(51.317750, 6.917382), arches = 1, pier = 1.2, crown = 0.55, rise = 1.5, wall = Color("a08d7c"), ring = Color("7f6c60"), grass = true},
 ]
 
@@ -44,6 +45,8 @@ static func soffit(e: Dictionary, d: float) -> float:
 ## ground: height of the land at x, z. quad: see ChunkBuilder._decks.
 static func piece(quad: Callable, e: Dictionary, p: Vector3, q: Vector3, rp: Vector3, rq: Vector3, half: float, d0: float, d1: float, ground: Callable) -> void:
 	var span: float = e.long / e.arches
+	d0 -= float(e.get("shift", 0.0))
+	d1 -= float(e.get("shift", 0.0))
 	var cuts := [d0, d1]
 	for i in range(1, ceili((d1 - d0) / 0.8)):
 		cuts.append(d0 + i * 0.8)

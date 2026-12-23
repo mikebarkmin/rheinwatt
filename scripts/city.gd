@@ -11,6 +11,8 @@ const LON0 := 6.75
 
 var dir := ""
 var box := Rect2()                 # where the pack knows ground and houses
+const TOPS := {103745483494137: 43.25}      # the real ridge of houses with broken heights in the survey, metres above sea level
+
 var size := 1024.0                 # side of a tile
 var step := 4.0                    # ground grid
 var _n := 256                      # grid steps along a tile
@@ -247,6 +249,21 @@ static func _unpack(data: PackedByteArray, side: float) -> Dictionary:
 	return t
 
 
+## A house whose survey has single roof corners far above the real ridge.
+func _lowered(t: Dictionary, i: int, walls: Array[PackedVector3Array], w0: int, w1: int) -> Dictionary:
+	var top: float = TOPS[t.id[i]]
+	var roof: PackedVector3Array = t.roof.slice(t.roof0[i], t.roof0[i + 1])
+	for n in roof.size():
+		roof[n].y = minf(roof[n].y, top)
+	for wall in walls.size():
+		var points := walls[wall]
+		for n in points.size():
+			points[n].y = minf(points[n].y, top)
+		walls[wall] = points
+	return {id = t.id[i], industry = _structures.get(t.id[i], ""), use = t.use[i], code = t.code[i], base = t.base[i].x, tall = minf(t.base[i].y, top - t.base[i].x),
+		ring = t.ring.slice(t.ring0[i], t.ring0[i + 1]), roof = roof, walls = walls, blind = t.blind.slice(w0, w1)}
+
+
 func _house(t: Dictionary, i: int) -> Dictionary:
 	var w0: int = t.wall0[i]
 	var w1: int = t.wall0[i + 1]
@@ -255,6 +272,8 @@ func _house(t: Dictionary, i: int) -> Dictionary:
 	var from: PackedInt32Array = t.point0
 	for k in range(w0, w1):
 		walls.append(points.slice(from[k], from[k + 1]))
+	if TOPS.has(t.id[i]):
+		return _lowered(t, i, walls, w0, w1)
 	return {id = t.id[i], industry = _structures.get(t.id[i], ""), use = t.use[i], code = t.code[i], base = t.base[i].x, tall = t.base[i].y,
 		ring = t.ring.slice(t.ring0[i], t.ring0[i + 1]), roof = t.roof.slice(t.roof0[i], t.roof0[i + 1]),
 		walls = walls, blind = t.blind.slice(w0, w1)}

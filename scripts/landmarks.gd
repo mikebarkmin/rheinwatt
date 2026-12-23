@@ -39,7 +39,9 @@ class_name Landmarks extends RefCounted
 ##   sky_office        OSM outline and height (89 m).      victoria's spike: length guessed from photo.
 ##   johanneskirche    WP 87.5 m; DOM: parapet 56, ridge 31, eaves 23.
 ##   marx_haus         OSM outline, DOM 47 + crown to 51 and lantern 56, wings 25.8 (WP 57).
-##   hauptbahnhof      OSM outline and tower 40 m, DOM 12.3 / 15.4. Site is the street front, not the tracks.
+##   hauptbahnhof      OSM outline, tower and heights from the survey (40.1, wings 13.8, hall 18 m above the square). Site is the street front, not
+##                     the tracks. High windows of the hall and wings after photos, doors, shops and canopy guessed.
+##   langst_ferry, belsen_pavillon, hubertus, feldkapelle, fundstelle, nessy, jroener_jong, spaltwerk, kuppel, anger_bridge, isenbuegel   see there
 ##   rathaus           mesh: walls 12-16.9, ridges 17-20, stair tower 25.2. Courts and dormers left out.
 ##   alltours          OSM outline, mesh heights.   belsenplatz, benediktus, sakrament, hafenpavillon   mesh, looks from its photo textures.
 ##   margareta, lauvenburg, osterath_mill (tower height estimated)   survey.   zeitfeld   OSM.   hoehlenblick, training_plane   aerial photo, heights estimated.
@@ -202,6 +204,10 @@ const PLAN := {
 		a = [-21.1, -39.0, -5.9, -32.6, -9.5, -23.3, -14.4, -10.9, 9.6, -6.5, 16.5, -28.8, 34.1, -22.2, 31.6, -14.8, 15.5, 31.6, -41.6, 12.4]},
 	staendehaus = {
 		a = [8.7, -27.9, 8.7, -27.3, 28.3, -26.9, 27.3, 20.2, 7.0, 19.2, 6.9, 24.0, 0.2, 23.9, 0.2, 25.0, -1.8, 25.0, -1.8, 23.9, -8.4, 23.8, -8.3, 18.9, -28.7, 19.1, -27.8, -28.1]},
+	belsen_pavillon = {
+		a = [-7.2, 4.0, -3.6, -7.2, 7.1, -4.0, 3.9, 7.4]},
+	hubertus = {
+		a = [-4.75, 3.1, -4.25, -3.8, 4.75, -3.1, 6.65, -0.8, 6.45, 1.9, 4.2, 3.8]},
 }
 
 ## Places. reach = half the size (m), tall = highest point above base, clear = extra circles free of normal houses [x, z, r].
@@ -227,7 +233,7 @@ const SITES := {
 	koe_bogen_2 = {at = [51.227014, 6.783441], far = false, reach = 72.0, tall = 27.0},
 	johanneskirche = {at = [51.224505, 6.782350], far = true, reach = 38.0, tall = 87.5},
 	marx_haus = {at = [51.224846, 6.776575], far = true, reach = 50.0, tall = 57.0, clear = [[-0.2, 8.1, 1.5]]},
-	hauptbahnhof = {at = [51.219990, 6.792592], far = false, reach = 94.0, tall = 40.0},
+	hauptbahnhof = {at = [51.219990, 6.792592], base = 37.0, far = false, reach = 94.0, tall = 40.1},
 	arena = {at = [51.261359, 6.733639], far = true, reach = 192.0, tall = 52.0},
 	airport_tower = {at = [51.278896, 6.770513], far = true, reach = 9.0, tall = 91.0},
 	antonius = {at = [51.231043, 6.754223], far = true, reach = 31.0, tall = 46.4},
@@ -263,6 +269,17 @@ const SITES := {
 	training_plane = {at = [51.289244, 6.750595], base = 36.3, far = false, reach = 63.0, tall = 14.1},
 	lauvenburg = {at = [51.233955, 6.654171], far = false, reach = 21.0, tall = 15.6, clear = [[-1.6, 13.0, 3.0], [-3.0, 7.6, 1.5], [13.5, -4.9, 1.5]]},
 	rheinufer = {bare = true, at = [51.228400, 6.770300], far = true, reach = 760.0, tall = 9.8, base = 28.0},
+	langst_ferry = {plot = false, at = [51.298443, 6.724793], base = 26.1, far = false, reach = 54.0, tall = 10.4},
+	belsen_pavillon = {at = [51.231496, 6.747300], base = 35.15, far = false, reach = 8.0, tall = 4.3},
+	hubertus = {at = [51.348155, 6.753301], base = 35.1, far = false, reach = 7.2, tall = 14.5},
+	feldkapelle = {plot = false, at = [51.239766, 6.605199], base = 40.85, far = false, reach = 5.4, tall = 5.8},
+	fundstelle = {plot = false, at = [51.227449, 6.945511], base = 74.0, far = false, reach = 11.0, tall = 3.2},
+	nessy = {at = [51.208522, 6.792021], base = 36.6, far = false, reach = 5.5, tall = 8.2},
+	jroener_jong = {plot = false, at = [51.229125, 6.781936], base = 34.4, far = false, reach = 40.0, tall = 6.5},
+	spaltwerk = {at = [51.219109, 6.855915], base = 40.7, far = false, reach = 15.5, tall = 3.9},
+	kuppel = {at = [51.186922, 6.802802], base = 40.7, far = false, reach = 22.0, tall = 18.0},
+	anger_bridge = {plot = false, at = [51.317750, 6.917382], base = 84.0, far = false, reach = 6.8, tall = 2.1},
+	isenbuegel = {at = [51.334104, 6.942710], base = 128.2, far = false, reach = 6.6, tall = 5.6},
 }
 
 ## Seen across the river from Oberkassel, so shown in full from there too.
@@ -369,6 +386,7 @@ static func make(id: String) -> Node3D:
 	var node := Node3D.new()
 	node.name = id
 	if id == "cinestar": Cinema.lettering(node)
+	if WORDS.has(id): _lettering(node, id)
 	for k in 2:
 		if m[k] == null: continue
 		var i := MeshInstance3D.new()
@@ -662,8 +680,8 @@ class Kit:
 	## Round body: steps = [radius, height, colour of the piece that ends here]. sides < 9 are drawn with edges.
 	## twist = turn in radians at a height, as a Callable.
 	func turned(at: Vector2, steps: Array, sides := 20, twist := Callable(), start := 0.0) -> void:
-		if not fine and sides > 10: sides = 10
 		var soft := sides > 8
+		if not fine and sides > 8: sides = 8
 		for k in range(1, steps.size()):
 			var r0: float = steps[k - 1][0]
 			var r1: float = steps[k][0]
@@ -1205,8 +1223,8 @@ static func _schlossturm(k: Kit) -> void:
 				k.sign_(Vector3(m.x + x.x * e, 25.6, m.y + x.y * e), d, 1.2, 0.16, plaster, false, 0.18, false)
 			else: k.box(m + x * e, d, 0.12, 0.55, 23.9, 26.7, pane, false)
 		var q := r[i].normalized()
-		k.box(r[i], q, 0.35, 0.4, 23.7, 27.3, brick.lightened(0.08), false)
-		k.box(r[i], q, 0.25, 0.32, 17.8, 22.1, plaster.lightened(0.3), false)
+		if k.fine: k.box(r[i], q, 0.35, 0.4, 23.7, 27.3, brick.lightened(0.08), false)
+		if k.fine: k.box(r[i], q, 0.25, 0.32, 17.8, 22.1, plaster.lightened(0.3), false)
 		if i % 2 == 0: k.sign_(Vector3(m.x, 19.6, m.y), d, 0.65, 0.9, brick.darkened(0.2))
 	# one column of tall windows towards the river, and to the south the portal with a framed window over it
 	var west := Vector2(-0.995, -0.09)
@@ -1540,15 +1558,37 @@ static func _marx_haus(k: Kit) -> void:
 
 
 static func _hauptbahnhof(k: Kit) -> void:
-	var brick := Color("875445")
-	var s := {wall = brick, glass = Color("e3e9ee"), h = 4.2, up = 0.5, bay = 3.4, gap = 0.6, foot = 0.9, top = 1.2}
-	k.prism(_ring("hauptbahnhof", "all"), 0.0, 12.3, s, Color("9aa0ab"))
+	var brick := Color("9a5f4d")
+	var pale := Color("e4d8c2")
+	var pane := Color("4b6484")
+	var white := Color("eef0f1")
+	var s := {wall = brick, glass = pane, h = 4.6, up = 0.5, bay = 3.4, gap = 0.6, foot = 2.4, top = 1.6, base = Color("7d6a62")}
+	var all := _ring("hauptbahnhof", "all")
+	k.prism(all, -1.0, 13.7, s, Color("9aa0ab"))
 	var hall := _ring("hauptbahnhof", "hall")
-	k.prism(hall, 0.0, 17.0, {wall = brick, glass = Color("4b6484"), h = 9.0, up = 0.0, bay = 3.2, gap = 0.24, foot = 5.6, base = Color("6d7a8c"), top = 2.4}, Color("9aa0ab"))
+	k.prism(hall, -1.0, 17.9, {wall = brick}, Color("9aa0ab"))
+	var square := Vector2(-0.793, -0.609)           # the way to the square in front
+	for i in all.size():                 # the front: frames and crossbars in the windows, a pale cornice
+		var d := (all[(i + 1) % all.size()] - all[i]).normalized()
+		var out := Vector2(d.y, -d.x)
+		var long := all[i].distance_to(all[(i + 1) % all.size()])
+		if out.dot(square) < 0.9 or long < 3.0: continue
+		var m := (all[i] + all[(i + 1) % all.size()]) / 2.0
+		k.box(m, d, long / 2.0 + 0.1, 0.3, 13.2, 13.8, pale)
+		if not k.fine: continue
+		k.sign_(Vector3(m.x, 1.3, m.y), out, long, 0.25, pale, false, 0.1, false)
+		var bays := roundi(long / 3.4)
+		var h := 10.7 / roundi(10.7 / 4.6)
+		for j in bays:
+			var p := all[i] + d * long * (j + 0.8) / bays
+			var w := long / bays * 0.4
+			for y: float in [1.4 + h * 0.5, 1.4 + h * 1.5]:
+				k.sign_(Vector3(p.x, y - 0.14, p.y), out, w + 0.3, 0.16, pale, false, 0.14, false)
+				k.sign_(Vector3(p.x, y, p.y), out, 0.12, h * 0.5, white, false, 0.06, false)
+				k.sign_(Vector3(p.x, y + h * 0.3, p.y), out, w, 0.12, white, false, 0.06, false)
 	var t := _inset(_ring("hauptbahnhof", "tower"), [-0.3, -0.3, -0.3, -0.3])       # clear of the wall it stands in
-	k.prism(t, 0.0, 39.2, {wall = brick}, SLATE)
-	var all := [-0.3, -0.3, -0.3, -0.3]
-	k.prism(_inset(t, all), 39.2, 40.0, {wall = brick.lightened(0.15)}, SLATE)
+	k.prism(t, -1.0, 39.3, {wall = brick}, SLATE)
+	k.prism(_inset(t, [-0.3, -0.3, -0.3, -0.3]), 39.3, 40.1, {wall = brick.lightened(0.15)}, SLATE)
 	for i in 4:
 		var m := (t[i] + t[(i + 1) % 4]) / 2.0
 		var d := (t[(i + 1) % 4] - t[i]).normalized()
@@ -1557,15 +1597,32 @@ static func _hauptbahnhof(k: Kit) -> void:
 		for j in 5:
 			var p := m + d * (j - 2) * 1.35
 			k.sign_(Vector3(p.x, 32.0, p.y), out, 0.7, 5.6, Color("3c4860"))
-	# canopy over the main doors
-	var i0 := 0
-	for i in 4:                         # the side that looks west, at the square
-		var d := hall[(i + 1) % 4] - hall[i]
-		var b := hall[(i0 + 1) % 4] - hall[i0]
-		if Vector2(d.y, -d.x).normalized().dot(Vector2(-0.8, -0.6)) > Vector2(b.y, -b.x).normalized().dot(Vector2(-0.8, -0.6)): i0 = i
-	var d := (hall[(i0 + 1) % 4] - hall[i0]).normalized()
-	var mid := (hall[(i0 + 1) % 4] + hall[i0]) / 2.0 + Vector2(d.y, -d.x) * 2.0
-	k.box(mid, d, hall[i0].distance_to(hall[(i0 + 1) % 4]) / 2.0 + 1.0, 2.6, 4.7, 5.7, Color("dfe3e8"))
+	# the hall behind the main doors comes forward as a tall block with nine high windows in pale stone
+	var d := Vector2(0.609, -0.793)
+	var front := Vector2(9.35, -38.15)
+	k.prism(_rect(front - square * 3.1, d, 15.2, 3.5), -1.0, 17.9, {wall = brick}, Color("9aa0ab"))
+	front += square * 0.4
+	k.box(front, d, 15.4, 0.3, 17.5, 18.1, pale)
+	k.box(front, d, 12.9, 0.18, 5.8, 16.7, pale)
+	var at := func(along: float, y: float) -> Vector3: return Vector3(front.x + d.x * along, y, front.y + d.y * along)
+	for i in 9:
+		var x := (i - 4) * 2.78
+		k.sign_(at.call(x, 6.9), square, 1.75, 9.0, pane, false, 0.24, false)
+		k.sign_(at.call(x, 6.9), square, 0.1, 9.0, white, false, 0.3, false)
+		for j in 5: k.sign_(at.call(x, 8.4 + j * 1.5), square, 1.75, 0.1, white, false, 0.3, false)
+	k.sign_(at.call(0.0, 0.0), square, 29.6, 4.3, Color("3c4860"), false, 0.12, false)      # shops and doors of glass
+	for i in 11:
+		var x := (i - 5) * 2.9
+		k.sign_(at.call(x, 0.0), square, 0.42, 4.3, pale, false, 0.3, false)
+		if i == 10: continue
+		k.sign_(at.call(x + 1.45, 2.9), square, 2.3, 0.7, [Color("d8262c"), Color("efc443"), Color("3f78b8")][i % 3] if i < 3 or i > 6 else white, false, 0.2, false)
+		if i >= 3 and i <= 6:
+			for e: float in [-0.58, 0.58]: k.sign_(at.call(x + 1.45 + e, 0.05), square, 1.05, 2.7, Color("a9cfe2"), false, 0.2, false)
+	k.box(front + square * 2.7, d, 18.5, 2.75, 4.5, 5.15, white)
+	k.box(front + square * 5.46, d, 18.5, 0.06, 4.62, 5.0, Color("8d929b"), false)
+	var logo := front + d * 13.95 + square * 0.12
+	k.box(logo, d, 1.32, 0.16, 13.05, 14.95, Color("d8262c"), false)
+	k.box(logo + square * 0.04, d, 1.16, 0.18, 13.2, 14.8, Color("fbfaf4"), false)
 
 
 static func _arena(k: Kit) -> void:
@@ -1937,8 +1994,8 @@ static func _barbarossaplatz(k: Kit) -> void:
 	k.flat(rim, 0.42, water)
 	for x: float in [-10.55, 10.7]:
 		var o := Vector2(x, -0.1)
-		k.turned(o, [[3.6, 0.3], [3.6, 0.85, stone], [3.15, 0.86, stone.lightened(0.2)], [3.1, 0.6, stone.darkened(0.2)], [0.1, 0.61, water.lightened(0.15)]], 20 if k.fine else 8)
-		k.turned(o, [[0.7, 0.5], [0.45, 1.0, stone], [0.6, 1.35, stone], [1.75, 1.75, stone], [1.8, 1.95, stone.lightened(0.15)], [1.5, 1.96, stone.lightened(0.2)], [0.1, 1.85, water]], 16 if k.fine else 6)
+		k.turned(o, [[3.6, 0.3], [3.6, 0.85, stone], [3.15, 0.86, stone.lightened(0.2)], [3.1, 0.6, stone.darkened(0.2)], [0.1, 0.61, water.lightened(0.15)]], 20 if k.fine else 6)
+		k.turned(o, [[0.7, 0.5], [0.45, 1.0, stone], [0.6, 1.35, stone], [1.75, 1.75, stone], [1.8, 1.95, stone.lightened(0.15)], [1.5, 1.96, stone.lightened(0.2)], [0.1, 1.85, water]], 16 if k.fine else 4)
 		if k.fine: k.turned(o, [[0.12, 1.8], [0.2, 2.5, Color("e6f7fc")], [0.02, 2.75, Color("e6f7fc")]], 8)
 
 
@@ -2642,6 +2699,7 @@ static func _teloy_muehle(k: Kit) -> void:
 		var w := x * -sin(a) + Vector3.UP * cos(a)
 		var wood := Color("c98f63")
 		k.bar(hub, hub + u * 9.2, 0.3, 0.3, wood)
+		if not k.fine: continue
 		k.bar(hub + u * 1.8 + w * 1.5, hub + u * 9.2 + w * 1.5, 0.14, 0.14, wood, false)
 		k.bar(hub + u * 1.8 + w * 0.75, hub + u * 9.2 + w * 0.75, 0.10, 0.10, wood, false)
 		for j in 11: k.bar(hub + u * (1.8 + j * 0.74), hub + u * (1.8 + j * 0.74) + w * 1.5, 0.10, 0.10, wood, false)
@@ -2696,9 +2754,9 @@ static func _gap15(k: Kit) -> void:
 
 static func _lva(k: Kit) -> void:
 	var s := {wall = Color("8c98a3"), glass = Color("3f5268"), h = 3.9, up = 0.42, bay = 3.2, gap = 0.18, foot = 5.0, top = 2.0}
-	k.prism(_ring("lva", "a"), 0.0, 113.5, s, GRAVEL)
-	k.prism(_ring("lva", "b"), 0.0, 93.8, s, GRAVEL)
-	k.prism(_ring("lva", "c"), 0.0, 77.8, s, GRAVEL)
+	k.prism(_ring("lva", "a") if k.fine else _fewer(_fewer(_ring("lva", "a"), 1.0), 1.0), 0.0, 113.5, s, GRAVEL)
+	k.prism(_ring("lva", "b") if k.fine else _fewer(_fewer(_ring("lva", "b"), 1.0), 1.0), 0.0, 93.8, s, GRAVEL)
+	k.prism(_ring("lva", "c") if k.fine else _fewer(_fewer(_ring("lva", "c"), 1.0), 1.0), 0.0, 77.8, s, GRAVEL)
 	var d := _ring("lva", "d")
 	k.prism(d, 110.0, 121.4, {wall = Color("aab3bb")}, GRAVEL)
 	var c := _middle(d)
@@ -3193,3 +3251,611 @@ static func _cinestar(k: Kit) -> void:
 		var r := 0.77 if i % 2 == 0 else 0.35
 		k.tri(Cinema.point(-0.66, -4.26, 15.86), Cinema.point(-0.66 + sin(a) * r, -4.26, 15.86 + cos(a) * r),
 			Cinema.point(-0.66 + sin(b) * (1.12 - r), -4.26, 15.86 + cos(b) * (1.12 - r)), Color("ffbf00"), false)
+
+
+# ---------------------------------------------------------------- sights found missing on a ride through the whole map
+
+## Words on a sight: text, place, away from the wall, width in metres, colour, colour of the rim.
+const WORDS := {
+	hauptbahnhof = [["Düsseldorf Hauptbahnhof", Vector3(4.91, 5.8, -41.56), Vector2(-0.793, -0.609), 15.0, Color("1f2f55"), Color("fbfaf4")],
+		["DB", Vector3(17.2, 14.0, -49.65), Vector2(-0.793, -0.609), 1.9, Color("d8262c"), Color("fbfaf4")]],
+	isenbuegel = [["Isenbügel", Vector3(-2.52, 2.57, 3.09), Vector2(-0.632, 0.775), 2.3, Color("23273a"), Color("fbfaf4")]],
+}
+
+
+static func _lettering(node: Node3D, id: String) -> void:
+	for w: Array in WORDS[id]:
+		var label := Label3D.new()
+		var out: Vector2 = w[2]
+		label.text = w[0]
+		label.font_size = 96
+		label.pixel_size = float(w[3]) / ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+		label.modulate = w[4]
+		label.outline_modulate = w[5]
+		label.outline_size = 10
+		label.position = w[1]
+		label.rotation.y = atan2(out.x, out.y)
+		label.visibility_range_end = 350
+		node.add_child(label)
+
+
+## Upright board of any outline: `r` = corners in metres to the right (seen from outside) and up from p, `thick` metres deep behind p.
+static func _board(k: Kit, p: Vector3, out: Vector2, r: PackedVector2Array, thick: float, col: Color, ink := true) -> void:
+	var f := Vector3(out.x, 0, out.y)
+	var x := Vector3(out.y, 0, -out.x)
+	var at := func(q: Vector2, back: float) -> Vector3: return p + x * q.x + Vector3.UP * q.y - f * back
+	var t := Geometry2D.triangulate_polygon(r)
+	for i in range(0, t.size(), 3):
+		var a := r[t[i]]
+		var b := r[t[i + 1]]
+		var c := r[t[i + 2]]
+		if (b - a).cross(c - a) < 0.0:
+			var h := b
+			b = c
+			c = h
+		k.tri(at.call(a, 0.0), at.call(b, 0.0), at.call(c, 0.0), col, ink)
+		k.tri(at.call(a, thick), at.call(c, thick), at.call(b, thick), col, ink)
+	var turn := signf(_area(r))
+	for i in r.size():
+		var a := r[i]
+		var b := r[(i + 1) % r.size()]
+		if turn < 0.0:
+			var h := a
+			a = b
+			b = h
+		k.quad(at.call(a, thick), at.call(b, thick), at.call(b, 0.0), at.call(a, 0.0), col, ink)
+
+
+## A smooth tube that bends in one upright plane. way = [along g, height, radius, colour of the piece that ends here].
+## axis: for cups and rims, whose rings all face the same way (along g, up).
+static func _hose(k: Kit, p: Vector3, g: Vector2, way: Array, sides := 12, axis := Vector2.ZERO) -> void:
+	var side := Vector3(-g.y, 0, g.x)
+	var rings := []
+	for i in way.size():
+		var a: Array = way[maxi(i - 1, 0)]
+		var b: Array = way[mini(i + 1, way.size() - 1)]
+		var t := Vector2(b[0] - a[0], b[1] - a[1]).normalized() if axis == Vector2.ZERO else axis.normalized()
+		var up := Vector3(g.x * -t.y, t.x, g.y * -t.y)
+		var mid := p + Vector3(g.x * way[i][0], way[i][1], g.y * way[i][0])
+		var ring := []
+		for j in sides:
+			var w := j * TAU / sides
+			var n := up * cos(w) + side * sin(w)
+			ring.append([mid + n * way[i][2], n])
+		rings.append(ring)
+	for i in rings.size() - 1:
+		var step := Vector2(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1])
+		for j in sides:
+			var h := (j + 1) % sides
+			var away: Vector3 = rings[i][j][1] + rings[i + 1][h][1]
+			if axis != Vector2.ZERO: away = away * step.dot(axis.normalized()) - Vector3(g.x * axis.x, axis.y, g.y * axis.x).normalized() * 2.0 * float(way[i + 1][2] - way[i][2])
+			var c: Array = [rings[i][j], rings[i][h], rings[i + 1][h], rings[i + 1][j]]
+			var face: Vector3 = (c[1][0] - c[0][0]).cross(c[2][0] - c[0][0]) + (c[2][0] - c[0][0]).cross(c[3][0] - c[0][0])
+			if face.dot(away) < 0.0: c.reverse()
+			k.quad(c[0][0], c[1][0], c[2][0], c[3][0], way[i + 1][3], true, [c[0][1], c[1][1], c[2][1], c[3][1]] if sides > 6 and axis == Vector2.ZERO else [])
+
+
+## Points between the corners of a way for _hose, so that it bends softly. Pieces keep the colour of the corner they lead to.
+static func _bent(way: Array, n: int) -> Array:
+	var out := [way[0]]
+	for i in way.size() - 1:
+		var a: Array = way[maxi(i - 1, 0)]
+		var b: Array = way[i]
+		var c: Array = way[i + 1]
+		var d: Array = way[mini(i + 2, way.size() - 1)]
+		for j in range(1, n + 1):
+			var f := float(j) / n
+			var q := []
+			for m in 3: q.append(cubic_interpolate(float(b[m]), float(c[m]), float(a[m]), float(d[m]), f))
+			q.append(c[3])
+			out.append(q)
+	return out
+
+
+## Ferry landing at Langst: concrete ramp into the Rhine and the car ferry with its flap down on it. Place from OSM, length of the ferry (44 m)
+## as published, looks after a photo (Wikimedia Commons).
+static func _langst_ferry(k: Kit) -> void:
+	var d := Vector2(0.9257, 0.3782)            # the way the road runs, out onto the river
+	var q := Vector2(-d.y, d.x)
+	var white := Color("f2f4f3")
+	var blue := Color("2f5ea6")
+	var red := Color("d43a33")
+	var stone := Color("b9b6ae")
+	var at := func(s: float, o: float, y: float) -> Vector3: return Vector3(d.x * s + q.x * o, y, d.y * s + q.y * o)
+	k.bar(at.call(-3.0, 0.0, -0.36), at.call(10.5, 0.0, -0.75), 8.0, 1.1, stone)
+	for i in 6 if k.fine else 0: k.bar(at.call(0.8 + i * 1.3, 0.0, 0.1 - i * 0.04), at.call(1.0 + i * 1.3, 0.0, 0.094 - i * 0.04), 7.4, 0.06, stone.darkened(0.18), false)
+	for e: float in [-1.0, 1.0] if k.fine else []:      # kerbs beside the last metres of the road
+		k.bar(at.call(-9.0, e * 3.6, 0.42), at.call(-0.4, e * 3.9, -0.25), 0.5, 1.1, stone.lightened(0.15))
+		k.bar(at.call(-0.4, e * 3.9, -0.25), at.call(10.0, e * 4.1, -0.5), 0.5, 1.1, stone.lightened(0.15))
+		var post: Vector3 = at.call(6.0, e * 7.6, 0.0)
+		if k.fine: k.turned(Vector2(post.x, post.z), [[0.32, -2.0], [0.32, 3.4, Color("5a606c")], [0.36, 3.45, white], [0.36, 4.3, white], [0.05, 4.6, white]], 8)
+	# the hull, its long axis on the line of the ramp
+	var m := 31.0
+	var hull := PackedVector2Array()
+	for c: Array in [[-17.0, -3.6], [-15.6, -5.0], [15.6, -5.0], [17.0, -3.6], [17.0, 3.6], [15.6, 5.0], [-15.6, 5.0], [-17.0, 3.6]]: hull.append(d * (m + float(c[0])) + q * float(c[1]))
+	k.prism(hull, -0.8, 0.75, {wall = blue}, NONE)
+	k.prism(hull, 0.75, 1.15, {wall = white}, Color("8d929b"))
+	for e: float in [-1.0, 1.0]:
+		k.box(d * m + q * e * 4.85, d, 15.5, 0.12, 1.15, 2.15, white)
+		k.box(d * m + q * e * 4.85, d, 15.5, 0.16, 2.15, 2.27, blue, false)
+		k.bar(at.call(m + e * 16.6, 0.0, 1.05), at.call(m + e * 22.6, 0.0, 0.24 if e < 0.0 else 2.1), 6.4, 0.24, Color("a2a6ad"))      # flaps
+		for o: float in [-3.3, 3.3] if k.fine else []:
+			k.bar(at.call(m + e * 16.7, o, 1.0), at.call(m + e * 16.7, o, 3.7), 0.24, 0.24, red, false)
+			k.bar(at.call(m + e * 16.7, o, 3.6), at.call(m + e * 21.6, o, 0.5 if e < 0.0 else 1.9), 0.1, 0.1, red, false)
+	for i in 5 if k.fine else 0: k.box(d * (m - 12.0 + i * 6.0), d, 1.4, 0.07, 1.13, 1.18, white, false)
+	# house and bridge on one side
+	var h := d * (m + 1.0) + q * 3.75
+	k.box(h, d, 7.0, 1.05, 1.15, 3.7, white)
+	k.box(h, d, 7.4, 1.3, 3.7, 3.86, blue)
+	k.box(h - q * 0.15, d, 2.3, 1.55, 3.86, 4.7, white)
+	k.box(h - q * 0.15, d, 2.2, 1.45, 4.7, 5.7, Color("34506e"))
+	k.box(h - q * 0.15, d, 2.8, 1.9, 5.7, 5.95, red)
+	for i in 5: k.sign_(Vector3(h.x + d.x * (i - 2) * 2.4 - q.x * 1.05, 2.2, h.y + d.y * (i - 2) * 2.4 - q.y * 1.05), -q, 1.1, 0.8, Color("34506e"), false, 0.05, false)
+	for i in 5: k.sign_(Vector3(h.x + d.x * (i - 2) * 2.4 + q.x * 1.05, 2.4, h.y + d.y * (i - 2) * 2.4 + q.y * 1.05), q, 1.1, 0.7, Color("34506e"), false, 0.05, false)
+	for i in 7 if k.fine else 0:                 # rail of the upper deck
+		if absi(i - 3) > 1: k.bar(Vector3(h.x - d.x * (6.9 - i * 2.3), 3.8, h.y - d.y * (6.9 - i * 2.3)) - Vector3(q.x, 0, q.y), Vector3(h.x - d.x * (6.9 - i * 2.3), 4.8, h.y - d.y * (6.9 - i * 2.3)) - Vector3(q.x, 0, q.y), 0.08, 0.08, white, false)
+	for e: float in [-1.0, 1.0]: k.bar(Vector3(h.x + d.x * e * 2.4 - q.x, 4.8, h.y + d.y * e * 2.4 - q.y), Vector3(h.x + d.x * e * 6.9 - q.x, 4.8, h.y + d.y * e * 6.9 - q.y), 0.09, 0.09, white, false)
+	k.bar(Vector3(h.x, 5.9, h.y), Vector3(h.x, 10.4, h.y), 0.18, 0.18, white)
+	k.box(h, q, 1.3, 0.08, 8.3, 8.45, red, false)
+	k.box(h, d, 0.9, 0.12, 7.2, 7.4, white, false)
+	for e: float in [-1.0, 1.0] if k.fine else []:     # flags fore and aft
+		var f := h + d * e * 6.7
+		k.bar(Vector3(f.x, 3.8, f.y), Vector3(f.x, 7.4, f.y), 0.08, 0.08, white, false)
+		for i in 3: k.box(f + d * 0.75, d, 0.7, 0.03, 6.1 + i * 0.4, 6.5 + i * 0.4, [Color("efc443"), red, Color("23273a")][i] if e > 0.0 else [red, white, Color("3d9a55")][i], false)
+	if not k.fine: return
+	for c: Array in [[-7.5, -2.6, Color("c3c7cf")], [-1.2, -2.6, red], [-7.0, 0.7, Color("3f7f8f")]]:
+		var p := d * (m + float(c[0])) + q * float(c[1])
+		k.box(p, d, 2.1, 0.86, 1.45, 2.05, c[2])
+		k.box(p - d * 0.2, d, 1.15, 0.74, 2.05, 2.6, Color("34506e"), false)
+		k.box(p - d * 0.2, d, 1.0, 0.7, 2.6, 2.66, c[2], false)
+		for s: float in [-1.3, 1.3]: k.box(p + d * s, d, 0.32, 0.9, 1.15, 1.7, Color("23273a"), false)
+
+
+## Pavilion in the middle of Belsenplatz: a square house of glass under a wide flat roof, with a raised middle. Plan and heights from the survey,
+## fronts guessed.
+static func _belsen_pavillon(k: Kit) -> void:
+	var cream := Color("efe8d8")
+	var u := Vector2(0.293, -0.956)
+	var v := Vector2(0.956, 0.293)
+	var o := Vector2(0.12, 0.0)
+	k.prism(_rect(o, u, 4.45, 4.35), -0.5, 0.25, {wall = Color("9c9a96")}, Color("b9b6ae"))
+	k.prism(_rect(o, u, 4.15, 4.05), 0.25, 2.8, {wall = Color("d9cfba"), glass = Color("46617f"), h = 2.1, foot = 0.45, up = 0.0, bay = 2.0, gap = 0.12, top = 0.2, base = Color("8c6a52")}, NONE)
+	var roof := _rect(o, u, 5.8, 5.5)
+	k.prism(roof, 2.8, 3.15, {wall = cream}, Color("c9c6bd"))
+	k.flat_down(roof, 2.8, cream.darkened(0.12))
+	k.prism(_rect(o, u, 3.4, 3.3), 3.1, 4.05, {wall = cream, glass = Color("6f9cc4"), h = 0.55, up = 0.0, foot = 0.2, top = 0.15, bay = 1.7, gap = 0.1}, NONE)
+	var cap := _rect(o, u, 4.0, 3.9)
+	k.prism(cap, 4.05, 4.3, {wall = cream}, Color("c9c6bd"))
+	k.flat_down(cap, 4.05, cream.darkened(0.12))
+	for a: float in [-1.0, 1.0]:
+		for b: float in [-1.0, 1.0]: k.box(o + u * a * 5.4 + v * b * 5.1, u, 0.09, 0.09, -0.4, 2.85, Color("565d73"), false)
+	for e: float in [-1.0, 1.0]:                 # doors, and a striped board above the counter
+		var p := o + v * e * 4.05
+		k.sign_(Vector3(p.x, 0.2, p.y), v * e, 1.5, 2.3, Color("8c4a34"), false, 0.08)
+		k.sign_(Vector3(p.x, 0.9, p.y), v * e, 1.1, 1.4, Color("9fc3dc"), false, 0.12, false)
+		var w := o + u * e * 4.15
+		k.sign_(Vector3(w.x, 2.3, w.y), u * e, 5.0, 0.42, Color("b9423b"), false, 0.12)
+
+
+## St. Hubertus chapel at Winkelhausen near Angermund: whitewashed brick, a baroque gable with scrolls, a roof turret.
+## Plan, eaves and ridge from the survey, the front after photos (Wikimedia Commons).
+static func _hubertus(k: Kit) -> void:
+	var white := Color("f3f2ec")
+	var dim := Color("d9d8d2")
+	var stone := Color("8b7a61")
+	var tile := Color("8a4a3c")
+	var pane := Color("39445c")
+	var f := Vector2(-0.9974, -0.0720)            # towards the road
+	var x := Vector2(f.y, -f.x)                   # to the right, seen from there
+	var s := {wall = white}
+	k.prism(_rect(Vector2.ZERO, f, 4.5, 3.45), -0.6, 0.45, {wall = dim}, NONE)
+	k.gable(f * -0.3, f, 4.1, 3.38, 0.0, 7.4, 10.7, s, tile, 1.5, 0.0)
+	var apse := PackedVector2Array([Vector2(4.2, -2.9), Vector2(6.65, -0.8), Vector2(6.45, 1.9), Vector2(4.2, 3.2)])
+	k.prism(apse, -0.6, 7.3, s, NONE)
+	k.peak(PackedVector2Array([Vector2(3.6, -3.5), Vector2(6.95, -1.0), Vector2(6.75, 2.1), Vector2(3.6, 3.6)]), 7.3, Vector3(3.0, 9.6, 0.2), tile)
+	var at := func(r: float, y: float, out := 0.0) -> Vector3: return Vector3(f.x * (4.45 + out) + x.x * r, y, f.y * (4.45 + out) + x.y * r)
+	# the front stands a little before the house
+	_board(k, at.call(0.0, 0.0, 0.1), f, PackedVector2Array([Vector2(-3.45, -0.6), Vector2(3.45, -0.6), Vector2(3.45, 7.2), Vector2(-3.45, 7.2)]), 0.4, white)
+	var half := [Vector2(3.45, 7.5), Vector2(3.45, 8.15), Vector2(2.75, 8.2), Vector2(2.85, 8.55), Vector2(2.6, 8.8), Vector2(2.2, 8.8), Vector2(1.85, 9.1), Vector2(1.7, 9.7), Vector2(1.45, 10.3), Vector2(1.3, 10.4), Vector2(1.2, 10.75), Vector2(0.75, 11.2), Vector2(0.0, 11.4)]
+	if not k.fine: half = [half[0], half[5], half[8], half[12]]
+	var gable := PackedVector2Array(half)
+	for i in range(half.size() - 2, -1, -1): gable.append(Vector2(-half[i].x, half[i].y))
+	_board(k, at.call(0.0, 0.0, 0.1), f, gable, 0.4, white)
+	for c: Array in [[3.9, 7.35, 7.6, 0.55]] if not k.fine else [[3.75, 7.15, 7.35, 0.42], [3.9, 7.35, 7.6, 0.55], [3.55, 8.05, 8.22, 0.3], [1.6, 10.3, 10.48, 0.28]]:
+		k.box(f * (4.3 + float(c[3]) / 2.0) , x, c[0], 0.25 + float(c[3]) / 2.0, c[1], c[2], dim)
+	k.box(Vector2.ZERO, f, 4.75, 3.6, 7.1, 7.35, dim, false)
+	if not k.fine:
+		k.turned(f * 3.2, [[0.75, 10.0], [0.75, 12.0, white], [1.0, 12.05, SLATE], [0.1, 13.6, SLATE]], 6)
+		k.bar(Vector3(f.x * 3.2, 13.5, f.y * 3.2), Vector3(f.x * 3.2, 14.4, f.y * 3.2), 0.12, 0.12, pane, false)
+		return
+	for e: float in [-1.0, 1.0]:
+		k.sign_(at.call(e * 3.05, 0.4, 0.1), f, 0.75, 6.7, dim.lightened(0.35), false, 0.1)
+		k.sign_(at.call(e * 2.02, 1.0, 0.1), f, 1.5, 1.95, stone, false, 0.12)          # barred windows
+		k.sign_(at.call(e * 2.02, 1.14, 0.1), f, 1.22, 1.67, pane, false, 0.16, false)
+		for i in 4: k.sign_(at.call(e * 2.02 - 0.45 + i * 0.3, 1.14, 0.1), f, 0.05, 1.67, Color("8d93a3"), false, 0.2, false)
+		for i in 4: k.sign_(at.call(e * 2.02, 1.4 + i * 0.33, 0.1), f, 1.22, 0.05, Color("8d93a3"), false, 0.2, false)
+		k.sign_(at.call(e * 0.74, 0.0, 0.1), f, 0.3, 2.75, stone, false, 0.24)
+		for i in 2:                                 # arched windows of the long sides
+			var p := f * (1.9 - i * 3.5) + x * e * 3.38
+			k.sign_(Vector3(p.x, 2.4, p.y), x * e, 1.05, 1.95, stone.lightened(0.25), true, 0.06, false)
+			k.sign_(Vector3(p.x, 2.5, p.y), x * e, 0.8, 1.72, pane, true, 0.1, false)
+			k.sign_(Vector3(p.x, 2.5, p.y), x * e, 0.05, 1.7, dim, false, 0.13, false)
+			for j in 3: k.sign_(Vector3(p.x, 2.9 + j * 0.4, p.y), x * e, 0.8, 0.05, dim, false, 0.13, false)
+	k.sign_(at.call(0.0, 0.0, 0.1), f, 1.2, 2.6, Color("8f97a8"), false, 0.12)      # the door
+	k.sign_(at.call(0.0, 0.0, 0.1), f, 0.05, 2.6, pane, false, 0.16, false)
+	k.box(f * 4.7, x, 0.95, 0.2, 2.65, 2.9, stone, false)
+	_board(k, at.call(0.0, 2.9, 0.4), f, PackedVector2Array([Vector2(-1.1, 0.0), Vector2(1.1, 0.0), Vector2(0.0, 0.72)]), 0.35, stone)
+	k.disc(at.call(0.0, 4.75, 0.1), f, 0.72, dim.darkened(0.06), 0.1)
+	k.disc(at.call(0.0, 4.75, 0.1), f, 0.55, white, 0.14)
+	k.sign_(at.call(0.0, 4.4, 0.1), f, 0.1, 0.75, stone, false, 0.18, false)
+	k.sign_(at.call(0.0, 4.78, 0.1), f, 0.55, 0.1, stone, false, 0.18, false)
+	k.disc(at.call(0.0, 9.45, 0.1), f, 0.5, dim.darkened(0.06), 0.1)
+	k.disc(at.call(0.0, 9.45, 0.1), f, 0.37, white, 0.14)
+	# the turret
+	k.turned(f * 3.2, [[0.72, 9.9], [0.72, 12.0, white], [1.08, 11.98, SLATE], [0.62, 12.6, SLATE], [0.25, 13.3, SLATE], [0.04, 13.7, SLATE]], 6)
+	for i in 6:
+		var o := Vector2.from_angle((i + 0.5) * PI / 3)
+		var p := f * 3.2 + o * 0.62
+		k.sign_(Vector3(p.x, 11.0, p.y), o, 0.4, 0.8, pane, true, 0.05, false)
+	k.bar(Vector3(f.x * 3.2, 13.5, f.y * 3.2), Vector3(f.x * 3.2, 14.5, f.y * 3.2), 0.07, 0.07, pane, false)
+	k.bar(Vector3(f.x * 3.2 - x.x * 0.28, 14.15, f.y * 3.2 - x.y * 0.28), Vector3(f.x * 3.2 + x.x * 0.28, 14.15, f.y * 3.2 + x.y * 0.28), 0.07, 0.07, pane, false)
+
+
+## Little Hubertus chapel in the fields near Kaarst: hardly more than a steep slate roof. Place and size of the plan from OSM, height estimated.
+static func _feldkapelle(k: Kit) -> void:
+	var f := Vector2(-0.747, -0.664)              # looks at the crossing of the field tracks
+	var x := Vector2(f.y, -f.x)
+	var white := Color("f3f2ec")
+	var wood := Color("6b4a35")
+	k.prism(_rect(Vector2.ZERO, f, 2.0, 1.85), -0.5, 0.18, {wall = Color("a9a59c")}, Color("bdb9af"))
+	k.gable(Vector2.ZERO, f, 1.7, 1.55, 0.0, 0.75, 4.7, {wall = white}, SLATE, 0.0, 0.0, 0.4)
+	var p := f * 2.1
+	k.sign_(Vector3(p.x, 0.15, p.y), f, 1.35, 2.25, Color("cfc8ba"), true, 0.06)
+	k.sign_(Vector3(p.x, 0.15, p.y), f, 1.05, 2.05, Color("3a3340"), true, 0.1, false)
+	for i in 4: k.sign_(Vector3(p.x + x.x * (i - 1.5) * 0.26, 0.15, p.y + x.y * (i - 1.5) * 0.26), f, 0.05, 1.2, wood.lightened(0.2), false, 0.14, false)
+	k.sign_(Vector3(p.x, 1.25, p.y), f, 1.05, 0.08, wood.lightened(0.2), false, 0.14, false)
+	k.sign_(Vector3(p.x, 0.75, p.y), f, 0.34, 0.75, Color("e8b83c"), true, 0.12, false)       # a figure inside
+	for e: float in [-1.0, 1.0] if k.fine else []:      # barge boards
+		k.bar(Vector3(f.x * 2.12 + x.x * e * 1.98, 0.62, f.y * 2.12 + x.y * e * 1.98), Vector3(f.x * 2.12, 4.74, f.y * 2.12), 0.1, 0.2, wood, false)
+	var c := Vector3(f.x * 1.9, 4.6, f.y * 1.9)
+	k.bar(c, c + Vector3.UP * 1.2, 0.12, 0.12, wood)
+	k.bar(c + Vector3(x.x, 0, x.y) * 0.36 + Vector3.UP * 0.8, c - Vector3(x.x, 0, x.y) * 0.36 + Vector3.UP * 0.8, 0.12, 0.12, wood)
+	if not k.fine: return
+	var i := 0
+	for b: Vector2 in [Vector2(-4.55, -2.5), Vector2(-2.05, -3.6), Vector2(-3.4, -3.1), Vector2(-4.9, -1.2), Vector2(-0.7, -3.9)]:
+		var r := 0.42 + 0.13 * (i * 3 % 4) / 2.0
+		k.turned(b, [[r * 0.9, -0.3], [r * 1.1, r * 0.35, white.darkened(0.06)], [r * 0.85, r * 1.0, white], [0.08, r * 1.3, white]], 6, Callable(), i * 0.7)
+		i += 1
+
+
+## Where the Neanderthal man was found: surveyor's poles in the grass mark the dig of 1997 and 2000. Place from OSM, number and bands after a photo.
+static func _fundstelle(k: Kit) -> void:
+	var red := Color("d8392f")
+	var white := Color("f6f5f0")
+	for i in 20:
+		var p := Vector2((i % 5 - 2) * 2.5 + (i * 7 % 5 - 2) * 0.32, (i / 5 - 1.5) * 2.7 + (i * 11 % 7 - 3) * 0.25)
+		var y := p.y * 0.047
+		if not k.fine:
+			if i % 2 == 0: k.bar(Vector3(p.x, y - 0.5, p.y), Vector3(p.x, y + 3.02, p.y), 0.14, 0.14, red.lerp(white, 0.4), false)
+			continue
+		k.turned(p, [[0.075, y - 0.8], [0.075, y + 0.75, white], [0.075, y + 1.5, red], [0.075, y + 2.25, white], [0.075, y + 3.0, red], [0.01, y + 3.02, red]], 6)
+	var j := 0
+	for b: Vector3 in [Vector3(-4.0, -0.37, -9.9), Vector3(6.4, 0.0, 0.1), Vector3(5.3, 0.78, 10.2)]:      # blocks of stone to sit on
+		k.box(Vector2(b.x, b.z), Vector2.from_angle(0.3 + j * 0.8), 0.85, 0.3, b.y - 0.5, b.y + 0.48, Color("cfc8b8"))
+		j += 1
+
+
+## Nessy family by Inge Loercke: three sea serpents hide the air shafts of a sewer. Outline from the survey, 8 m tall, colours after a photo of 2021;
+## the mother keeps some of the pink she had before.
+static func _nessy(k: Kit) -> void:
+	var g := Vector2(-0.24, 0.971)                # where they look: the path
+	var x := Vector2(g.y, -g.x)
+	var n := 3 if k.fine else 1
+	var sides := 14 if k.fine else 4
+	var blue := Color("2f80dc")
+	var sky := Color("7fc0f2")
+	var pink := Color("e4407a")
+	var rose := Color("f58bb0")
+	var gold := Color("f7cf3a")
+	var orange := Color("f0892f")
+	var green := Color("3aa55c")
+	var red := Color("dc3630")
+	var dark := Color("2c2f42")
+	# neck, then a hump and a tail that come out of the ground behind it
+	var beast := func(at: Vector2, neck: Array, r: float, a: Color, b: Color, back: float) -> void:
+		var p := Vector3(at.x, 0, at.y)
+		_hose(k, p, g, _bent(neck, n), sides)
+		if not k.fine: return
+		_hose(k, p, g, _bent([[back + 1.9, -0.6, r, a], [back + 1.7, 0.7, r, a], [back + 0.85, 1.65, r * 1.05, b], [back, 0.7, r, a], [back - 0.2, -0.6, r, a]], n), sides)
+		_hose(k, p, g, _bent([[back - 1.5, -0.5, r * 0.75, a], [back - 1.65, 0.7, r * 0.65, a], [back - 2.1, 1.7, r * 0.45, b], [back - 1.9, 2.5, r * 0.12, a]], n), sides)
+	var f := Vector3(g.x, 0, g.y)
+	var s := Vector3(x.x, 0, x.y)
+	var up := Vector3.UP
+	# the father, blue: a wide collar, red tongue and fins
+	var o := Vector2(-3.1, 1.7)
+	beast.call(o, [[0.0, -0.6, 0.85, blue], [-0.05, 1.0, 0.8, blue], [-0.2, 2.1, 0.76, sky], [-0.35, 3.2, 0.74, blue], [-0.35, 4.3, 0.76, sky], [-0.05, 5.3, 0.82, blue], [0.65, 6.0, 0.95, blue], [1.5, 6.2, 1.1, blue]], 0.72, blue, sky, -3.4)
+	var h := Vector3(o.x, 6.2, o.y) + f * 1.5
+	_hose(k, h, g, [[-0.35, 0.0, 1.05, blue], [-0.15, 0.0, 1.42, sky], [0.14, 0.0, 1.42, sky], [0.15, 0.0, 1.0, red], [-0.1, 0.0, 0.9, dark], [-0.1, 0.0, 0.01, dark]], sides, Vector2(1.0, 0.05))
+	k.bar(h, h + f * 1.7 - up * 0.45, 0.75, 0.2, red, true, 0.5, 0.16)
+	for e: float in [-1.0, 1.0] if k.fine else []:
+		k.bar(h - f * 0.7 + s * e * 0.9, h - f * 0.9 + s * e * 1.75 + up * 0.35, 0.26, 0.26, red)       # stalked eyes
+		var y := h - f * 0.9 + s * e * 1.75 + up * 0.35
+		k.turned(Vector2(y.x, y.z), [[0.05, y.y - 0.3], [0.3, y.y - 0.1, green], [0.3, y.y + 0.12, gold], [0.04, y.y + 0.36, gold]], 8)
+	for i in 5 if k.fine else 0:                  # fins down the neck
+		var c: Vector3 = [h + up * 1.0 - f * 0.4, h + up * 0.7 - f * 1.35, h - up * 0.5 - f * 2.15, h - up * 1.6 - f * 2.45, h - up * 2.7 - f * 2.5][i]
+		var out: Vector3 = [up, up * 0.8 - f * 0.6, up * 0.2 - f, -f, -f][i]
+		var along := out.cross(s).normalized() * 0.42
+		_fin(k, c - along - out * 0.25, c + along - out * 0.25, c + out * 0.75, s * 0.09, red)
+	# the child, pink and red: a grille for a face, a pipe for a nose, a green ball on its head
+	o = Vector2(0.1, 2.2)
+	beast.call(o, [[0.0, -0.6, 0.72, pink], [0.0, 0.9, 0.7, pink], [-0.1, 1.8, 0.66, rose], [-0.15, 2.7, 0.64, pink], [-0.05, 3.5, 0.68, rose], [0.3, 4.2, 0.8, pink], [0.95, 4.5, 0.95, pink]], 0.6, pink, rose, -3.1)
+	h = Vector3(o.x, 4.5, o.y) + f * 0.95
+	_hose(k, h, g, [[-0.3, 0.0, 0.9, pink], [-0.15, 0.0, 1.22, green], [0.12, 0.0, 1.22, green], [0.13, 0.0, 0.84, green], [-0.02, 0.0, 0.8, dark], [-0.02, 0.0, 0.01, dark]], sides, Vector2(1.0, 0.1))
+	if k.fine: _hose(k, h - up * 0.1, g, _bent([[0.0, 0.0, 0.24, red], [0.7, 0.0, 0.24, red], [0.95, -0.35, 0.24, red], [0.95, -1.3, 0.24, red]], n), 8 if k.fine else 5)
+	k.bar(h - f * 0.35 + up * 0.8, h - f * 0.45 + up * 1.5, 0.22, 0.22, pink)
+	var t := h - f * 0.45 + up * 1.75
+	if k.fine: k.turned(Vector2(t.x, t.z), [[0.05, t.y - 0.4], [0.36, t.y - 0.18, green], [0.4, t.y + 0.05, green], [0.28, t.y + 0.28, green], [0.04, t.y + 0.4, green]], 10)
+	if k.fine:
+		for i in 8:
+			var w := i * TAU / 8
+			var c := h + f * 0.1 + (s * cos(w) + up * sin(w)) * 1.03
+			k.bar(c, c + f * 0.12, 0.2, 0.2, gold, false)
+		for i in 5: k.bar(h + f * 0.07 + s * (i - 2) * 0.3 - up * 0.62, h + f * 0.07 + s * (i - 2) * 0.3 + up * 0.62, 0.06, 0.04, Color("b9545a"), false)
+	# the mother, yellow with flames: green lips, long red feelers
+	o = Vector2(3.2, 1.2)
+	beast.call(o, [[0.0, -0.6, 0.8, green], [0.0, 0.8, 0.77, gold], [-0.15, 1.7, 0.72, orange], [-0.3, 2.7, 0.7, gold], [-0.3, 3.5, 0.74, gold], [0.05, 4.4, 0.84, orange], [0.8, 4.85, 0.95, gold], [1.55, 4.6, 0.98, gold]], 0.68, gold, orange, -3.0)
+	h = Vector3(o.x, 4.55, o.y) + f * 1.62
+	_hose(k, h, g, [[-0.35, 0.09, 0.95, gold], [-0.12, 0.03, 1.3, green], [0.16, -0.04, 1.3, green], [0.17, -0.04, 0.92, green], [-0.1, 0.02, 0.8, red], [-0.1, 0.02, 0.01, red]], sides, Vector2(1.0, -0.25))
+	for e: float in [-1.0, 1.0]:
+		if not k.fine:
+			k.bar(h - f * 0.85 + s * e * 0.42, h - f * 0.85 + s * e * 1.2 + up * 3.62, 0.3, 0.3, red, false)
+			continue
+		var a := h - f * 0.85 + s * e * 0.42 + up * 0.75
+		var way := [a, a + up * 0.9 + s * e * 0.15, a + up * 1.5 + s * e * 0.6, a + up * 2.55 + s * e * 0.75]
+		for i in 3: k.bar(way[i], way[i + 1], 0.17, 0.17, red)
+		var y: Vector3 = way[3]
+		k.turned(Vector2(y.x, y.z), [[0.05, y.y - 0.15], [0.26, y.y + 0.02, red], [0.28, y.y + 0.22, red], [0.04, y.y + 0.4, red]], 8)
+		k.bar(h - f * 0.9 + s * e * 0.8, h - f * 0.9 + s * e * 1.3 + up * 0.12, 0.42, 0.42, green, true, 0.24, 0.24)
+
+
+## A flat triangle with some thickness.
+static func _fin(k: Kit, a: Vector3, b: Vector3, c: Vector3, half: Vector3, col: Color) -> void:
+	if (b - a).cross(c - a).dot(half) < 0.0: half = -half
+	k.tri(a + half, b + half, c + half, col)
+	k.tri(a - half, c - half, b - half, col)
+	for e: Array in [[a, b], [b, c], [c, a]]: k.quad(e[1] + half, e[0] + half, e[0] - half, e[1] - half, col, false)
+
+
+## Jröner Jong by Joseph Hammerschmidt in the round pond of the Hofgarten: a boy on a rock beside the jet of water. Rim of the pond from OSM,
+## the figure after photos (Wikimedia Commons).
+static func _jroener_jong(k: Kit) -> void:
+	var stone := Color("c9c2b2")
+	var rock := Color("6d6a58")
+	var moss := Color("667a50")
+	var body := Color("b9b795")
+	var foam := Color("e6f7fc")
+	var pond := _points([-25.7, -3.3, -24.5, -6.5, -24.5, -9.5, 18.7, -31.4, 21.2, -29.4, 24.0, -28.6, 27.1, -28.5, 38.8, -4.8, 37.3, -2.4, 36.7, 0.0, 36.8, 3.0, -7.2, 25.4, -10.0, 23.5, -12.5, 22.7, -15.8, 22.7, -27.5, -1.1])
+	var n := pond.size()
+	var outer := _inset(pond, _same(n, -0.75))
+	k.prism(outer, -0.4, 0.62, {wall = stone.darkened(0.1)}, NONE)
+	for i in n:
+		var j := (i + 1) % n
+		var at := func(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
+		k.quad(at.call(outer[j], 0.62), at.call(outer[i], 0.62), at.call(pond[i], 0.62), at.call(pond[j], 0.62), stone.lightened(0.2))
+		k.quad(at.call(pond[i], -0.4), at.call(pond[j], -0.4), at.call(pond[j], 0.62), at.call(pond[i], 0.62), stone.darkened(0.12))
+	if k.fine: k.turned(Vector2.ZERO, [[2.3, -0.4], [2.25, 0.16, stone.darkened(0.2)], [0.1, 0.2, stone.darkened(0.1)]], 16)
+	k.turned(Vector2(0.1, 0.1), [[1.75, 0.1], [1.5, 0.75, rock], [1.05, 1.15, moss], [0.8, 1.5, rock], [0.1, 1.6, rock]], 7)
+	if k.fine: k.turned(Vector2(-0.75, -0.25), [[0.75, 0.6], [0.62, 1.9, rock], [0.35, 2.35, moss], [0.05, 2.5, moss]], 6, Callable(), 0.4)
+	if not k.fine:
+		k.bar(Vector3(-0.2, 1.6, 0.1), Vector3(0.7, 3.4, 0.1), 0.7, 0.7, body, false)
+		k.bar(Vector3(-1.35, 0.0, 0.9), Vector3(-1.35, 6.5, 0.9), 0.7, 0.7, foam, false, 0.3, 0.3)
+		return
+	# the boy kneels on the rock and bends down to the water
+	k.bar(Vector3(-0.35, 1.75, 0.35), Vector3(0.6, 1.85, 0.6), 0.42, 0.42, body)
+	k.bar(Vector3(0.6, 1.95, 0.6), Vector3(0.62, 1.15, 0.95), 0.32, 0.32, body)
+	k.bar(Vector3(-0.35, 1.8, 0.0), Vector3(0.55, 1.75, -0.35), 0.42, 0.42, body)
+	k.bar(Vector3(-0.35, 1.8, 0.15), Vector3(0.45, 3.0, 0.1), 0.62, 0.78, body)
+	k.bar(Vector3(0.5, 2.9, 0.42), Vector3(1.25, 1.95, 0.55), 0.24, 0.24, body)
+	k.bar(Vector3(0.5, 2.9, -0.2), Vector3(1.3, 1.85, 0.05), 0.24, 0.24, body)
+	k.turned(Vector2(0.85, 0.1), [[0.05, 2.8], [0.32, 2.95, body], [0.36, 3.25, body], [0.3, 3.45, rock], [0.04, 3.55, rock]], 8 if k.fine else 5)
+	k.turned(Vector2(1.35, 0.3), [[0.5, 0.2], [0.42, 1.3, rock], [0.28, 1.75, moss], [0.05, 1.9, moss]], 6 if k.fine else 4)
+	# the jet, and the veil that the wind carries off
+	var jet := Vector2(-1.35, 0.9)
+	k.bar(Vector3(jet.x, 0.0, jet.y), Vector3(jet.x, 6.5, jet.y), 0.2, 0.2, foam, false, 0.1, 0.1)
+	for i in 34 if k.fine else 0:
+		var turn := i * 2.4
+		var top := 6.3 - (i * 7 % 10) * 0.24
+		var o := Vector2(cos(turn) * 0.75 - 0.35, sin(turn) * 0.75 + 0.2) * (0.5 + (i % 4) * 0.22)
+		var last := Vector3(jet.x + o.x * 0.12, 2.6 + (i % 5) * 0.4, jet.y + o.y * 0.12)
+		for j in 4:
+			var f := j / 3.0
+			var next := Vector3(jet.x + o.x * (0.2 + 0.8 * sqrt(f)), lerpf(top, 0.1, f * f), jet.y + o.y * (0.2 + 0.8 * sqrt(f)))
+			k.bar(last, next, 0.07, 0.07, foam if i % 3 else Color("c4e6f2"), false, 0.09, 0.09)
+			last = next
+	k.turned(jet, [[1.3, 0.02], [1.1, 0.07, foam], [0.1, 0.08, foam]], 12 if k.fine else 6)
+
+
+## Dividing weir near the Hoeherhof, where the Duessel parts into its northern and southern arm: two low bridges of dark concrete that meet at
+## an angle, sluices with hand wheels below. Plan from OSM and the survey, fittings guessed.
+static func _spaltwerk(k: Kit) -> void:
+	var grey := Color("6f7278")
+	var steel := Color("3c4452")
+	var red := Color("c23f35")
+	var m := Vector2(-0.3, 0.6)
+	for leg: Array in [[Vector2(1.9, -12.2), 6.4], [Vector2(7.3, 14.4), 8.4]]:
+		var a := m
+		var b: Vector2 = leg[0]
+		var d := (b - a).normalized()
+		var long := a.distance_to(b)
+		var q := Vector2(-d.y, d.x)
+		var span := 2.6
+		var mid: float = leg[1]
+		var cuts := [-1.2, mid - span]
+		var parts := 8 if k.fine else 2
+		for i in range(1, parts + 1): cuts.append(mid - span * cos(i * PI / parts))
+		cuts.append(long)
+		for i in cuts.size() - 1:
+			var s0: float = cuts[i]
+			var s1: float = cuts[i + 1]
+			var solid := i == 0 or i == cuts.size() - 2
+			var low := func(s: float) -> float: return -1.2 if solid else 0.55 + 1.15 * sqrt(maxf(0.0, 1.0 - pow((s - mid) / span, 2.0)))
+			for e: float in [-1.0, 1.0]:
+				var p := a + d * s0 + q * e * 1.5
+				var r := a + d * s1 + q * e * 1.5
+				var c := [Vector3(p.x, low.call(s0), p.y), Vector3(r.x, low.call(s1), r.y), Vector3(r.x, 2.35, r.y), Vector3(p.x, 2.35, p.y)]
+				if ((c[1] - c[0]).cross(c[2] - c[0]) + (c[2] - c[0]).cross(c[3] - c[0])).dot(Vector3(q.x, 0, q.y) * e) < 0.0: c.reverse()
+				k.quad(c[0], c[1], c[2], c[3], grey)
+			var u := a + d * s0
+			var w := a + d * s1
+			if not solid: k.quad(Vector3(u.x - q.x * 1.5, low.call(s0), u.y - q.y * 1.5), Vector3(w.x - q.x * 1.5, low.call(s1), w.y - q.y * 1.5), Vector3(w.x + q.x * 1.5, low.call(s1), w.y + q.y * 1.5), Vector3(u.x + q.x * 1.5, low.call(s0), u.y + q.y * 1.5), grey.darkened(0.2))
+		for s: float in [mid - span, mid + span]: k.box(a + d * s, q, 1.5, 0.05, -1.0, 0.56, grey.darkened(0.15), false)
+		k.box(b - d * 0.06, d, 0.05, 1.5, -1.2, 2.35, grey, false)
+		k.box(a + d * (long - 1.2) / 2.0, d, (long + 1.2) / 2.0, 1.62, 2.3, 2.5, grey.lightened(0.18))
+		if not k.fine: continue
+		var east := q if q.x > 0.0 else -q       # upstream
+		for e: float in [-1.0, 1.0]:             # railing
+			var o := q * e * 1.45
+			var from := 1.4 if o.dot(east) > 0.0 else 0.6
+			for y: float in [3.0, 3.5]: k.bar(Vector3(a.x + d.x * from + o.x, y, a.y + d.y * from + o.y), Vector3(b.x + o.x, y, b.y + o.y), 0.08, 0.08, steel, false)
+			var c := int((long - from) / 1.5)
+			for i in c + 1:
+				var p := a + d * lerpf(from, long, i / float(c)) + o
+				k.bar(Vector3(p.x, 2.4, p.y), Vector3(p.x, 3.54, p.y), 0.08, 0.08, steel, false)
+		for e: float in [-1.0, 1.0]:             # two gates in every arch
+			var p := a + d * (mid + e * 1.15) + east * 1.62
+			k.box(p, d, 1.05, 0.07, 0.35, 2.3, Color("4f5a55"))
+			for o: float in [-1.05, 1.05]: k.box(p + d * o, d, 0.09, 0.13, -0.6, 2.9, steel, false)
+			k.box(p, d, 1.15, 0.12, 2.85, 3.05, steel, false)
+			k.bar(Vector3(p.x, 2.0, p.y), Vector3(p.x, 3.85, p.y), 0.09, 0.09, Color("b9bec6"), false)
+			var hub := Vector3(p.x, 3.55, p.y) - Vector3(east.x, 0, east.y) * 0.3
+			k.bar(Vector3(p.x, 3.55, p.y), hub, 0.1, 0.1, steel, false)
+			for i in 10:                          # the wheel
+				var w0 := i * TAU / 10
+				var w1 := (i + 1) * TAU / 10
+				var v := Vector3(d.x, 0, d.y)
+				k.bar(hub + (v * cos(w0) + Vector3.UP * sin(w0)) * 0.42, hub + (v * cos(w1) + Vector3.UP * sin(w1)) * 0.42, 0.08, 0.08, red, false)
+				if i % 5 < 2: k.bar(hub, hub + (v * cos(w0 * 1.25) + Vector3.UP * sin(w0 * 1.25)) * 0.42, 0.06, 0.06, red, false)
+	if not k.fine: k.box(m, Vector2.RIGHT, 0.3, 0.3, 2.4, 3.97, steel, false)
+	# the pier that parts the water
+	k.turned(m + Vector2(1.5, 0.0), [[1.25, -1.2], [1.25, 2.3, grey], [1.4, 2.32, grey.lightened(0.18)], [1.4, 2.5, grey.lightened(0.18)], [0.05, 2.51, grey.lightened(0.18)]], 14 if k.fine else 5)
+
+
+## Glasshouse of the botanical garden: half a ball of triangles, yellow struts with glass between them. Place and radius from the survey, 18 m tall
+## after OSM, looks after a photo (Wikimedia Commons).
+static func _kuppel(k: Kit) -> void:
+	var yellow := Color("f5c714")
+	var glass := [Color("a9d3df"), Color("93c3d3"), Color("bfe0e4"), Color("8fc4b6"), Color("a2cfc4")]
+	var size := 18.2
+	var f := 7 if k.fine else 3
+	var rows := [[Vector3.UP], [], [], [Vector3.DOWN]]       # corners of the icosahedron
+	for i in 5:
+		for e in 2:
+			var w := (i + e * 0.5) * TAU / 5
+			var y := (1.0 if e == 0 else -1.0) / sqrt(5.0)
+			rows[e + 1].append(Vector3(cos(w) * 2.0 / sqrt(5.0), y, sin(w) * 2.0 / sqrt(5.0)))
+	var faces := []
+	for i in 5:
+		var j := (i + 1) % 5
+		faces.append([rows[0][0], rows[1][j], rows[1][i]])
+		faces.append([rows[1][i], rows[1][j], rows[2][i]])
+		faces.append([rows[1][j], rows[2][j], rows[2][i]])
+	var on := func(p: Vector3) -> Vector3:        # onto the ball; what is below the ground goes to its edge
+		p = p.normalized()
+		if p.y < 0.01: return Vector3(p.x, 0, p.z).normalized() * size + Vector3.DOWN * 0.7
+		return Vector3(p.x * size, p.y * 17.8, p.z * size)
+	var seen := {}
+	for face: Array in faces:
+		var at := func(a: int, b: int) -> Vector3: return (face[0] * float(f - a - b) + face[1] * float(a) + face[2] * float(b)) / f
+		for a in f:
+			for b in f - a:
+				for turn in (2 if a + b < f - 1 else 1):
+					var t: Array = [at.call(a, b), at.call(a + 1, b), at.call(a, b + 1)] if turn == 0 else [at.call(a + 1, b), at.call(a + 1, b + 1), at.call(a, b + 1)]
+					if maxf(maxf(t[0].normalized().y, t[1].normalized().y), t[2].normalized().y) < 0.02: continue
+					var p := [on.call(t[0]), on.call(t[1]), on.call(t[2])]
+					var mid: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+					if (p[1] - p[0]).cross(p[2] - p[0]).dot(mid) < 0.0: p.reverse()
+					var col: Color = glass[absi(hash(Vector3i(mid * 7.0))) % 5]
+					if mid.y < 5.0: col = col.lerp(Color("5fa06a"), 0.35)       # plants behind the lowest panes
+					if not k.fine: col = col.lerp(yellow, 0.22)
+					k.tri(p[0], p[1], p[2], col)
+					for e in 3:
+						var u: Vector3 = p[e]
+						var v: Vector3 = p[(e + 1) % 3]
+						var key := Vector3i(((u + v) * 10.0).round())
+						if seen.has(key) or maxf(u.y, v.y) < 0.0: continue
+						seen[key] = true
+						if k.fine: k.bar(u, v, 0.2, 0.2, yellow, false)
+					if k.fine and mid.y > 15.0 and mid.y < 16.6 and turn == 0:       # panes near the top stand open
+						var top := 0
+						for e in 3:
+							if p[e].y > p[top].y: top = e
+						var c := [p[top], p[(top + 1) % 3], p[(top + 2) % 3]]
+						var lift := mid.normalized() * 1.5
+						_fin(k, c[0] + lift * 0.1, c[1] + lift, c[2] + lift, mid.normalized() * 0.06, Color("d3ecef"))
+	# the way in, on the west side
+	k.prism(PackedVector2Array([Vector2(-20.0, 8.7), Vector2(-21.9, 1.1), Vector2(-18.3, -2.0), Vector2(-14.5, -1.0), Vector2(-13.0, 8.5), Vector2(-15.4, 9.6)]), -0.6, 3.1, {wall = Color("b06a5c")}, Color("8d929b"))
+	k.sign_(Vector3(-20.95, 0.0, 4.9), Vector2(-0.97, 0.243), 2.6, 2.4, Color("46617f"), false, 0.1)
+	k.sign_(Vector3(-20.95, 0.0, 4.9), Vector2(-0.97, 0.243), 0.1, 2.4, yellow, false, 0.14, false)
+
+
+## Parapets of the old stone bridge over the Anger. The arch and the deck are made by scripts/stone_bridge.gd.
+static func _anger_bridge(k: Kit) -> void:
+	var stone := Color("a08d7c")
+	var d := Vector2(0.2647, 0.9643)
+	var q := Vector2(-d.y, d.x)
+	var top: Array = [[-5.0, 0.86], [-3.6, 0.72], [-1.8, 0.62], [0.0, 0.42], [1.8, 0.2], [3.6, 0.03], [6.2, 0.12]]       # the path: metres along, height
+	if not k.fine: top = [top[0], top[4], top[6]]
+	for e: float in [-1.0, 1.0]:
+		var o := q * e * 1.42
+		for i in top.size() - 1:
+			var a := d * float(top[i][0]) + o
+			var b := d * float(top[i + 1][0]) + o
+			var ya: float = top[i][1]
+			var yb: float = top[i + 1][1]
+			k.bar(Vector3(a.x, ya + 0.2, a.y), Vector3(b.x, yb + 0.2, b.y), 0.36, 1.2, stone)
+			if k.fine: k.bar(Vector3(a.x, ya + 0.87, a.y), Vector3(b.x, yb + 0.87, b.y), 0.5, 0.16, stone.lightened(0.18))
+			for s: float in [-1.0, 1.0]:          # single stones on both faces
+				for j in 3 if k.fine else 0:
+					var f := (j + 0.5) / 3.0
+					var p := a.lerp(b, f) + q * s * 0.18
+					k.sign_(Vector3(p.x, lerpf(ya, yb, f) + 0.05 + (j + i) % 3 * 0.24, p.y), q * s, 0.5, 0.2, stone.darkened(0.14) if (i + j) % 2 else stone.lightened(0.12), false, 0.02, false)
+		for s: float in [-5.0, 6.2]:
+			var y: float = top[0 if s < 0.0 else -1][1]
+			k.box(d * s + o, d, 0.32, 0.32, y - 0.7, y + 1.05, stone.darkened(0.08))
+			k.box(d * s + o, d, 0.4, 0.4, y + 1.05, y + 1.2, stone.lightened(0.18))
+
+
+## Old railway stop of Isenbuegel (1926-1960): a hut of dark boards with a hipped roof. Plan and height from the survey, boards and windows after
+## the description of the user.
+static func _isenbuegel(k: Kit) -> void:
+	var board := Color("59402f")
+	var red := Color("c0392f")
+	var pane := Color("a9c4d6")
+	var d := Vector2(0.775, 0.632)
+	var q := Vector2(-d.y, d.x)
+	k.prism(_rect(Vector2.ZERO, d, 4.85, 3.85), -0.7, 0.4, {wall = Color("8f8a82")}, Color("a39e95"))
+	k.prism(_rect(Vector2.ZERO, d, 4.75, 3.75), 0.4, 2.9, {wall = board, glass = board.lightened(0.09), h = 2.5, up = 0.0, bay = 0.42, gap = 0.5}, NONE)
+	k.gable(Vector2.ZERO, d, 4.7, 3.7, 0.4, 2.9, 5.1, {wall = board}, Color("4a4d59"), 4.0, 4.0, 0.7)
+	k.box(d * 1.4 + q * 0.4, d, 0.3, 0.3, 4.0, 5.6, Color("8e5646"))
+	for e: float in [-1.0, 1.0]:
+		var o := q * e
+		for i in 4:
+			var p := d * (i - 1.5) * 2.2 + o * 3.75
+			if i == 2:                            # a door
+				k.box(p + o * 0.45, d, 0.8, 0.4, -0.8, 0.18, Color("a39e95"))
+				k.sign_(Vector3(p.x, 0.0, p.y), o, 1.25, 2.3, red, false, 0.12)
+				k.sign_(Vector3(p.x, 0.12, p.y), o, 0.98, 2.05, board.darkened(0.25), false, 0.15, false)
+				k.sign_(Vector3(p.x, 1.3, p.y), o, 0.7, 0.65, pane, false, 0.18, false)
+			else: _red_window(k, Vector3(p.x, 1.05, p.y), o, 1.15, red, pane)
+		for i in 2:
+			var p := d * e * 4.75 + q * (i * 2.0 - 1.0) * 1.6
+			_red_window(k, Vector3(p.x, 1.05, p.y), d * e, 1.15, red, pane)
+	var w := Vector2(-2.37, 2.906)                 # board with the name, towards the old platform
+	k.sign_(Vector3(w.x, 2.36, w.y), q, 2.7, 0.42, Color("fbfaf4"), false, 0.14)
+
+
+static func _red_window(k: Kit, p: Vector3, out: Vector2, w: float, red: Color, pane: Color) -> void:
+	k.sign_(p, out, w, 1.25, red, false, 0.08)
+	k.sign_(p + Vector3.UP * 0.12, out, w - 0.26, 1.01, pane, false, 0.12, false)
+	k.sign_(p, out, 0.09, 1.25, red, false, 0.15, false)
+	k.sign_(p + Vector3.UP * 0.75, out, w, 0.08, red, false, 0.15, false)

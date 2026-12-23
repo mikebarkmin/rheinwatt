@@ -243,11 +243,13 @@ Each script says at the top what it needs. In this order:
     python tools/build_ground.py city/map city/duesseldorf EXTRACT.osm.pbf    # banks, brooks, boats, parked cars, fences; about 5 minutes
     python tools/build_furniture.py EXTRACT.osm.pbf city/map    # lamps, stops, traffic lights, benches; again after every build_streets
     python tools/build_overview.py city/map       # the land in the distance
+    python tools/build_skytrain.py EXTRACT.osm.pbf city/duesseldorf    # the hanging railway at the airport
     python tools/aerial.py fetch                  # optional NRW aerial cache
     python tools/build_scenery.py                 # uses build_city dependencies and the cache
 
 The optional scenery pass matches surveyed structures to industrial land and mapped golf bunkers.
-It estimates extra garden and park trees from aerial colour and texture. These trees are kept
+It estimates extra trees in gardens, parks and open land from aerial colour and texture; one avenue and one old
+willow that had no leaves in the photo are set by hand (`ROWS`, `GIANTS`). These trees are kept
 separate from the measured public trees. Rebuild `gardens.bin` and `structures.json` together
 after updating the map tiles or surveyed buildings.
 

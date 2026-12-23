@@ -21,6 +21,7 @@ WIDTH = {"motorway": 11, "trunk": 9, "primary": 8.5, "secondary": 7.5, "tertiary
 KINDS = list(WIDTH)
 HUNG = {"Luegallee"}          # streets known to have their lamps on wires; the map does not say
 CARS = {k for k in KINDS[:15] if k != "pedestrian"}
+OPEN = {48918573}             # footways one can cycle although the map does not say so: the bridge at the entrance of the Paradieshafen marina
 FAST = {"motorway", "trunk", "motorway_link", "trunk_link"}
 LOOSE = {"gravel", "fine_gravel", "compacted", "unpaved", "ground", "dirt", "earth", "grass", "sand", "pebblestone", "mud"}
 STONES = {"sett", "cobblestone", "unhewn_cobblestone", "paving_stones"}
@@ -97,6 +98,7 @@ def main(folder, terrain=None):
             if e["type"] != "way" or e["id"] in ways: continue
             if "building" in t and len(e["geometry"]) >= 6: houses.append(shapely.LineString([((e["geometry"][i + 1] - LON0) * KX, -(e["geometry"][i] - LAT0) * KZ) for i in range(0, len(e["geometry"]), 2)]))
             g = e["geometry"]
+            if e["id"] in OPEN: t = {**t, "bicycle": "yes"}
             if t.get("waterway") in ("river", "canal"): water[e["id"]] = (t, [((g[i + 1] - LON0) * KX, -(g[i] - LAT0) * KZ) for i in range(0, len(g), 2)])
             k = t.get("highway") or t.get("railway")
             if k not in WIDTH or t.get("area") == "yes": continue

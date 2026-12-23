@@ -516,14 +516,20 @@ def sport(m):
             for s in (-1, 1): m.item("goal", *(mid + a * s * h), angle(-a * s), 73 if long > 70 else 50)
 
 
+def wide_of(t):
+    """From the middle of a way to where a garden may begin."""
+    c = [int(v) for v in t.get("cs", "").split(",") if v.isdigit()]
+    return max(1.9, c[0] / 20 + max(c[5] + c[7], c[6] + c[8]) / 10 + 0.3) if len(c) > 8 else 1.9
+
+
 def gardens(m):
     rng = random.Random(11); n = 0; wide, deep = 13.0, 21.0
     for e in m.areas:
         if use_of(e["tags"]) != "allotments": continue
         p = shape(e)
         if p is None or p.area < 500: continue
-        ways = [m.roads[i][0] for i in m.road_tree.query(p.buffer(3), "intersects")]
-        free = p.buffer(-1.0).difference(unary_union([m.built[i].buffer(0.7) for i in m.built_tree.query(p, "intersects")] + [w.buffer(1.9) for w in ways]))
+        near = m.road_tree.query(p.buffer(9), "intersects"); ways = [m.roads[i][0] for i in near]
+        free = p.buffer(-1.0).difference(unary_union([m.built[i].buffer(0.7) for i in m.built_tree.query(p, "intersects")] + [w.buffer(wide_of(m.roads[i][1])) for i, w in zip(near, ways)]))
         steps = [d for w in ways for d in np.diff(np.array(w.coords), axis=0)]; d = max(steps, key=lambda v: np.hypot(*v), default=np.zeros(2))
         if np.hypot(*d) < 15: d = sides(p)[1]
         turn, mid = math.degrees(math.atan2(d[1], d[0])), p.centroid; f = affinity.rotate(free, -turn, mid); shapely.prepare(f); x0, z0, x1, z1 = f.bounds
