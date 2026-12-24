@@ -6,6 +6,8 @@
   python3 tools/make_voice.py check de FOLDER      has every piece written down by Mistral and compares
   python3 tools/make_voice.py pack de FOLDER       voice/de.voice
 
+With host_en and host_de instead of en and de: what the host of the radio says, voice/host_de.voice, for scripts/host.gd.
+
 English is "Jane" by Mistral. German is "Livia" by ElevenLabs (elevenlabs.io), read on their site from the texts of the first step.
 Numbers that are read as a list sound like counting, so the pieces are mixed. Pieces that went wrong: texts de FOLDER KEY KEY ...
 """
@@ -16,7 +18,7 @@ import numpy as np
 RATE = 44100
 API = "https://api.mistral.ai/v1/"
 JANE, MODEL = "cbe96cf0-85ec-4a10-accb-0b35c93b6dfd", "voxtral-mini-tts-3-1"
-STYLE = {"en": "", "de": "[energetic sports coach]\n"}
+STYLE = {"en": "", "de": "[energetic sports coach]\n", "host_en": "", "host_de": "[radio host]\n"}
 SIZE = {"en": 260, "de": 780}            # characters read in one go
 
 FIXED = {                                # key: English, German
@@ -33,9 +35,45 @@ FIXED = {                                # key: English, German
 }
 
 
+# What the host says besides the names of the songs and artists. A key that is a style of music is the greeting of its station.
+HOST = {
+    "now": ("Now:", "Jetzt kommt:"), "next": ("Here is:", "Weiter geht's mit:"), "was": ("That was:", "Das war:"),
+    "rock": ("This is Deichfunk, rock from the left bank of the Rhine.", "Hier ist Deichfunk, Rock vom linken Rheinufer."),
+    "techno": ("Halle Neun. Techno from the harbour.", "Halle Neun. Techno aus dem Hafen."),
+    "synthwave": ("You are listening to Neon Nord, synthwave for the night.", "Du hörst Neon Nord, Synthwave für die Nacht."),
+    "drumbass": ("Tunnel 176, drum and bass from under the city.", "Tunnel 176, Drum and Bass aus dem Untergrund."),
+    "funk": ("Radio Kurbelwelle, funk and soul with a round pedal stroke.", "Radio Kurbelwelle, Funk und Soul mit rundem Tritt."),
+    "hello": ("Good to have you here. Let's ride!", "Schön, dass du dabei bist. Los geht's!"),
+    "hard soon": ("It gets serious in a moment. Take a deep breath!", "Gleich wird es ernst. Hol tief Luft!"),
+    "after": ("Strong work! Now let your legs relax.", "Stark gemacht! Jetzt lass die Beine locker."),
+    "half": ("Half way! From here we count down.", "Halbzeit! Ab jetzt wird rückwärts gezählt."),
+    "hour": ("One hour in the saddle. Respect!", "Eine Stunde im Sattel. Respekt!"),
+    "nearly": ("The last few minutes. Bring it home!", "Die letzten Minuten. Bring es gut nach Hause!"),
+    "rain": ("Rain on the road, music in your ears.", "Regen auf der Straße, Musik in den Ohren."),
+    "snow": ("Snow on the dike, and you ride anyway.", "Schnee auf dem Deich, und du fährst trotzdem."),
+    "christmas": ("Merry Christmas! You ride, we play.", "Frohe Weihnachten! Du fährst, wir spielen."),
+}
+BY = {"Kopfsteinkinder": "den Kopfsteinkindern", "Die Altbierspeichen": "den Altbierspeichen", "Die Flachlandbergziegen": "den Flachlandbergziegen",
+      "Die Mostertbrüder": "den Mostertbrüdern", "Kapelle Kranzgeflecht": "der Kapelle Kranzgeflecht", "Blaskapelle Luftdruck": "der Blaskapelle Luftdruck",
+      "Kommando Katzenauge": "Kommando Katzenauge", "Nabenkollektiv": "m Nabenkollektiv", "Kadenz Kollektiv 90": "Kadenz Kollektiv 90"}
+
+
+def host(en):
+    """{key: text}: rock_3 is the fourth song of the station, the name of an artist says who it is by."""
+    out = {k: v[0 if en else 1] for k, v in HOST.items()}
+    if en: return {k: out[k] for k in out if k not in ("now", "next", "was")}      # Jane cannot say the German names
+    for g in ("rock", "techno", "synthwave", "drumbass", "funk"):
+        about = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "music", g + ".json")))
+        for i, (song, artist) in enumerate(about["songs"]):
+            out["%s_%d" % (g, i)] = song + "."
+            out[artist] = ("Von %s." % BY.get(artist, artist)).replace("Von m ", "Vom ")
+    return out
+
+
 def pieces(lang):
     """{key: text}. The keys are the same in both languages: w200 (watts), s30, m12, h2 (two and a half minutes), d2400 (metres), p182, c90, r7, g5, n2."""
-    en = lang == "en"
+    en = lang.endswith("en")
+    if lang.startswith("host_"): return host(en)
     out = {k: v[0 if en else 1] for k, v in FIXED.items()}
     for w in range(40, 605, 5): out["w%d" % w] = "%d watts." % w if en else "%d Watt." % w
     for s in range(10, 90, 5): out["s%d" % s] = "For %d seconds." % s if en else "Für %d Sekunden." % s
@@ -74,11 +112,11 @@ def english(n):
 
 def spelled(text, lang):
     """Only letters, numbers as words: to compare, and to guess how long it takes to say."""
-    text = text.lower().replace("%", " prozent" if lang == "de" else " percent")
+    text = text.lower().replace("%", " prozent" if lang.endswith("de") else " percent")
     text = text.replace("metre", "meter")
-    if lang == "de": text = re.sub(r"(\d),(\d)", r"\1 komma \2", text)
+    if lang.endswith("de"): text = re.sub(r"(\d),(\d)", r"\1 komma \2", text)
     else: text = re.sub(r"(\d)\.(\d)", r"\1 point \2", text)
-    text = re.sub(r"\d+", lambda m: " " + (german if lang == "de" else english)(int(m[0])) + " " if int(m[0]) < 1000 else m[0], text)
+    text = re.sub(r"\d+", lambda m: " " + (german if lang.endswith("de") else english)(int(m[0])) + " " if int(m[0]) < 1000 else m[0], text)
     return re.sub(r"[^a-zäöüß]", "", text)
 
 
@@ -86,7 +124,7 @@ def order(all_pieces, seed=5):
     """Mixed so that like never follows like."""
     rng = random.Random(seed)
     heaps = {}
-    for k in all_pieces: heaps.setdefault(k[0] if re.fullmatch(r"[a-z]\d+", k) else "text", []).append(k)
+    for k in all_pieces: heaps.setdefault(k[0] if re.fullmatch(r"[a-z]\d+", k) else "song" if re.fullmatch(r"[a-z]+_\d+", k) else "text", []).append(k)
     for h in heaps.values(): rng.shuffle(h)
     size = {k: len(h) for k, h in heaps.items()}
     out, before = [], ""
@@ -102,7 +140,7 @@ def texts(lang, folder, only):
     p = pieces(lang)
     lots, now = [], []
     for k in order([k for k in p if not only or k in only]):
-        if now and sum(len(p[x]) + 1 for x in now) + len(p[k]) > SIZE[lang]:
+        if now and sum(len(p[x]) + 1 for x in now) + len(p[k]) > SIZE[lang[-2:]]:
             lots.append(now)
             now = []
         now.append(k)
@@ -206,7 +244,7 @@ def check(lang, folder, only):
         t = "%s/%s_%s.check.wav" % (folder, lang, k.replace(" ", "_"))
         save(t, np.concatenate([hush, x, hush, x, hush]))
         for _ in range(3):
-            r = subprocess.run(["curl", "-sS", "-m", "60", "-K", "-", API + "audio/transcriptions", "-F", "model=voxtral-mini-latest", "-F", "language=" + lang, "-F", "file=@" + t], input=head, capture_output=True, text=True)
+            r = subprocess.run(["curl", "-sS", "-m", "60", "-K", "-", API + "audio/transcriptions", "-F", "model=voxtral-mini-latest", "-F", "language=" + lang[-2:], "-F", "file=@" + t], input=head, capture_output=True, text=True)
             try: heard = json.loads(r.stdout)["text"]
             except (ValueError, KeyError): heard = "?? " + r.stdout[:80]; continue
             break

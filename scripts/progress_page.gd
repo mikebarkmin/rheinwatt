@@ -283,7 +283,7 @@ func refresh(older: int) -> void:
 	tip_title.text = tip[1]
 	tip_text.text = tip[2]
 	tip_button.visible = _tip != ""
-	tip_button.text = Workout.LIST[_tip][0] if _tip != "" else ""
+	tip_button.text = Workout.entry(_tip)[0] if _tip != "" else ""
 	bars.weeks = book.weeks(WEEKS, today)
 	bars.queue_redraw()
 	var now: Dictionary = bars.weeks[-1]

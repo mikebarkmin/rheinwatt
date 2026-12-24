@@ -10,6 +10,7 @@ const LIST := {
 	"threshold": ["Threshold 2 × 12 · 45 min", "Twice twelve minutes at your FTP", [["Warm up", 600, .45, .80], [2, ["Threshold", 720, 1.0, 1.0], ["Easy", 270, .50, .50]], ["Cool down", 120, .55, .42]]],
 	"vo2": ["Hard 5 × 3 · 40 min", "Five times three minutes at 115 %", [["Warm up", 600, .45, .80], [5, ["Hard", 180, 1.15, 1.15], ["Easy", 150, .45, .45]], ["Cool down", 150, .55, .42]]],
 	"short": ["Short 30/30 · 32 min", "Two rounds of ten times 30 seconds hard, 30 easy", [["Warm up", 480, .45, .80], [10, ["Go", 30, 1.25, 1.25], ["Easy", 30, .50, .50]], ["Easy", 240, .50, .50], [10, ["Go", 30, 1.25, 1.25], ["Easy", 30, .50, .50]]]],
+	"eights": ["Long intervals 4 × 8 · 55 min", "Four times eight minutes at 105 %", [["Warm up", 600, .45, .80], [4, ["Hard", 480, 1.05, 1.05], ["Easy", 150, .50, .50]], ["Cool down", 150, .55, .42]]],
 	"climber": ["Pyramid · 38 min", "Up to 110 % and down again", [["Warm up", 480, .45, .75], ["1 minute", 60, 1.10, 1.10], ["Easy", 60, .5, .5], ["2 minutes", 120, 1.05, 1.05], ["Easy", 90, .5, .5], ["4 minutes", 240, 1.0, 1.0], ["Easy", 150, .5, .5], ["4 minutes", 240, 1.0, 1.0], ["Easy", 150, .5, .5], ["2 minutes", 120, 1.05, 1.05], ["Easy", 90, .5, .5], ["1 minute", 60, 1.10, 1.10], ["Cool down", 420, .55, .42]]],
 	"long": ["Long ride · 90 min", "Endurance with three pieces of ten minutes at 78 %", [["Warm up", 600, .45, .65], ["Steady", 1080, .68, .68], [3, ["A little more", 600, .78, .78], ["Steady", 420, .65, .65]], ["Cool down", 660, .62, .42]]],
 	"longer": ["Very long ride · 120 min", "Two hours at 62 to 72 %", [["Warm up", 600, .45, .62], [4, ["Steady", 1080, .66, .66], ["A little more", 420, .72, .72]], ["Cool down", 600, .60, .42]]],
@@ -19,6 +20,43 @@ const LIST := {
 	"ramp": ["FTP test, ramp · 25 min", "Every minute a little harder until you can no more", []],
 	"twenty": ["FTP test, 20 minutes · 45 min", "Twenty minutes as hard as you can hold evenly", [["Warm up", 600, .45, .75], ["Opener", 60, 1.05, 1.05], ["Easy", 240, .50, .50], ["All you have", 1200, 0.0, 0.0], ["Cool down", 600, .50, .40]]],
 }
+## The same kind of workout with less and more of it: what the training plan climbs, see plan.gd. The lightest first; the ones without a
+## plus are in LIST. More minutes come before more watts, because those follow from the next FTP test.
+const LADDERS := {
+	"sweetspot": ["sweetspot", "sweetspot+1", "sweetspot+2", "sweetspot+3", "sweetspot+4", "sweetspot+5"],
+	"threshold": ["threshold", "threshold+1", "threshold+2", "threshold+3", "threshold+4", "threshold+5"],
+	"eights": ["eights+1", "eights+2", "eights+3", "eights", "eights+4"],
+	"vo2": ["vo2+1", "vo2", "vo2+2", "vo2+3", "vo2+4"],
+	"short": ["short", "short+1", "short+2", "short+3"],
+	"force": ["force", "force+1", "force+2"],
+	"climber": ["climber"],
+}
+const STAGES := {
+	"sweetspot+1": ["Sweet spot 3 × 10 · 51 min", "Three times ten minutes at 90 %", [["Warm up", 480, .45, .75], [3, ["Sweet spot", 600, .90, .90], ["Easy", 180, .55, .55]], ["Cool down", 240, .55, .42]]],
+	"sweetspot+2": ["Sweet spot 3 × 12 · 57 min", "Three times twelve minutes at 90 %", [["Warm up", 480, .45, .75], [3, ["Sweet spot", 720, .90, .90], ["Easy", 180, .55, .55]], ["Cool down", 240, .55, .42]]],
+	"sweetspot+3": ["Sweet spot 2 × 20 · 62 min", "Twice twenty minutes at 90 %", [["Warm up", 480, .45, .75], [2, ["Sweet spot", 1200, .90, .90], ["Easy", 300, .55, .55]], ["Cool down", 240, .55, .42]]],
+	"sweetspot+4": ["Sweet spot 3 × 15 · 69 min", "Three times a quarter of an hour at 90 %", [["Warm up", 480, .45, .75], [3, ["Sweet spot", 900, .90, .90], ["Easy", 240, .55, .55]], ["Cool down", 240, .55, .42]]],
+	"sweetspot+5": ["Sweet spot 3 × 20 · 87 min", "Three times twenty minutes at 90 %", [["Warm up", 480, .45, .75], [3, ["Sweet spot", 1200, .90, .90], ["Easy", 300, .55, .55]], ["Cool down", 240, .55, .42]]],
+	"threshold+1": ["Threshold 3 × 10 · 54 min", "Three times ten minutes at 97 %", [["Warm up", 600, .45, .80], [3, ["Threshold", 600, .97, .97], ["Easy", 240, .50, .50]], ["Cool down", 120, .55, .42]]],
+	"threshold+2": ["Threshold 2 × 16 · 54 min", "Twice sixteen minutes at 97 %", [["Warm up", 600, .45, .80], [2, ["Threshold", 960, .97, .97], ["Easy", 300, .50, .50]], ["Cool down", 120, .55, .42]]],
+	"threshold+3": ["Threshold 3 × 12 · 60 min", "Three times twelve minutes at 97 %", [["Warm up", 600, .45, .80], [3, ["Threshold", 720, .97, .97], ["Easy", 240, .50, .50]], ["Cool down", 120, .55, .42]]],
+	"threshold+4": ["Threshold 2 × 20 · 62 min", "Twice twenty minutes at 97 %", [["Warm up", 600, .45, .80], [2, ["Threshold", 1200, .97, .97], ["Easy", 300, .50, .50]], ["Cool down", 120, .55, .42]]],
+	"threshold+5": ["Threshold 3 × 15 · 72 min", "Three times a quarter of an hour at 97 %", [["Warm up", 600, .45, .80], [3, ["Threshold", 900, .97, .97], ["Easy", 300, .50, .50]], ["Cool down", 120, .55, .42]]],
+	"eights+1": ["Long intervals 4 × 5 · 43 min", "Four times five minutes at 106 %", [["Warm up", 600, .45, .80], [4, ["Hard", 300, 1.06, 1.06], ["Easy", 150, .50, .50]], ["Cool down", 150, .55, .42]]],
+	"eights+2": ["Long intervals 4 × 6 · 47 min", "Four times six minutes at 105 %", [["Warm up", 600, .45, .80], [4, ["Hard", 360, 1.05, 1.05], ["Easy", 150, .50, .50]], ["Cool down", 150, .55, .42]]],
+	"eights+3": ["Long intervals 4 × 7 · 51 min", "Four times seven minutes at 105 %", [["Warm up", 600, .45, .80], [4, ["Hard", 420, 1.05, 1.05], ["Easy", 150, .50, .50]], ["Cool down", 150, .55, .42]]],
+	"eights+4": ["Long intervals 5 × 8 · 65 min", "Five times eight minutes at 104 %", [["Warm up", 600, .45, .80], [5, ["Hard", 480, 1.04, 1.04], ["Easy", 150, .50, .50]], ["Cool down", 150, .55, .42]]],
+	"vo2+1": ["Hard 4 × 3 · 35 min", "Four times three minutes at 115 %", [["Warm up", 600, .45, .80], [4, ["Hard", 180, 1.15, 1.15], ["Easy", 150, .45, .45]], ["Cool down", 150, .55, .42]]],
+	"vo2+2": ["Hard 4 × 4 · 41 min", "Four times four minutes at 112 %", [["Warm up", 600, .45, .80], [4, ["Hard", 240, 1.12, 1.12], ["Easy", 180, .45, .45]], ["Cool down", 150, .55, .42]]],
+	"vo2+3": ["Hard 5 × 4 · 48 min", "Five times four minutes at 112 %", [["Warm up", 600, .45, .80], [5, ["Hard", 240, 1.12, 1.12], ["Easy", 180, .45, .45]], ["Cool down", 150, .55, .42]]],
+	"vo2+4": ["Hard 6 × 4 · 55 min", "Six times four minutes at 110 %", [["Warm up", 600, .45, .80], [6, ["Hard", 240, 1.10, 1.10], ["Easy", 180, .45, .45]], ["Cool down", 150, .55, .42]]],
+	"short+1": ["Short 30/15 · 30 min", "Two rounds of ten times 30 seconds hard, 15 easy", [["Warm up", 480, .45, .80], [10, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Easy", 180, .50, .50], [10, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Cool down", 240, .55, .42]]],
+	"short+2": ["Short 30/15, three rounds · 41 min", "Three rounds of ten times 30 seconds hard, 15 easy", [["Warm up", 480, .45, .80], [10, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Easy", 180, .50, .50], [10, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Easy", 180, .50, .50], [10, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Cool down", 240, .55, .42]]],
+	"short+3": ["Short 30/15, long rounds · 47 min", "Three rounds of thirteen times 30 seconds hard, 15 easy", [["Warm up", 480, .45, .80], [13, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Easy", 180, .50, .50], [13, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Easy", 180, .50, .50], [13, ["Go", 30, 1.18, 1.18], ["Easy", 15, .50, .50]], ["Cool down", 240, .55, .42]]],
+	"force+1": ["Strong legs 4 × 8 · 57 min", "Four times eight minutes at 84 % with only 55 to 65 rpm", [["Warm up", 600, .45, .75], [4, ["Heavy gear", 480, .84, .84, {rpm = [55, 65]}], ["Easy, spin", 180, .50, .50, {rpm = [85, 100]}]], ["Cool down", 150, .50, .42]]],
+	"force+2": ["Strong legs 5 × 8 · 68 min", "Five times eight minutes at 84 % with only 55 to 65 rpm", [["Warm up", 600, .45, .75], [5, ["Heavy gear", 480, .84, .84, {rpm = [55, 65]}], ["Easy, spin", 180, .50, .50, {rpm = [85, 100]}]], ["Cool down", 150, .50, .42]]],
+}
+const LENGTH := "ride+"            # "ride+75" is an easy ride of 75 minutes, any length is possible
 const RAMP := 0.06                 # of the old FTP added every minute
 const GIVEN_UP := 10.0             # seconds far below the target that end the ramp
 const OF_MINUTE := 0.75            # FTP from the best minute of the ramp
@@ -91,7 +129,27 @@ static func over(route: Route, effort: String, watts: int, mass: float) -> Worko
 
 ## [name · minutes, description, steps] of a built-in workout or one of the rider's own, [] if there is none.
 static func entry(which: String) -> Array:
-	return LIST.get(which, []) if not which.begins_with(OwnWorkouts.PREFIX) else OwnWorkouts.entry(which)
+	if which.begins_with(OwnWorkouts.PREFIX): return OwnWorkouts.entry(which)
+	if which.begins_with(LENGTH): return _ride(clampi(which.trim_prefix(LENGTH).to_int(), 20, 360))
+	return LIST.get(which, STAGES.get(which, []))
+
+
+## An easy ride of so many minutes: steady, and every 25 minutes seven of them a little more.
+static func _ride(minutes: int) -> Array:
+	var ends := 300 if minutes < 60 else 600
+	var steps := [["Warm up", ends, .45, .60]]
+	var left := minutes * 60 - 2 * ends
+	var easy := .66 if minutes <= 120 else .64
+	while left >= 1500 + 600:
+		steps.append_array([["Steady", 1080, easy, easy], ["A little more", 420, .72, .72]])
+		left -= 1500
+	steps.append_array([["Steady", left, easy, easy], ["Cool down", ends, .58, .42]])
+	return [Lang.t("Endurance · %d min", minutes), "At a pace at which you could talk", steps]
+
+
+## "threshold" for "threshold+3".
+static func family(which: String) -> String:
+	return which.get_slice("+", 0)
 
 
 static func name_of(which: String) -> String:

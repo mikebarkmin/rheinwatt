@@ -6,6 +6,7 @@ const LANGUAGES := {"en": "English", "de": "Deutsch"}
 const BREATH := 0.10                 # seconds between two pieces
 const SAME := {"easy, spin": "easy", "1 minute": "hard", "2 minutes": "hard", "4 minutes": "hard"}     # steps that are called differently aloud
 
+var book := ""                       # what the names of the files begin with, see host.gd
 var on := true
 var loud := 0.7                      # the volume of the game is on the bus, this only tells whether there is any
 var language := "en":
@@ -83,7 +84,7 @@ static func recorded() -> PackedStringArray:
 
 
 func _path() -> String:
-	return "res://voice/%s.voice" % language
+	return "res://voice/%s%s.voice" % [book, language]
 
 
 func _open() -> void:

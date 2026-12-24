@@ -6,7 +6,7 @@ class_name Logbook extends RefCounted
 const FOLDER := "user://logbook"
 const WINDOWS := {5: "5 s", 60: "1 min", 300: "5 min", 1200: "20 min"}
 const HARD := 0.86                 # intensity from which a ride was hard; so was one with a hard workout
-const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty", "force", "tour-brisk", "tour-hard"]
+const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty", "force", "eights", "tour-brisk", "tour-hard"]
 
 var who := ""
 var rides: Array = []              # dictionaries as made by digest(), oldest first
@@ -154,7 +154,7 @@ static func is_ride(sport: String) -> bool:
 
 static func was_hard(r: Dictionary) -> bool:
 	if r.has("sport"): return r.seconds > 900 and r.load / r.seconds * 3600.0 > 72.0
-	return r.real and r.seconds > 900 and (r.plan in HARD_PLANS or r.even / maxf(r.ftp, 1.0) > HARD)
+	return r.real and r.seconds > 900 and (Workout.family(r.plan) in HARD_PLANS or r.even / maxf(r.ftp, 1.0) > HARD)
 
 
 ## How hard to set a workout, as a share of the plan, from how it went before: a little more after a good one, less after a
@@ -193,13 +193,16 @@ func advice(today: int, night := 0, plan_of: Plan = null) -> Array:
 			hard_before += 1
 		if r.plan in ["ramp", "twenty"]: since_test = mini(since_test, ago)
 	if now >= 40.0: return ["", "That was today's training", Lang.t("Load %d so far. Your legs get stronger while you rest; an easy spin is fine too.", roundi(now))]
+	var feel := plan_of.feeling(today) if plan_of else ""
+	if feel == "ill": return ["", "Get well first", "No training with a fever or a cough. Begin again gently when you have felt well for a day or two, and ask a doctor if you are not sure."]
 	if plan_of and plan_of.on: return _planned(today, night, plan_of, since_hard)
 	if real.filter(func(r: Dictionary) -> bool: return r.real).size() < 2 and since_hard > 1: return ["easy", "An easy start", "A few relaxed rides first, then the FTP test. All targets follow from it."]
 	var tired := shape(7, today)
 	var fit := shape(42, today)
 	if tired > 25.0 and tired > fit * 1.5: return ["easy", "Easy today", "The last days were a lot more than you are used to."]
 	if since_hard <= 1: return ["endurance", "Steady and long", (Lang.t("You rode hard today.") if since_hard == 0 else Lang.t("You rode hard yesterday.")) + Lang.t(" Today a pace at which you could talk.") if what == "" else (Lang.t("You did hard %s today.", Lang.low(what)) if since_hard == 0 else Lang.t("You did hard %s yesterday.", Lang.low(what))) + Lang.t(" Today a pace at which you could talk.")]
-	if night in [1, 2]: return ["easy", "Easy today", Lang.t("Your night was %s, says Polar. Hard training does more good after a better one.", Polar.NIGHTS[night])]
+	if feel == "tired": return ["easy", "Easy today", "You feel tired, and that is a good reason."]
+	if night in [1, 2] and feel != "fresh": return ["easy", "Easy today", Lang.t("Your night was %s, says Polar. Hard training does more good after a better one.", Polar.NIGHTS[night])]
 	if since_test > 42: return ["ramp", "Time for an FTP test", Lang.t("The last one was %d weeks ago. It takes about 25 minutes.", since_test / 7) if since_test < 5000 else "You have not done one yet. It takes about 25 minutes, and all targets follow from it."]
 	if since_ride > 10: return ["easy", "Welcome back", Lang.t("After %d days off, begin gently.", since_ride)]
 	var plan: String = ["sweetspot", "vo2", "threshold", "short"][hard_before % 4]
@@ -208,22 +211,26 @@ func advice(today: int, night := 0, plan_of: Plan = null) -> Array:
 
 ## The same with a plan: that comes first, unless the body says otherwise.
 func _planned(today: int, night: int, plan_of: Plan, since_hard: int) -> Array:
-	var o := plan_of.at(today)
-	var next := plan_of.next_after(today)
+	if plan_of.over(today): return ["", "Your plan is finished", Lang.t("%d of %d training days done. Rest for a few days, then choose the next goal.", plan_of.score(self, today))]
+	var o := plan_of.at(today, self, today)
+	var next := plan_of.next_after(today, self)
 	var then := "" if next.is_empty() else Lang.t("Next: %s, %s.", [Plan.day_name(next.day), Workout.name_of(next.workout)])
 	if o.is_empty(): return ["", "A day off", Lang.t("Rest is part of the plan. ") + then]
 	if Plan.state(o, self, today) == "done": return ["", "Done for today", then]
-	var tired := shape(7, today)
+	if o.has("goal") and plan_of.goal == "endurance": return [o.workout, Lang.t("Today is the day: %d km", plan_of.km), "Begin easier than feels right, and eat and drink from the first half hour on."]
 	var what: String = o.workout
-	var why := Lang.t("Week %d of your plan, an easy one. " if plan_of.number_of(today) % 4 == 3 else "Week %d of your plan. ", plan_of.number_of(today) + 1) + then
-	var owed := plan_of.owed(self, today)
-	if owed != "" and not Plan.is_hard(what):
-		what = owed
-		why = Lang.t("It was planned earlier this week and has not happened yet. ") + then
+	var n := plan_of.number_of(today)
+	var why := Lang.t("Week %d of your plan, an easy one. " if plan_of.part(n).easy else "Week %d of your plan. ", n + 1)
+	if o.has("moved"): why = Lang.t("Moved here from %s. ", Plan.day_name(o.moved))
+	if o.has("back"): why = Lang.t("After your break a test first, so that the targets fit again. ")
+	why += then
+	var feel := plan_of.feeling(today)
 	if Plan.is_hard(what):
-		if tired > 25.0 and tired > shape(42, today) * 1.5: return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("The last days were a lot more than you are used to.") + " " + then]
-		if since_hard <= 1: return ["endurance", Lang.t("Steady instead of %s", Workout.name_of(what)), (Lang.t("You rode hard today.") if since_hard == 0 else Lang.t("You rode hard yesterday.")) + " " + then]
-		if night in [1, 2]: return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("Your night was %s, says Polar. %s", [Polar.NIGHTS[night], then])]
+		if feel == "tired": return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("You feel tired, and that is a good reason. ") + then]
+		if shape(7, today) > 25.0 and shape(7, today) > shape(42, today) * 1.5: return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("The last days were a lot more than you are used to.") + " " + then]
+		if since_hard <= 1: return [Workout.LENGTH + "45", Lang.t("Steady instead of %s", Workout.name_of(what)), (Lang.t("You rode hard today.") if since_hard == 0 else Lang.t("You rode hard yesterday.")) + " " + then]
+		if night in [1, 2] and feel != "fresh": return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("Your night was %s, says Polar. %s", [Polar.NIGHTS[night], then])]
+	elif feel == "tired" and o.minutes > 45: return ["easy", "A short one today", Lang.t("You feel tired, and that is a good reason. ") + then]
 	return [what, Lang.t("Planned for today: %s", Workout.name_of(what)), why]
 
 

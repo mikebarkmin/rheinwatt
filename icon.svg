@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f86"/><stop offset=".55" stop-color="#f2688c"/><stop offset="1" stop-color="#ffc56e"/></linearGradient>
+    <clipPath id="tile"><rect x="8" y="8" width="240" height="240" rx="54"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <circle cx="146" cy="138" r="82" fill="#ffe6a3"/>
+    <!-- the Rhine tower -->
+    <g fill="#1a1c45">
+      <path d="M57 214 60 92h8l3 122z"/>
+      <path d="M45 74h38l-7 20H52z"/>
+      <rect x="42" y="67" width="44" height="8" rx="4"/>
+      <rect x="61" y="28" width="6" height="42" rx="3"/>
+    </g>
+    <path d="M0 214q128-26 256 0v42H0z" fill="#1a1c45"/>
+    <!-- a wheel, rising like the sun -->
+    <g fill="none" stroke="#1a1c45">
+      <circle cx="146" cy="138" r="72" stroke-width="14"/>
+      <g stroke-width="4">
+        <path d="M146 138V68M146 138v70M146 138H76M146 138h70M146 138 96.500 88.500M146 138l49.500 49.500M146 138l49.500-49.500M146 138l-49.500 49.500"/>
+      </g>
+    </g>
+    <circle cx="146" cy="138" r="12" fill="#56e6a3" stroke="#1a1c45" stroke-width="6"/>
+    <path d="M84 232h40M146 232h40M208 232h40" stroke="#ffe6a3" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

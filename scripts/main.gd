@@ -55,6 +55,7 @@ var plan := Plan.new()
 var voice := Voice.new()
 var music := Music.new()
 var channel := ""                   # of the radio: a style of music, AUX or ""
+var host := Host.new()
 var other := Mpris.new()           # the player behind AUX
 var tasting := 0.0                 # seconds that the music still plays in the menu, after a change
 var music_step := -1               # of the workout
@@ -115,7 +116,7 @@ func _ready() -> void:
 	polar.changed.connect(ui.progress_page.flow_news)
 	ui.progress_page.sync_wanted.connect(_sync_polar)
 	ui.progress_page.plan = plan
-	ui.progress_page.plan_wanted.connect(func() -> void: ui.plan_page.open(plan, logbook))
+	ui.progress_page.plan_wanted.connect(func() -> void: ui.plan_page.open(plan, logbook, ui.ftp.value))
 	ui.progress_page.rides_wanted.connect(func() -> void: ui.ride_page.open(logbook, ui.zones))
 	ui.plan_page.changed.connect(_refresh_daily)
 	ui.plan_page.closed.connect(func() -> void:
@@ -133,7 +134,7 @@ func _ready() -> void:
 	ui.explorer_button.pressed.connect(func() -> void: ui.explorer_page.open(explorer, _city_place() if world.town else Vector2.ZERO))
 	ui.progress_page.picked.connect(func(id: String) -> void:
 		set_effort("")
-		UI.select(ui.workouts, id)
+		ui.choose_workout(id)
 		_tell_route())
 	ui.progress_page.take_old.connect(func() -> void:
 		logbook.take(_older(), ui.ftp.value, explorer)
@@ -146,8 +147,13 @@ func _ready() -> void:
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
 	ui.volume.value_changed.connect(func(v: float) -> void:
 		sound.volume = v / 100.0
-		voice.loud = v / 100.0)
+		voice.loud = v / 100.0
+		host.loud = v / 100.0)
+	ui.radio.host.toggled.connect(func(yes: bool) -> void:
+		host.on = yes
+		if not yes: host.quiet())
 	add_child(voice)
+	add_child(host)
 	add_child(music)
 	add_child(other)
 	ui.radio.tuned.connect(func(to: String) -> void: set_music(to, true))
@@ -170,9 +176,9 @@ func _ready() -> void:
 	if Streets.shared():
 		ui.add_route(ROAM, "Free roam: Düsseldorf, Meerbusch, Ratingen")
 		for id: String in Tours.all(): ui.add_route(Tours.PATH + id, "Tour: " + Tours.all()[id].name)
-	for folder in ["res://routes/", "res://", MY_RIDES]:
-		if not DirAccess.dir_exists_absolute(folder):
-			continue
+	for folder in ["res://routes/", "res://", MY_RIDES, "user://routes/", "user://my_rides/"]:
+		if not DirAccess.dir_exists_absolute(folder): continue
+		if folder == "user://my_rides/" and DirAccess.dir_exists_absolute(MY_RIDES): continue      # the same ones, see tools/install_app.sh
 		for f in DirAccess.get_files_at(folder):
 			if f.get_extension().to_lower() == "gpx":
 				var label := f.get_basename().capitalize() if folder == "res://routes/" else f.get_basename().replace("_", " ")
@@ -786,6 +792,8 @@ func _process(dt: float) -> void:
 	_make_sound(dt)
 	_make_music(dt)
 	_show_music()
+	host.language = voice.language
+	host.step(dt, channel if state == State.RIDE and not resting else "", music, workout, voice.is_processing(), race.on or group.racing, recorder.seconds, world.weather.look)
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
 	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
@@ -939,8 +947,9 @@ func _refresh_daily() -> void:
 	daily.save()
 	daily.open(profiles[profile_index].name, Logbook.day_of(int(Time.get_unix_time_from_system())), Streets.shared() != null)
 	ui.daily_line.text = daily.line()
-	var o := plan.at(Logbook.day_of(int(Time.get_unix_time_from_system())))
-	if plan.on: ui.daily_line.text += "\n" + Lang.t("Plan:  %s", Workout.entry(o.workout)[0] if not o.is_empty() else "a day off")
+	var today := Logbook.day_of(int(Time.get_unix_time_from_system()))
+	var o := plan.at(today, logbook, today)
+	if plan.on and not plan.over(today): ui.daily_line.text += "\n" + Lang.t("Plan:  %s", Workout.entry(o.workout)[0] if not o.is_empty() else "a day off")
 
 
 func _count(what: String, amount: float) -> void:
@@ -1053,7 +1062,7 @@ func _make_music(dt: float) -> void:
 			if count > 0.0: energy = mini(energy, 1)
 		elif push > 0.6 and route.mean_grade(engine.distance, engine.distance + 40.0) > 0.035: energy = mini(energy + 1, 3)
 	music.effort = push
-	music.update(dt, not resting, energy, cadence, soon, then, voice.is_processing())
+	music.update(dt, not resting, energy, cadence, soon, then, voice.is_processing() or host.is_processing())
 	if part != music_step:
 		music_step = part
 		music.hit()
@@ -1279,7 +1288,7 @@ func _go_on() -> void:
 	tour_km = u.km
 	effort = u.effort if Tours.EFFORTS.has(u.effort) else ""
 	UI.select(ui.efforts, effort)
-	UI.select(ui.workouts, u.plan if effort == "" else "")
+	ui.choose_workout(u.plan if effort == "" else "")
 	if u.route == ROAM:
 		load_roam(u.place)
 		old.base = u.metres
@@ -1409,7 +1418,7 @@ func _load_settings() -> void:
 		ui.riders.add_item(data.name)
 	_apply_profile(clampi(c.get_value("profiles", "active", 0), 0, profiles.size() - 1))
 	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
-	UI.select(ui.workouts, c.get_value("ride", "workout", ""))
+	ui.choose_workout(c.get_value("ride", "workout", ""))
 	tour_km = c.get_value("ride", "tour_km", 20)
 	effort = c.get_value("ride", "effort", "")
 	UI.select(ui.efforts, effort)
@@ -1423,6 +1432,7 @@ func _load_settings() -> void:
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
 	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
 	ui.radio.loudness.value = c.get_value("ride", "music_volume", 60.0)
+	ui.radio.host.button_pressed = c.get_value("ride", "host", true)
 	set_music(c.get_value("ride", "music", "rock"))
 	tasting = 0.0
 	world.set_real(ui.real.button_pressed)
@@ -1453,6 +1463,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "volume", ui.volume.value)
 	c.set_value("ride", "shaking", ui.shaking.button_pressed)
 	c.set_value("ride", "music", channel)
+	c.set_value("ride", "host", ui.radio.host.button_pressed)
 	c.set_value("ride", "music_volume", ui.radio.loudness.value)
 	c.save(SETTINGS)
 

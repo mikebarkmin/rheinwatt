@@ -460,7 +460,17 @@ func fill_workouts(pick := "") -> void:
 		workouts.add_item(e[0])
 		workouts.set_item_metadata(-1, id)
 		workouts.set_item_tooltip(-1, e[1])
-	select(workouts, pick)
+	choose_workout(pick)
+
+
+## One that the training plan has made is not in the list yet.
+func choose_workout(id: String) -> void:
+	var e := Workout.entry(id)
+	if not e.is_empty() and not range(workouts.item_count).any(func(i: int) -> bool: return workouts.get_item_metadata(i) == id):
+		workouts.add_item(e[0])
+		workouts.set_item_metadata(-1, id)
+		workouts.set_item_tooltip(-1, e[1])
+	select(workouts, id)
 
 
 ## A page that covers everything is open.

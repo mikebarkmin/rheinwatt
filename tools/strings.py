@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {"mpris", "voice", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
+SKIP = {"mpris", "voice", "host", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
         "shore", "shore_models", "props", "paving", "stretches", "stone_bridge", "skytrain", "trams", "sound", "ghost", "cyclist", "recorder", "horizon"}
 QUIET = {"English", "Deutsch", "Manual target", "Sim ERG", "Horizon GR7", "Assioma", "Power meter ", "Button", "OptionButton", "LineEdit",
          "going on", "ease off", "not on the map", "Tour: ", "Route", " ride", "Step ", " km", "Roadworks", "CadenceResting", "Warmup",
@@ -36,7 +36,7 @@ def read_by_people(s):
     """Words, not paths, keys, colours, commands or shader code."""
     if not re.search(r"[A-Za-z]{2,}", re.sub(r"%[-+0-9.]*[a-z]", "", s)): return False
     return not re.search(r"://|^[0-9a-f]{6,8}$|^[\w:/~.-]*[_/:~][\w:/.%-]*$|^[a-z0-9-]+$|^--|[;{}|~]|\\r|=%s|=$|</|: (Basic|Bearer) |application/|"
-                         r"^\d+ [A-Z]|^\.|^%s.%s|_%s|polar\?|stays plain|around:|cannot read|cycling-game|marks/|time_s|runtime error|\.(dat|cfg|gpx|zwo|po|json|csv|txt|new|gz|jsonl|png)$|\)\.", s)
+                         r"^\w+\+\d*$|^\d+ [A-Z]|^\.|^%s.%s|_%s|polar\?|stays plain|around:|cannot read|cycling-game|marks/|time_s|runtime error|\.(dat|cfg|gpx|zwo|po|json|csv|txt|new|gz|jsonl|png)$|\)\.", s)
 
 
 def used():

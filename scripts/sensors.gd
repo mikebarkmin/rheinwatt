@@ -125,11 +125,21 @@ func connect_devices() -> void:
 		return
 	_started = _now()
 	_heard = false
-	var args := ["run", "--script", ProjectSettings.globalize_path("res://bridge/sensor_bridge.py"),
+	var args := ["run", "--script", bridge(),
 		"--port", str(_udp.get_local_port()), "--managed", JSON.stringify(ant)]
 	_pid = OS.create_process("uv", args)
 	if _pid <= 0:
 		_fail("Could not start the bridge. Check uv.")
+
+
+## Where the program for the sensors is. The installed game takes it out of its package first, as uv can only run a file.
+static func bridge() -> String:
+	var path := ProjectSettings.globalize_path("res://bridge/sensor_bridge.py")
+	if path.begins_with("/") and FileAccess.file_exists(path): return path
+	DirAccess.make_dir_recursive_absolute("user://bridge")
+	var f := FileAccess.open("user://bridge/sensor_bridge.py", FileAccess.WRITE)
+	if f: f.store_buffer(FileAccess.get_file_as_bytes("res://bridge/sensor_bridge.py"))
+	return ProjectSettings.globalize_path("user://bridge/sensor_bridge.py")
 
 
 func set_erg(watts: int) -> void:

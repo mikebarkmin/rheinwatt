@@ -15,6 +15,7 @@ var stations := {}                  # channel -> {station, mhz, colour, songs}
 var order := PackedStringArray()    # from left to right on the dial
 var channel := ""
 var loudness := HSlider.new()
+var host := CheckButton.new()
 var card := PanelContainer.new()    # what is on, shown for a moment during the ride
 
 var _dial := Dial.new()
@@ -115,6 +116,11 @@ func _init() -> void:
 	loudness.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	loudness.tooltip_text = "How loud the music is beside the other sounds"
 	row.add_child(loudness)
+	host.text = "Host"
+	host.focus_mode = Control.FOCUS_NONE
+	host.button_pressed = true
+	host.tooltip_text = "Livia says what is on, and a word or two about your ride"
+	row.add_child(host)
 	words.add_child(row)
 	now.add_child(words)
 	col.add_child(now)
@@ -200,6 +206,7 @@ func show_now(to: String, title: String, artist: String, cover: Texture2D, song:
 		_buttons.play.queue_redraw()
 		for id: String in _keys: _keys[id].set_pressed_no_signal(id == channel)
 		loudness.editable = channel != AUX
+		host.disabled = channel == AUX
 		_list(song)
 	var what := "%s|%s|%s" % [channel, title, artist]
 	if what != _known and playing and title != "":

@@ -158,7 +158,8 @@ func go_to(text: String) -> bool:
 	return true
 
 
-const REVIEW := "res://review/"     # the list of faults, see tools/findings.py
+## The list of faults, see tools/findings.py. The installed game cannot write into its package.
+static var REVIEW := "res://review/" if FileAccess.file_exists("res://project.godot") else "user://review/"
 
 ## Notes a fault at this very view, with a picture. Returns what to tell the user.
 func mark(text: String, dir := REVIEW) -> String:

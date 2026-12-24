@@ -42,9 +42,6 @@ msgstr "   ·   zur Bestzeit  %s %s"
 msgid "  (best %s)"
 msgstr "  (Bestzeit %s)"
 
-msgid "  With these days it comes to about %.1f h a week."
-msgstr "  Mit diesen Tagen werden es etwa %.1f h pro Woche."
-
 msgid "  ·  %.1f m"
 msgstr "  ·  %.1f m"
 
@@ -251,9 +248,6 @@ msgstr "%s · %d min"
 
 msgid "%s, trying again …"
 msgstr "%s, neuer Versuch …"
-
-msgid "%s: %s. Three weeks grow, the fourth is easy, and every eight weeks a test shows what it has brought.%s"
-msgstr "%s: %s. Drei Wochen steigern sich, die vierte ist leicht, und alle acht Wochen zeigt ein Test, was es gebracht hat.%s"
 
 msgid "(0 is off)"
 msgstr "(0 ist aus)"
@@ -846,9 +840,6 @@ msgstr "Die Schwellenleistung (FTP) bestimmt Tempo- und Sprintvorgaben für dies
 msgid "Gehry buildings"
 msgstr "Gehry-Bauten"
 
-msgid "Get fitter"
-msgstr "Fitter werden"
-
 msgid "Get ready     S  cancel"
 msgstr "Mach dich bereit     S  abbrechen"
 
@@ -980,9 +971,6 @@ msgstr "Ungültige ANT+-Nummer"
 
 msgid "It could not be moved to the bin."
 msgstr "Es ließ sich nicht in den Papierkorb legen."
-
-msgid "It was planned earlier this week and has not happened yet. "
-msgstr "Das war schon früher in dieser Woche geplant und steht noch aus. "
 
 msgid "Jersey"
 msgstr "Trikot"
@@ -1523,9 +1511,6 @@ msgstr "Fahre einen gestoppten Abschnitt ganz durch"
 
 msgid "Ride again from the start"
 msgstr "Noch einmal von vorn"
-
-msgid "Ride longer"
-msgstr "Länger fahren"
 
 msgid "Ride over two bridges of the Rhine"
 msgstr "Fahre über zwei Rheinbrücken"
@@ -2109,9 +2094,6 @@ msgstr "W/kg"
 msgid "WASD move · Q / E down, up · Shift fast · Ctrl slow · Wheel speed · Mouse look · Tab free the mouse\nG go to a place · C copy position · M mark · Ctrl+V paste image · N next fault · H colours on/off · F3 / Esc back"
 msgstr "WASD fliegen · Q / E runter, hoch · Umschalt schnell · Strg langsam · Mausrad Tempo · Maus umsehen · Tab Maus freigeben\nG zu einem Ort · C Position kopieren · M markieren · Strg+V Bild einfügen · N nächster Fehler · H Farben an/aus · F3 / Esc zurück"
 
-msgid "WEEKLY PLAN"
-msgstr "WOCHENPLAN"
-
 msgid "Wake your sensors, then scan or enter a device manually."
 msgstr "Wecke deine Sensoren, dann suche sie oder gib ein Gerät von Hand ein."
 
@@ -2232,9 +2214,6 @@ msgstr "\nKürzer als das Training, das %d min dauert"
 msgid "\nYour best on this route  %s   (%s ahead)"
 msgstr "\nDeine Bestzeit auf dieser Strecke  %s   (%s schneller)"
 
-msgid "a bit of everything, the FTP rises"
-msgstr "von allem etwas, die FTP steigt"
-
 msgid "a day off"
 msgstr "Ruhetag"
 
@@ -2300,12 +2279,6 @@ msgstr "Stufe %d"
 
 msgid "load %d"
 msgstr "Belastung %d"
-
-msgid "long efforts near your FTP, and strong legs"
-msgstr "lange Belastungen nahe deiner FTP und starke Beine"
-
-msgid "long steady rides, fewer hard ones"
-msgstr "lange gleichmäßige Fahrten, weniger harte"
 
 msgid "marked without a remark"
 msgstr "ohne Bemerkung markiert"
@@ -2471,3 +2444,501 @@ msgstr "Radio  (T)"
 
 msgid "Music that follows your ride: the beat your cadence, the arrangement your watts, or both the workout.\nDuring a ride T opens the radio, N goes to the next track and Shift+N to the next station."
 msgstr "Musik, die deiner Fahrt folgt: der Takt deiner Trittfrequenz, das Arrangement deinen Watt, oder beides dem Training.\nBeim Fahren öffnet T das Radio, N springt zum nächsten Stück und Umschalt+N zum nächsten Sender."
+
+msgid "Raise my FTP"
+msgstr "FTP steigern"
+
+msgid "Ride a long distance"
+msgstr "Eine lange Strecke fahren"
+
+msgid "Keep my form"
+msgstr "Form halten"
+
+msgid "Long intervals at and just above your FTP, everything else easy"
+msgstr "Lange Intervalle an und knapp über deiner FTP, alles andere locker"
+
+msgid "The long ride grows from week to week, with fewer hard ones"
+msgstr "Die lange Fahrt wächst von Woche zu Woche, dafür gibt es weniger harte"
+
+msgid "Long efforts near your FTP, and strong legs"
+msgstr "Lange Belastungen nahe deiner FTP und kräftige Beine"
+
+msgid "Few hours, but the hard rides stay: that keeps what you have"
+msgstr "Wenige Stunden, aber die harten Fahrten bleiben: So behältst du, was du hast"
+
+msgid "Base"
+msgstr "Grundlage"
+
+msgid "Build"
+msgstr "Aufbau"
+
+msgid "Peak"
+msgstr "Spitze"
+
+msgid "Taper"
+msgstr "Tapering"
+
+msgid "as always"
+msgstr "wie immer"
+
+msgid "fresh"
+msgstr "frisch"
+
+msgid "tired"
+msgstr "müde"
+
+msgid "ill"
+msgstr "krank"
+
+msgid "Heavy strength training, 30 to 45 minutes: three or four exercises such as squats, leg press, step-ups and calf raises, three sets of 4 to 10 slow, heavy repetitions with two or three minutes of rest. Begin with light weights and learn the movements first, best with someone who knows them. Ride first, lift some hours later."
+msgstr "Schweres Krafttraining, 30 bis 45 Minuten: drei oder vier Übungen wie Kniebeugen, Beinpresse, Aufsteiger und Wadenheben, drei Sätze mit 4 bis 10 langsamen, schweren Wiederholungen und zwei bis drei Minuten Pause. Fang mit leichten Gewichten an und lerne zuerst die Bewegungen, am besten mit jemandem, der sie kennt. Erst fahren, ein paar Stunden später heben."
+
+msgid "Most of it is easy, two rides a week are hard"
+msgstr "Das meiste ist locker, zwei Fahrten pro Woche sind hart"
+
+msgid "Trained cyclists got as much from a mix with much easy and some threshold riding as from one with only easy and very hard rides. For recreational riders the first seemed a little better."
+msgstr "Trainierte Sportler hatten von einer Mischung aus viel lockerem Training und etwas Schwelle genauso viel wie von nur lockerem und sehr hartem. Für Freizeitsportler schien das Erste etwas besser zu sein."
+
+msgid "well studied, small differences"
+msgstr "gut untersucht, kleine Unterschiede"
+
+msgid "Rosenblat et al. 2025, 13 studies, 348 athletes"
+msgstr "Rosenblat u. a. 2025, 13 Studien, 348 Sportler"
+
+msgid "Long intervals just above the FTP"
+msgstr "Lange Intervalle knapp über der FTP"
+
+msgid "Two sessions a week of 4 × 8 minutes for seven weeks brought recreational cyclists about 11 %, 4 × 4 and 4 × 16 minutes about half of that. The plan works its way up to them."
+msgstr "Zweimal pro Woche 4 × 8 Minuten brachten Freizeitradlern in sieben Wochen rund 11 %, 4 × 4 und 4 × 16 Minuten etwa die Hälfte. Der Plan arbeitet sich dahin vor."
+
+msgid "one careful study with 35 riders"
+msgstr "eine sorgfältige Studie mit 35 Fahrern"
+
+msgid "Seiler et al. 2013"
+msgstr "Seiler u. a. 2013"
+
+msgid "Short intervals 30/15 at the end"
+msgstr "Zum Schluss kurze Intervalle 30/15"
+
+msgid "Three rounds of thirteen times 30 seconds with 15 seconds of rest beat 5-minute intervals within three weeks, in very strong riders."
+msgstr "Drei Runden mit dreizehnmal 30 Sekunden und je 15 Sekunden Pause waren bei sehr starken Fahrern schon nach drei Wochen besser als 5-Minuten-Intervalle."
+
+msgid "small studies, elite riders"
+msgstr "kleine Studien, Spitzenfahrer"
+
+msgid "Rønnestad et al. 2020"
+msgstr "Rønnestad u. a. 2020"
+
+msgid "More minutes first, more watts later"
+msgstr "Erst mehr Minuten, dann mehr Watt"
+
+msgid "A workout that you held well comes back longer. One that was too hard stays the same with a little less power. The watts rise with the next FTP test."
+msgstr "Ein Training, das du gut geschafft hast, kommt länger wieder. Eines, das zu hart war, bleibt gleich, mit etwas weniger Leistung. Die Watt steigen mit dem nächsten FTP-Test."
+
+msgid "common practice, hardly tested by itself"
+msgstr "üblich, für sich allein kaum untersucht"
+
+msgid "Every fourth week is easier"
+msgstr "Jede vierte Woche ist leichter"
+
+msgid "Coaches do it nearly everywhere, but nobody has shown which rhythm is best for endurance. In a comparison of two ways to order twelve weeks both groups gained the same."
+msgstr "Das machen fast alle Trainer, aber welcher Rhythmus für Ausdauer der beste ist, hat noch niemand gezeigt. Beim Vergleich zweier Aufteilungen von zwölf Wochen gewannen beide Gruppen gleich viel."
+
+msgid "habit more than proof"
+msgstr "eher Gewohnheit als Beweis"
+
+msgid "Almquist et al. 2022"
+msgstr "Almquist u. a. 2022"
+
+msgid "Less, but still hard, before the goal"
+msgstr "Vor dem Ziel weniger, aber weiter hart"
+
+msgid "41 to 60 % fewer minutes for up to three weeks, with the same intensity and as many days, makes you faster on the day."
+msgstr "41 bis 60 % weniger Minuten über höchstens drei Wochen, bei gleicher Intensität und gleich vielen Tagen, machen dich am Tag X schneller."
+
+msgid "well studied"
+msgstr "gut untersucht"
+
+msgid "Wang et al. 2023, 14 studies; Bosquet et al. 2007"
+msgstr "Wang u. a. 2023, 14 Studien; Bosquet u. a. 2007"
+
+msgid "The long ride grows by a tenth at most"
+msgstr "Die lange Fahrt wächst höchstens um ein Zehntel"
+
+msgid "In 5,200 runners injuries became more frequent when one run was over 10 % longer than the longest of the last 30 days. Cycling is gentler, so this is careful."
+msgstr "Bei 5.200 Läufern gab es mehr Verletzungen, wenn ein Lauf über 10 % länger war als der längste der letzten 30 Tage. Radfahren ist sanfter, das hier ist also vorsichtig."
+
+msgid "large study, but about running"
+msgstr "große Studie, aber zum Laufen"
+
+msgid "Schuster Brandt Frandsen et al. 2025"
+msgstr "Schuster Brandt Frandsen u. a. 2025"
+
+msgid "What was missed"
+msgstr "Was ausgefallen ist"
+
+msgid "Two rides a week, or a third of the time, keep your endurance for up to 15 weeks if the hard rides stay hard. So a missed hard ride is moved and an easy one is let go. After two empty weeks the plan steps back."
+msgstr "Zwei Fahrten pro Woche oder ein Drittel der Zeit erhalten deine Ausdauer bis zu 15 Wochen lang, wenn die harten hart bleiben. Darum wird eine ausgefallene harte Fahrt verschoben und eine lockere gestrichen. Nach zwei leeren Wochen geht der Plan einen Schritt zurück."
+
+msgid "a review of small studies, open for athletes"
+msgstr "Übersicht kleiner Studien, für Leistungssportler offen"
+
+msgid "Spiering et al. 2021"
+msgstr "Spiering u. a. 2021"
+
+msgid "How you feel counts"
+msgstr "Wie du dich fühlst, zählt"
+
+msgid "How athletes said they felt showed training load more reliably than most measurements did. Sleep and pulse from the watch help a little on top: fewer people gain nothing."
+msgstr "Was Sportler über ihr Befinden sagten, zeigte die Trainingsbelastung zuverlässiger als die meisten Messwerte. Schlaf und Puls von der Uhr helfen noch etwas: Weniger Leute gehen leer aus."
+
+msgid "Saw et al. 2016, 56 studies; Düking et al. 2021"
+msgstr "Saw u. a. 2016, 56 Studien; Düking u. a. 2021"
+
+msgid "Heavy strength training"
+msgstr "Schweres Krafttraining"
+
+msgid "Once to three times a week it made cyclists more economical and better in time trials and rides to exhaustion, without a higher VO2max."
+msgstr "Ein- bis dreimal pro Woche machte es Radfahrer sparsamer und besser in Zeitfahren und Fahrten bis zur Erschöpfung, ohne höhere VO2max."
+
+msgid "17 studies, but low certainty"
+msgstr "17 Studien, aber wenig sicher"
+
+msgid "Llanos-Lagos et al. 2026"
+msgstr "Llanos-Lagos u. a. 2026"
+
+msgid "The FTP is an estimate"
+msgstr "Die FTP ist eine Schätzung"
+
+msgid "95 % of the best twenty minutes lie about 12 W above the power that eleven trained riders could really hold steadily. That is why the longer threshold workouts ask for 97 %."
+msgstr "95 % der besten zwanzig Minuten lagen bei elf trainierten Fahrern rund 12 W über der Leistung, die sie wirklich gleichmäßig halten konnten. Darum verlangen die langen Schwellentrainings 97 %."
+
+msgid "small studies that agree"
+msgstr "kleine Studien, die sich einig sind"
+
+msgid "Lillo-Beviá et al. 2022; Inglis et al. 2020"
+msgstr "Lillo-Beviá u. a. 2022; Inglis u. a. 2020"
+
+msgid "goal"
+msgstr "Ziel"
+
+msgid "test"
+msgstr "Test"
+
+msgid "TRAINING PLAN"
+msgstr "TRAININGSPLAN"
+
+msgid "Why like this?"
+msgstr "Warum so?"
+
+msgid "without an end"
+msgstr "ohne Ende"
+
+msgid "%d weeks"
+msgstr "%d Wochen"
+
+msgid "Today I feel"
+msgstr "Heute fühle ich mich"
+
+msgid "Tired or ill changes what is suggested for today. What was hard moves to a later day."
+msgstr "Müde oder krank ändert den Vorschlag für heute. Was hart war, rückt auf einen späteren Tag."
+
+msgid "Strength training too"
+msgstr "Auch Krafttraining"
+
+msgid "%d km!"
+msgstr "%d km!"
+
+msgid "moved to %s"
+msgstr "verlegt auf %s"
+
+msgid "let go"
+msgstr "gestrichen"
+
+msgid "from %s"
+msgstr "von %s"
+
+msgid "+ strength"
+msgstr "+ Kraft"
+
+msgid "The goal is on %s, %d.%d."
+msgstr "Das Ziel ist am %s, %d.%d."
+
+msgid " With these days it comes to at most %.1f h a week."
+msgstr " Mit diesen Tagen werden es höchstens %.1f h pro Woche."
+
+msgid " %d km take you about %.1f h; the longest ride before that is %.1f h."
+msgstr " Für %d km brauchst du etwa %.1f h; die längste Fahrt davor dauert %.1f h."
+
+msgid " That is a big step: more hours, more weeks or fewer kilometres would make it safer."
+msgstr " Das ist ein großer Schritt: Mehr Stunden, mehr Wochen oder weniger Kilometer wären sicherer."
+
+msgid " So far %d of %d training days."
+msgstr " Bisher %d von %d Trainingstagen."
+
+msgid " FTP %d W at the start, %d W now."
+msgstr " FTP am Anfang %d W, jetzt %d W."
+
+msgid "The studies speak of groups; you are one person. This is general advice and no medical one. If you have a heart condition, chest pain or have not trained for a long time, see a doctor first."
+msgstr "Die Studien sprechen von Gruppen, du bist ein einzelner Mensch. Das hier sind allgemeine Hinweise, kein ärztlicher Rat. Geh bei Herzproblemen, Brustschmerzen oder nach langer Zeit ohne Training vorher zum Arzt."
+
+msgid "Host"
+msgstr "Moderation"
+
+msgid "Livia says what is on, and a word or two about your ride"
+msgstr "Livia sagt, was läuft, und ab und zu ein Wort zu deiner Fahrt"
+
+msgid "Endurance · %d min"
+msgstr "Ausdauer · %d min"
+
+msgid "At a pace at which you could talk"
+msgstr "In einem Tempo, bei dem du reden könntest"
+
+msgid "Long intervals 4 × 8 · 55 min"
+msgstr "Lange Intervalle 4 × 8 · 55 min"
+
+msgid "Four times eight minutes at 105 %"
+msgstr "Viermal acht Minuten bei 105 %"
+
+msgid "Your plan is finished"
+msgstr "Dein Plan ist geschafft"
+
+msgid "%d of %d training days done. Rest for a few days, then choose the next goal."
+msgstr "%d von %d Trainingstagen geschafft. Ruh dich ein paar Tage aus und such dir dann das nächste Ziel aus."
+
+msgid "Today is the day: %d km"
+msgstr "Heute ist der Tag: %d km"
+
+msgid "Begin easier than feels right, and eat and drink from the first half hour on."
+msgstr "Fang lockerer an, als es sich richtig anfühlt, und iss und trink ab der ersten halben Stunde."
+
+msgid "Moved here from %s. "
+msgstr "Verlegt von %s. "
+
+msgid "After your break a test first, so that the targets fit again. "
+msgstr "Nach deiner Pause zuerst ein Test, damit die Ziele wieder passen. "
+
+msgid "You feel tired, and that is a good reason. "
+msgstr "Du bist müde, und das ist Grund genug. "
+
+msgid "You feel tired, and that is a good reason."
+msgstr "Du bist müde, und das ist Grund genug."
+
+msgid "A short one today"
+msgstr "Heute eine kurze"
+
+msgid "Get well first"
+msgstr "Werd erst gesund"
+
+msgid "No training with a fever or a cough. Begin again gently when you have felt well for a day or two, and ask a doctor if you are not sure."
+msgstr "Kein Training mit Fieber oder Husten. Fang wieder sanft an, wenn es dir ein, zwei Tage gut geht, und frag im Zweifel einen Arzt."
+
+msgid "Sweet spot 3 × 10 · 51 min"
+msgstr "Sweet Spot 3 × 10 · 51 min"
+
+msgid "Three times ten minutes at 90 %"
+msgstr "Dreimal zehn Minuten bei 90 %"
+
+msgid "Sweet spot 3 × 12 · 57 min"
+msgstr "Sweet Spot 3 × 12 · 57 min"
+
+msgid "Three times twelve minutes at 90 %"
+msgstr "Dreimal zwölf Minuten bei 90 %"
+
+msgid "Sweet spot 2 × 20 · 62 min"
+msgstr "Sweet Spot 2 × 20 · 62 min"
+
+msgid "Twice twenty minutes at 90 %"
+msgstr "Zweimal zwanzig Minuten bei 90 %"
+
+msgid "Sweet spot 3 × 15 · 69 min"
+msgstr "Sweet Spot 3 × 15 · 69 min"
+
+msgid "Three times a quarter of an hour at 90 %"
+msgstr "Dreimal eine Viertelstunde bei 90 %"
+
+msgid "Sweet spot 3 × 20 · 87 min"
+msgstr "Sweet Spot 3 × 20 · 87 min"
+
+msgid "Three times twenty minutes at 90 %"
+msgstr "Dreimal zwanzig Minuten bei 90 %"
+
+msgid "Threshold 3 × 10 · 54 min"
+msgstr "Schwelle 3 × 10 · 54 min"
+
+msgid "Three times ten minutes at 97 %"
+msgstr "Dreimal zehn Minuten bei 97 %"
+
+msgid "Threshold 2 × 16 · 54 min"
+msgstr "Schwelle 2 × 16 · 54 min"
+
+msgid "Twice sixteen minutes at 97 %"
+msgstr "Zweimal sechzehn Minuten bei 97 %"
+
+msgid "Threshold 3 × 12 · 60 min"
+msgstr "Schwelle 3 × 12 · 60 min"
+
+msgid "Three times twelve minutes at 97 %"
+msgstr "Dreimal zwölf Minuten bei 97 %"
+
+msgid "Threshold 2 × 20 · 62 min"
+msgstr "Schwelle 2 × 20 · 62 min"
+
+msgid "Twice twenty minutes at 97 %"
+msgstr "Zweimal zwanzig Minuten bei 97 %"
+
+msgid "Threshold 3 × 15 · 72 min"
+msgstr "Schwelle 3 × 15 · 72 min"
+
+msgid "Three times a quarter of an hour at 97 %"
+msgstr "Dreimal eine Viertelstunde bei 97 %"
+
+msgid "Long intervals 4 × 5 · 43 min"
+msgstr "Lange Intervalle 4 × 5 · 43 min"
+
+msgid "Four times five minutes at 106 %"
+msgstr "Viermal fünf Minuten bei 106 %"
+
+msgid "Long intervals 4 × 6 · 47 min"
+msgstr "Lange Intervalle 4 × 6 · 47 min"
+
+msgid "Four times six minutes at 105 %"
+msgstr "Viermal sechs Minuten bei 105 %"
+
+msgid "Long intervals 4 × 7 · 51 min"
+msgstr "Lange Intervalle 4 × 7 · 51 min"
+
+msgid "Four times seven minutes at 105 %"
+msgstr "Viermal sieben Minuten bei 105 %"
+
+msgid "Long intervals 5 × 8 · 65 min"
+msgstr "Lange Intervalle 5 × 8 · 65 min"
+
+msgid "Five times eight minutes at 104 %"
+msgstr "Fünfmal acht Minuten bei 104 %"
+
+msgid "Hard 4 × 3 · 35 min"
+msgstr "Hart 4 × 3 · 35 min"
+
+msgid "Four times three minutes at 115 %"
+msgstr "Viermal drei Minuten bei 115 %"
+
+msgid "Hard 4 × 4 · 41 min"
+msgstr "Hart 4 × 4 · 41 min"
+
+msgid "Four times four minutes at 112 %"
+msgstr "Viermal vier Minuten bei 112 %"
+
+msgid "Hard 5 × 4 · 48 min"
+msgstr "Hart 5 × 4 · 48 min"
+
+msgid "Five times four minutes at 112 %"
+msgstr "Fünfmal vier Minuten bei 112 %"
+
+msgid "Hard 6 × 4 · 55 min"
+msgstr "Hart 6 × 4 · 55 min"
+
+msgid "Six times four minutes at 110 %"
+msgstr "Sechsmal vier Minuten bei 110 %"
+
+msgid "Short 30/15 · 30 min"
+msgstr "Kurz 30/15 · 30 min"
+
+msgid "Short 30/15, three rounds · 41 min"
+msgstr "Kurz 30/15, drei Runden · 41 min"
+
+msgid "Short 30/15, long rounds · 47 min"
+msgstr "Kurz 30/15, lange Runden · 47 min"
+
+msgid "Strong legs 4 × 8 · 57 min"
+msgstr "Starke Beine 4 × 8 · 57 min"
+
+msgid "Four times eight minutes at 84 % with only 55 to 65 rpm"
+msgstr "Viermal acht Minuten bei 84 % mit nur 55 bis 65 U/min"
+
+msgid "Strong legs 5 × 8 · 68 min"
+msgstr "Starke Beine 5 × 8 · 68 min"
+
+msgid "Five times eight minutes at 84 % with only 55 to 65 rpm"
+msgstr "Fünfmal acht Minuten bei 84 % mit nur 55 bis 65 U/min"
+
+msgid "Two rounds of ten times 30 seconds hard, 15 easy"
+msgstr "Zwei Runden mit zehnmal 30 Sekunden hart, 15 locker"
+
+msgid "Three rounds of ten times 30 seconds hard, 15 easy"
+msgstr "Drei Runden mit zehnmal 30 Sekunden hart, 15 locker"
+
+msgid "Three rounds of thirteen times 30 seconds hard, 15 easy"
+msgstr "Drei Runden mit dreizehnmal 30 Sekunden hart, 15 locker"
+
+msgid "Long intervals 4 × 8"
+msgstr "Lange Intervalle 4 × 8"
+
+msgid "Sweet spot 3 × 10"
+msgstr "Sweet Spot 3 × 10"
+
+msgid "Sweet spot 3 × 12"
+msgstr "Sweet Spot 3 × 12"
+
+msgid "Sweet spot 2 × 20"
+msgstr "Sweet Spot 2 × 20"
+
+msgid "Sweet spot 3 × 15"
+msgstr "Sweet Spot 3 × 15"
+
+msgid "Sweet spot 3 × 20"
+msgstr "Sweet Spot 3 × 20"
+
+msgid "Threshold 3 × 10"
+msgstr "Schwelle 3 × 10"
+
+msgid "Threshold 2 × 16"
+msgstr "Schwelle 2 × 16"
+
+msgid "Threshold 3 × 12"
+msgstr "Schwelle 3 × 12"
+
+msgid "Threshold 2 × 20"
+msgstr "Schwelle 2 × 20"
+
+msgid "Threshold 3 × 15"
+msgstr "Schwelle 3 × 15"
+
+msgid "Long intervals 4 × 5"
+msgstr "Lange Intervalle 4 × 5"
+
+msgid "Long intervals 4 × 6"
+msgstr "Lange Intervalle 4 × 6"
+
+msgid "Long intervals 4 × 7"
+msgstr "Lange Intervalle 4 × 7"
+
+msgid "Long intervals 5 × 8"
+msgstr "Lange Intervalle 5 × 8"
+
+msgid "Hard 4 × 3"
+msgstr "Hart 4 × 3"
+
+msgid "Hard 4 × 4"
+msgstr "Hart 4 × 4"
+
+msgid "Hard 5 × 4"
+msgstr "Hart 5 × 4"
+
+msgid "Hard 6 × 4"
+msgstr "Hart 6 × 4"
+
+msgid "Short 30/15"
+msgstr "Kurz 30/15"
+
+msgid "Short 30/15, three rounds"
+msgstr "Kurz 30/15, drei Runden"
+
+msgid "Short 30/15, long rounds"
+msgstr "Kurz 30/15, lange Runden"
+
+msgid "Strong legs 4 × 8"
+msgstr "Starke Beine 4 × 8"
+
+msgid "Strong legs 5 × 8"
+msgstr "Starke Beine 5 × 8"

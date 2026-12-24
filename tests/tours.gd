@@ -249,7 +249,7 @@ func _run() -> void:
 					var last := -9
 					if list.size() != days.size(): fine = false
 					for o: Dictionary in list:
-						if not Workout.LIST.has(o.workout): fine = false
+						if Workout.entry(o.workout).is_empty(): fine = false
 						if Plan.is_hard(o.workout):
 							if o.day - last == 1: fine = false
 							last = o.day
@@ -263,7 +263,7 @@ func _run() -> void:
 	_check(total.call(0) >= 120 and total.call(3) < total.call(2), "three hours a week are about that, the fourth week is less")
 	book.rides.clear()
 	var tuesday := plan.start + 8
-	_check(book.advice(tuesday, 0, plan)[0] == plan.at(tuesday).workout, "the plan says what to do: %s" % [book.advice(tuesday, 0, plan)])
+	_check(book.advice(tuesday, 0, plan)[0] == plan.at(tuesday, book, tuesday).workout, "the plan says what to do: %s" % [book.advice(tuesday, 0, plan)])
 	_check(book.advice(tuesday + 1, 0, plan)[0] == "" and book.advice(tuesday, 1, plan)[0] == "easy", "a day off is one, and a bad night counts")
 	var points := []
 	for i in 3000: points.append([i, i * 8.0, 140, 85, 120 + i / 300, 8.0, 0.0, 40.0, 51.23 + i * 0.00001, 6.75])
