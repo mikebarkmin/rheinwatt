@@ -564,6 +564,212 @@ static func _ratinger_tor(k: Landmarks.Kit) -> void:
 			for e: float in [-3.6, 3.6]: k.sign_(_up(p + n * 2.7 + d * e, 1.8), n, 1.2, 2.4, Color("4f6a8a"), false, 0.08, false)
 
 
+# ---------------------------------------------------------------- Hofgarten, harbour, Nordpark
+
+## Schloss Jägerhof: the small pink palace at the end of the long avenue, two storeys below a mansard roof, a curved middle with a
+## balcony and a gable.
+static func _jaegerhof(k: Landmarks.Kit) -> void:
+	var pink := Color("eeb9ae")
+	var white := Color("fbf5ea")
+	var slate := Color("667082")
+	var glass := Color("55708f")
+	var d := Vector2(0.451, 0.893)                       # along the front, to the south
+	var x := Vector2(-0.893, 0.451)                      # out of the front, to the avenue
+	k.prism(Landmarks._rect(Vector2.ZERO, d, 17.6, 7.0), -0.8, 11.4, {wall = pink, base = Color("d6cdbd"), foot = 1.6, glass = glass, h = 4.9, up = 0.42, bay = 3.3, gap = 0.6, top = 0.3}, Color.TRANSPARENT)
+	var steps := [[17.95, 7.35, 11.2], [16.4, 5.8, 15.0], [12.6, 1.4, 17.6]]
+	for i in 2: k.skin(Landmarks._rect(Vector2.ZERO, d, steps[i][0], steps[i][1]), steps[i][2], Landmarks._rect(Vector2.ZERO, d, steps[i + 1][0], steps[i + 1][1]), steps[i + 1][2], slate if i == 0 else slate.darkened(0.12))
+	k.flat(Landmarks._rect(Vector2.ZERO, d, 12.6, 1.4), 17.6, slate)
+	for e: float in [-1.0, 1.0]:                          # the curved middle of both fronts, with a roof of its own
+		var bow := PackedVector2Array()
+		for i in 9:
+			var a := (i / 8.0 - 0.5) * 2.0
+			bow.append((d * a * 5.4 * e + x * e * (6.4 + 2.7 * sqrt(1.0 - a * a * 0.92))))
+		bow.append(d * 5.4 * e + x * e * 3.0)
+		bow.append(d * -5.4 * e + x * e * 3.0)
+		if Geometry2D.is_polygon_clockwise(bow): bow.reverse()
+		k.prism(bow, -0.8, 12.2, {wall = pink, base = Color("d6cdbd"), foot = 1.6}, white)
+		k.peak(bow, 12.2, _up(x * e * 3.4, 19.9), slate)
+		for i in 5 if k.fine else 0:
+			var a := (i - 2) * 0.4
+			var n := (x * e + d * a * 0.55).normalized()
+			var p := d * a * 5.4 + x * e * (6.42 + 2.7 * sqrt(1.0 - a * a * 0.92))
+			for row: Array in [[1.3, 3.5], [6.3, 3.2]]:
+				k.sign_(_up(p, row[0] - 0.2), n, 1.75, row[1] + 0.45, white, true, 0.1, false)
+				k.sign_(_up(p, row[0]), n, 1.25, row[1], Color("6b4630") if i == 2 and row[0] < 2.0 else glass, true, 0.17, false)
+		k.bar(_up(x * e * 9.2 - d * 2.9, 12.3), _up(x * e * 9.2 + d * 2.9, 12.3), 0.5, 0.35, white)
+		var g := x * e * 9.25                              # the gable with the arms
+		k.tri(_up(g + d * 3.1 * e, 12.4), _up(g - d * 3.1 * e, 12.4), _up(g, 14.6), white, false)
+		k.tri(_up(g - d * 3.1 * e, 12.4), _up(g + d * 3.1 * e, 12.4), _up(g, 14.6), white, false)
+		k.disc(_up(g, 13.2), x * e, 0.55, Color("d8b24a"), 0.12)
+		if not k.fine: continue
+		k.box(x * e * 9.7, d, 2.6, 0.85, 5.75, 5.95, white)                 # balcony
+		for i in 9: k.bar(_up(x * e * 10.45 + d * (i * 0.64 - 2.56), 5.95), _up(x * e * 10.45 + d * (i * 0.64 - 2.56), 6.95), 0.06, 0.06, IRON, false)
+		k.bar(_up(x * e * 10.45 - d * 2.6, 6.95), _up(x * e * 10.45 + d * 2.6, 6.95), 0.1, 0.08, IRON, false)
+		for i in 3: k.box(x * e * (10.7 - i * 0.45), d, 2.6 - i * 0.3, 0.9, -0.8, 0.25 + i * 0.3, Color("d6cdbd"))
+	if not k.fine: return
+	for e: float in [-1.0, 1.0]:
+		for i in 12:                                      # pilasters and dormers
+			var t := -17.2 + i * 3.13
+			if absf(t) < 5.6: continue
+			k.box(d * t + x * e * 7.05, d, 0.24, 0.12, 0.8, 11.0, white, false)
+		for t: float in [-13.4, -9.4, 9.4, 13.4]:
+			k.gable(d * t + x * e * 6.0, x, 1.1, 0.8, 12.2, 14.1, 15.0, {wall = white}, slate, 0.0, 0.0, 0.15)
+			k.sign_(_up(d * t + x * e * 7.1, 12.6), x * e, 1.0, 1.4, glass, true, 0.05, false)
+		k.bar(_up(x * e * 7.15 - d * 17.8, 11.1), _up(x * e * 7.15 + d * 17.8, 11.1), 0.45, 0.4, white, false)
+		k.bar(_up(x * e * 7.1 - d * 17.7, 5.9), _up(x * e * 7.1 + d * 17.7, 5.9), 0.2, 0.25, white, false)
+		k.bar(_up(d * e * 17.75 - x * 7.2, 11.1), _up(d * e * 17.75 + x * 7.2, 11.1), 0.45, 0.4, white, false)
+		k.box(d * e * 10.5, d, 0.9, 0.5, 16.0, 19.3, Color("b98a78"))        # chimneys
+
+
+## The edge of the old customs quay: railing of cast iron, bollards for ships, lanterns, tables below the Gehry buildings and the
+## crane that still stands over the way further west.
+const QUAY := [[130.0, 2833.6], [167.0, 2810.6], [182.0, 2803.4], [250.0, 2764.4], [340.0, 2710.6], [400.0, 2676.6], [440.0, 2653.4], [500.0, 2618.6], [540.0, 2596.4], [575.0, 2579.0], [582.0, 2575.4]]
+
+
+static func _hafen(k: Landmarks.Kit) -> void:
+	var o := _home("hafen")
+	var base: float = Landmarks.SITES.hafen.base
+	var top := 35.95 - base
+	var gone := 0.0
+	for i in QUAY.size() - 1:
+		var a := Vector2(QUAY[i][0], QUAY[i][1])
+		var b := Vector2(QUAY[i + 1][0], QUAY[i + 1][1])
+		var u := (b - a).normalized()
+		var inn := Vector2(-u.y, u.x)                      # to the town
+		if inn.y < 0.0: inn = -inn
+		var long := a.distance_to(b)
+		var p := a - o + inn * 0.35
+		k.bar(_up(a - o + inn * 0.15, top - 0.12), _up(b - o + inn * 0.15, top - 0.12), 0.75, 0.34, STONE)
+		for h: float in [0.45, 0.98]: k.bar(_up(p, top + h), _up(p + u * long, top + h), 0.07, 0.07, IRON, false)
+		var t := 1.0 - fmod(gone, 2.5)
+		if t < 0.0: t += 2.5
+		while t < long:
+			var q := p + u * t
+			k.bar(_up(q, top), _up(q, top + 1.05), 0.12, 0.12, IRON, false)
+			t += 2.5
+		t = 12.0 - fmod(gone, 24.0)
+		if t < 0.0: t += 24.0
+		while t < long:
+			var q := a - o + u * t
+			k.turned(q + inn * 1.0, [[0.24, top - 0.05], [0.2, top + 0.42, IRON], [0.32, top + 0.5, IRON], [0.3, top + 0.62, IRON], [0.02, top + 0.66, IRON]], 7)
+			var l := q + inn * 0.75 + u * 12.0
+			if t + 12.0 < long:
+				k.turned(l, [[0.16, top], [0.12, top + 0.7, IRON], [0.07, top + 0.8, IRON], [0.06, top + 3.7, IRON]], 6)
+				k.turned(l, [[0.14, top + 3.68], [0.24, top + 4.2, Furniture.BULB], [0.3, top + 4.24, IRON], [0.04, top + 4.5, IRON]], 6)
+			t += 24.0
+		gone += long
+	# tables below the white and the shining building
+	var d := Vector2(0.876, -0.482)
+	for row: Array in [[Vector2(506.0, 2630.0), 6], [Vector2(560.0, 2602.0), 0]]:
+		for i: int in row[1]:
+			var p: Vector2 = row[0] + d * i * 4.6
+			_shade(k, p - o, _land(p, 36.0) - base, d, Color("e9e2d2") if i % 2 else Color("b8323a"))
+	_crane(k, Vector2(183.7, 2806.8) - o, 35.75 - base, Vector2(0.88, -0.475))
+
+
+## An old portal crane; people ride through between its legs. d: along the quay.
+static func _crane(k: Landmarks.Kit, p: Vector2, y: float, d: Vector2) -> void:
+	var steel := Color("3f6b74")
+	var dark := Color("2c4a52")
+	var x := Vector2(-d.y, d.x)
+	for e: float in [-1.0, 1.0]:
+		for f: float in [-1.0, 1.0]: k.bar(_up(p + x * e * 4.6 + d * f * 2.4, y - 0.3), _up(p + x * e * 3.0 + d * f * 1.8, y + 6.6), 0.5, 0.5, steel, true, 0.36, 0.36)
+		k.bar(_up(p + x * e * 4.6 - d * 2.8, y + 0.3), _up(p + x * e * 4.6 + d * 2.8, y + 0.3), 0.5, 0.5, dark)
+		k.bar(_up(p + x * e * 3.9 - d * 2.1, y + 3.4), _up(p + x * e * 3.9 + d * 2.1, y + 3.4), 0.2, 0.24, steel, false)
+		k.bar(_up(p + d * e * 1.8 - x * 3.3, y + 6.0), _up(p + d * e * 1.8 + x * 3.3, y + 6.0), 0.36, 0.6, steel)
+	k.box(p, x, 3.4, 2.3, y + 6.5, y + 6.9, dark)
+	k.turned(p, [[1.5, y + 6.9], [1.5, y + 7.5, dark]], 10)
+	var out := (d * 0.75 - x * 0.66).normalized()          # the jib points over the water, slewed a little
+	var side := Vector2(-out.y, out.x)
+	k.gable(p - out * 1.2, out, 2.9, 1.5, y + 7.5, y + 10.2, y + 11.1, {wall = steel, glass = Color("4f6a8a")}, dark, 0.0, 0.0, 0.2)
+	k.sign_(_up(p + out * 1.7, y + 8.3), out, 2.2, 1.5, Color("86aebf"), false, 0.06, false)
+	var tip := _up(p + out * 13.5, y + 19.0)
+	for e: float in [-1.0, 1.0]:
+		var low := _up(p + out * 1.9 + side * e * 0.95, y + 7.9)
+		k.bar(low, tip, 0.26, 0.3, steel, true, 0.16, 0.16)
+		k.bar(_up(p - out * 0.6 + side * e * 0.7, y + 10.8), _up(p - out * 1.0, y + 14.2), 0.2, 0.2, steel, false)
+		for i in 6:
+			var t := (i + 0.5) / 7.0
+			var other := _up(p + out * 1.9 - side * e * 0.95, y + 7.9)
+			k.bar(low.lerp(tip, t), other.lerp(tip, t + 0.1), 0.09, 0.09, steel, false)
+	k.bar(_up(p - out * 1.0, y + 14.2), tip, 0.07, 0.07, IRON, false)
+	k.bar(tip, tip - Vector3.UP * 9.0, 0.06, 0.06, IRON, false)
+	k.bar(tip - Vector3.UP * 9.0, tip - Vector3.UP * 9.9, 0.34, 0.24, Color("d8a020"), false)
+
+
+static func _stone(k: Landmarks.Kit, p: Vector2, y: float, r: float, h: float, turn: float, col := Color("8f918c")) -> void:
+	k.turned(p, [[r, y - 0.4], [r * 1.05, y + h * 0.35, col], [r * 0.7, y + h * 0.85, col.lightened(0.05)], [0.02, y + h, col.lightened(0.1)]], 5, Callable(), turn)
+
+
+## Lantern of stone as in the gardens of Kyoto.
+static func _stone_lantern(k: Landmarks.Kit, p: Vector2, y: float, size: float) -> void:
+	var grey := Color("a9aaa2")
+	k.turned(p, [[0.42 * size, y - 0.2], [0.42 * size, y + 0.16 * size, grey], [0.17 * size, y + 0.26 * size, grey], [0.15 * size, y + 0.95 * size, grey], [0.4 * size, y + 1.08 * size, grey], [0.4 * size, y + 1.2 * size, grey]], 6)
+	k.turned(p, [[0.25 * size, y + 1.2 * size], [0.25 * size, y + 1.55 * size, Furniture.BULB]], 6)
+	k.turned(p, [[0.62 * size, y + 1.5 * size], [0.6 * size, y + 1.6 * size, grey], [0.2 * size, y + 1.86 * size, grey], [0.12 * size, y + 1.96 * size, grey], [0.02, y + 2.15 * size, grey]], 6)
+
+
+## A pine whose crown is cut into clouds.
+static func _cloud_pine(k: Landmarks.Kit, p: Vector2, y: float, size: float, turn: float, leaf := Color("3f8457")) -> void:
+	var bark := Color("6b4a3a")
+	var f := Vector2.from_angle(turn)
+	var from := _up(p, y - 0.2)
+	var knees := [_up(p + f * 0.35 * size, y + 1.0 * size), _up(p - f * 0.15 * size, y + 1.9 * size), _up(p + f * 0.3 * size, y + 2.8 * size)]
+	for i in 3:
+		k.bar(from, knees[i], (0.3 - i * 0.07) * size, (0.3 - i * 0.07) * size, bark, false)
+		from = knees[i]
+	for c: Array in [[0.95, 0.4, 1.35, 0.85], [-0.95, -0.3, 1.95, 0.8], [0.7, -0.75, 2.35, 0.65], [-0.35, 0.8, 1.6, 0.6], [0.3, 0.0, 2.95, 0.75]]:
+		var q := p + (f * float(c[0]) + f.orthogonal() * float(c[1])) * size
+		var r: float = c[3] * size
+		var h: float = y + c[2] * size
+		k.bar(_up(p + f * 0.1 * size, h - 0.35 * size), _up(q, h), 0.1 * size, 0.1 * size, bark, false)
+		k.turned(q, [[0.02, h - 0.1 * size], [r, h + 0.05 * size, leaf.darkened(0.25)], [r * 0.85, h + 0.32 * size, leaf], [0.02, h + 0.5 * size, leaf.lightened(0.08)]], 7, Callable(), c[0])
+
+
+## Nordpark: jets in the great basin, and lanterns, rocks and cut pines around the pond of the Japanese garden.
+static func _nordpark(k: Landmarks.Kit) -> void:
+	var o := _home("nordpark")
+	var base: float = Landmarks.SITES.nordpark.base
+	var foam := Color("eaf6fc")
+	var y := 33.0 - base
+	for i in 5:
+		for e: float in [-1.0, 1.0]:
+			var p := Vector2(-246.0, -1719.0).lerp(Vector2(-246.0, -1719.0) + Vector2(0.176, 0.984) * 11.0, i / 2.0 - 1.0) + Vector2(0.984, -0.176) * e * 4.0 - o
+			var h := 4.6 - absf(i - 2) * 0.7
+			k.turned(p, [[0.55, y - 0.1], [0.12, y + 0.35, foam], [0.1, y + h * 0.8, foam], [0.26, y + h, foam], [0.02, y + h + 0.2, foam]], 6)
+			for j in 5:
+				var a := Vector2.from_angle(j * TAU / 5 + i)
+				k.bar(_up(p, y + h), _up(p + a * 0.5, y + h * 0.72), 0.09, 0.09, foam, false, 0.05, 0.05)
+	for l: Array in [[-384.5, -1816.5, 1.15], [-405.5, -1822.0, 1.0], [-383.5, -1843.5, 1.3], [-372.0, -1797.0, 1.0], [-411.5, -1799.0, 1.2]]:
+		var p := Vector2(l[0], l[1])
+		_stone_lantern(k, p - o, _land(p, 34.4) - base, l[2])
+	var n := 0
+	for r: Array in [[-404.0, -1833.0, 1.0, 1.3], [-405.2, -1830.8, 0.7, 0.8], [-381.6, -1839.2, 1.0, 1.6], [-383.6, -1840.2, 0.8, 0.9], [-379.8, -1838.4, 0.6, 0.7], [-376.4, -1822.4, 0.9, 1.2], [-377.6, -1820.6, 0.6, 0.6],
+			[-403.6, -1801.5, 0.9, 1.1], [-402.2, -1799.9, 0.6, 0.7], [-399.4, -1846.5, 1.1, 1.8], [-401.2, -1848.3, 0.9, 1.2], [-398.0, -1848.9, 0.7, 0.9], [-373.8, -1812.6, 0.9, 1.1], [-390.0, -1797.4, 0.7, 0.8]]:
+		var p := Vector2(r[0], r[1])
+		n += 1
+		_stone(k, p - o, _land(p, 34.2) - base, r[2], r[3], n * 1.1)
+	for t: Array in [[-375.4, -1809.6, 1.25, 0.4], [-379.0, -1825.0, 1.1, 2.6], [-412.0, -1828.5, 1.3, 1.5], [-386.0, -1845.8, 1.2, 4.0], [-396.6, -1796.0, 1.0, 5.2], [-369.6, -1813.5, 0.8, 3.3]]:
+		var p := Vector2(t[0], t[1])
+		_cloud_pine(k, p - o, _land(p, 34.3) - base, t[2], t[3])
+	_cloud_pine(k, Vector2(-404.0, -1808.0) - o, _land(Vector2(-404.0, -1808.0), 34.3) - base, 0.95, 0.9, Color("b8413a"))      # a red maple
+
+
+## The two horse tamers at the gate of the Nordpark: a naked man leads a heavy horse, both of pale stone on a block.
+static func _rosse(k: Landmarks.Kit) -> void:
+	var o := _home("rosse")
+	var base: float = Landmarks.SITES.rosse.base
+	var pale := Color("ded8ca")
+	var f := Vector2(0.984, -0.176)
+	for e: float in [-1.0, 1.0]:
+		var p := Vector2(322.9, -1884.7) if e > 0.0 else Vector2(318.8, -1908.2)
+		var y := _land(p, 36.0) - base
+		k.box(p - o, f, 2.6, 1.15, y - 0.4, y + 1.7, STONE)
+		k.box(p - o, f, 2.75, 1.3, y - 0.4, y + 0.25, STONE.darkened(0.08))
+		horse(k, p - o - f.orthogonal() * e * 0.35, f, y + 1.7, 1.45, pale)
+		_figure(k, _up(p - o + f * 0.7 + f.orthogonal() * e * 0.65, y + 1.7), f, 1.75, pale.lightened(0.08), 0.6 * e)
+
+
 # ---------------------------------------------------------------- only while the Christmas lights are up
 
 static func _hut(k: Landmarks.Kit, p: Vector2, y: float, n: Vector2, tint: Color) -> void:
