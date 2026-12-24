@@ -67,6 +67,7 @@ func _init() -> void:
 	hint.add_theme_color_override("font_outline_color", Color("10132f"))
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position += Vector2(16, -34)
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(hint)
 
@@ -201,7 +202,7 @@ func _paint() -> void:
 
 func _say(id: String) -> void:
 	_over = id
-	hint.text = "Drag to move, scroll to come closer, click a landmark to start there" if id == "" else Lang.t("%s   ·   %s   ·   click to start there", [Explorer.STAMPS[id], "been there" if explorer.stamps.has(id) else "not yet"])
+	hint.text = "Drag to move, scroll to come closer, click a landmark to start there" if id == "" else Lang.t("%s   ·   %s   ·   click to start there", [Explorer.STAMPS[id], "been there" if explorer.stamps.has(id) else "not yet"]) + ("\n" + Guide.about(id) if Guide.FACTS.has(id) else "")
 
 
 func _near(p: Vector2) -> String:

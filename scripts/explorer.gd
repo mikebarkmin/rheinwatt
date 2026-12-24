@@ -28,7 +28,7 @@ var secrets := {}                  # see scripts/secrets.gd: id -> unix time
 var fresh := 0.0                   # new metres since reset()
 var fresh_stamps := 0
 var passed := {}                   # landmarks of this ride, new or not
-var news := []                     # ["stamp", name, how many] or ["district", name, percent]
+var news := []                     # ["stamp", name, how many, landmark] or ["district", name, percent]
 var changed := 0                   # counts up, for the maps
 var _last := Vector2.INF
 var _spots := {}                   # landmark -> [place, reach] or, a bridge, [a, b]
@@ -165,7 +165,7 @@ func _look_for_stamps(p: Vector2) -> void:
 			if stamps.has(id): continue
 			stamps[id] = int(Time.get_unix_time_from_system())
 			fresh_stamps += 1
-			news.append(["stamp", STAMPS[id], stamps.size()])
+			news.append(["stamp", STAMPS[id], stamps.size(), id])
 
 
 static func spot(id: String) -> Vector2:

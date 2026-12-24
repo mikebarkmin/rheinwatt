@@ -990,6 +990,7 @@ func _explore() -> void:
 		var n: Array = explorer.news.pop_front()
 		if n[0] == "stamp":
 			tell(Lang.t("New landmark   %s   %d of %d", [n[1], n[2], Explorer.STAMPS.size()]), 6.0, "best")
+			if Guide.FACTS.has(n[3]): tell(Guide.about(n[3]), 8.0)
 		else:
 			tell(Lang.t("%s   %d %% of the streets ridden", [n[1], n[2]]) if n[2] < 100 else Lang.t("%s   every street ridden!", n[1]), 6.0, "best")
 

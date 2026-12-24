@@ -3164,3 +3164,123 @@ msgstr "Grafenberg"
 
 msgid "Volmerswerth"
 msgstr "Volmerswerth"
+
+msgid "240 m tall. Its lamps are a clock: hours at the top, seconds at the bottom."
+msgstr "240 m hoch. Seine Lampen sind eine Uhr: oben die Stunden, unten die Sekunden."
+
+msgid "Frank Gehry's three houses of 1998: one white, one of steel, one of brick."
+msgstr "Frank Gehrys drei Häuser von 1998: eins weiß, eins aus Stahl, eins aus Ziegeln."
+
+msgid "Two towers under one roof, with a hall 56 m high between them."
+msgstr "Zwei Türme unter einem Dach, dazwischen eine 56 m hohe Halle."
+
+msgid "The parliament of North Rhine-Westphalia has met by the Rhine since 1988."
+msgstr "Seit 1988 tagt hier am Rhein das Parlament von Nordrhein-Westfalen."
+
+msgid "All that is left of the castle, which burnt down in 1872."
+msgstr "Alles, was vom Schloss übrig ist: Es brannte 1872 ab."
+
+msgid "The spire is twisted: after the fire of 1815, it is said, the new timber was too wet."
+msgstr "Der Helm ist verdreht: Nach dem Brand von 1815 war das neue Holz zu nass, heißt es."
+
+msgid "Elector Jan Wellem has been riding in front of it since 1711."
+msgstr "Davor reitet seit 1711 Kurfürst Jan Wellem."
+
+msgid "Built in 1926 as a planetarium, a concert hall since 1978."
+msgstr "1926 als Planetarium gebaut, seit 1978 ein Konzerthaus."
+
+msgid "Three thin slabs side by side, 94 m tall, finished in 1960."
+msgstr "Drei schmale Scheiben nebeneinander, 94 m hoch, fertig seit 1960."
+
+msgid "The theatre with the curved white walls opened in 1970."
+msgstr "Das Theater mit den geschwungenen weißen Wänden wurde 1970 eröffnet."
+
+msgid "Daniel Libeskind cut gardens into the white fronts of these two houses."
+msgstr "Daniel Libeskind hat Gärten in die weißen Fassaden dieser beiden Häuser geschnitten."
+
+msgid "The city's largest Protestant church; its tower is 87.5 m tall."
+msgstr "Die größte evangelische Kirche der Stadt, mit einem 87,5 m hohen Turm."
+
+msgid "Finished in 1924, one of the first high-rise buildings in Germany."
+msgstr "1924 fertig und damit eines der ersten Hochhäuser in Deutschland."
+
+msgid "The clock tower and the long brick front date from the 1930s."
+msgstr "Der Uhrturm und die lange Backsteinfront stammen aus den 1930er-Jahren."
+
+msgid "Its roof can be closed. The Eurovision Song Contest took place here in 2011."
+msgstr "Das Dach lässt sich schließen. 2011 fand hier der Eurovision Song Contest statt."
+
+msgid "From 87 m up the controllers see both runways."
+msgstr "Aus 87 m Höhe sehen die Lotsen beide Landebahnen."
+
+msgid "Joseph Beuys made its oak gate and the cross inside in 1959."
+msgstr "Das Eichentor und das Kreuz darin hat Joseph Beuys 1959 geschaffen."
+
+msgid "Countess Hildegunde founded a convent here in 1166. It gave Meerbusch its name."
+msgstr "Gräfin Hildegunde gründete hier 1166 ein Kloster. Nach ihm heißt Meerbusch."
+
+msgid "Master Wolbero laid the first stone in 1209. The dome wears a Roman soldier: Quirinus."
+msgstr "Meister Wolbero legte 1209 den Grundstein. Auf der Kuppel steht Quirinus als römischer Soldat."
+
+msgid "An insurance company's tower of glass from 1998."
+msgstr "Der gläserne Turm einer Versicherung, gebaut 1998."
+
+msgid "125 m: the tallest office building of the city, opened in 2001."
+msgstr "125 m: das höchste Bürohaus der Stadt, eröffnet 2001."
+
+msgid "89 m of glass from 2009, rounded at every corner."
+msgstr "89 m Glas von 2009, an allen Ecken rund."
+
+msgid "One of the first towers in Germany with a curtain of glass and steel, 1958."
+msgstr "Eines der ersten deutschen Hochhäuser mit einer Haut aus Glas und Stahl, 1958."
+
+msgid "Parliament until 1988, now a museum of modern art: K21."
+msgstr "Bis 1988 Landtag, heute ein Museum für moderne Kunst: K21."
+
+msgid "One clock for the time, one for the water level of the Rhine."
+msgstr "Eine Uhr für die Zeit, eine für den Wasserstand des Rheins."
+
+msgid "An air-raid shelter that a priest turned into a church after the war."
+msgstr "Ein Luftschutzbunker, den ein Pfarrer nach dem Krieg zur Kirche machte."
+
+msgid "Triton has been hunting his fish at the end of the Kö since 1902."
+msgstr "Seit 1902 jagt Triton am Ende der Kö seinen Fisch."
+
+msgid "A castle with a moat from the 12th century, once home of the lords of Linn."
+msgstr "Eine Wasserburg aus dem 12. Jahrhundert, einst Sitz der Herren von Linn."
+
+msgid "Called the fat tower, it guarded the town wall. Ratingen has been a town since 1276."
+msgstr "Der dicke Turm bewachte die Stadtmauer. Ratingen ist seit 1276 eine Stadt."
+
+msgid "Consecrated in 1236, when Gerresheim was more important than Düsseldorf."
+msgstr "1236 geweiht, als Gerresheim noch wichtiger war als Düsseldorf."
+
+msgid "Emperor Barbarossa took tolls from ships here. Blown up in 1702."
+msgstr "Kaiser Barbarossa nahm hier Zoll von den Schiffen. 1702 wurde sie gesprengt."
+
+msgid "In 1856 workers found the bones here that gave a whole kind of human its name."
+msgstr "1856 fanden Arbeiter hier Knochen, nach denen eine ganze Menschenart heißt."
+
+msgid "The city's first cable-stayed bridge, from 1957."
+msgstr "Die erste Schrägseilbrücke der Stadt, von 1957."
+
+msgid "In April 1976 the finished bridge was pushed 47 m sideways into its place."
+msgstr "Im April 1976 wurde die fertige Brücke 47 m seitwärts an ihren Platz geschoben."
+
+msgid "Its four slim pylons are 114 m tall. Opened in 1969."
+msgstr "Ihre schlanken Pylone sind 114 m hoch. Eröffnet 1969."
+
+msgid "The pylons are short and lie like a V, so that aeroplanes have room above."
+msgstr "Die Pylone sind niedrig wie ein liegendes V, damit Flugzeuge darüber Platz haben."
+
+msgid "Its pylon is an upside-down Y, 146 m tall."
+msgstr "Ihr Pylon ist ein umgedrehtes Y, 146 m hoch."
+
+msgid "Trains between Düsseldorf and Neuss cross the Rhine here."
+msgstr "Hier fahren die Züge zwischen Düsseldorf und Neuss über den Rhein."
+
+msgid "Until 2006 it was simply called Südbrücke, the southern bridge."
+msgstr "Bis 2006 hieß sie einfach Südbrücke."
+
+msgid "From 1936, and protected as a monument."
+msgstr "Von 1936 und unter Denkmalschutz."
