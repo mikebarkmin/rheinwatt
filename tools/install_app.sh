@@ -28,6 +28,7 @@ trap 'rm -f "$work/cycloride.pck" "$work/log"; rmdir "$work"' EXIT
 echo "Packing ..."
 godot --headless --path "$here" --import >"$work/log" 2>&1 || { cat "$work/log"; exit 1; }
 godot --headless --path "$here" --export-pack Linux "$work/cycloride.pck" >"$work/log" 2>&1 || { cat "$work/log"; exit 1; }
+cd "$work"      # in the project's folder Godot would find there what the package lacks
 godot --headless --main-pack "$work/cycloride.pck" -s "$here/tools/check_app.gd" 2>&1 | grep '^ok\|FAIL\|ERROR' || true
 godot --headless --main-pack "$work/cycloride.pck" -s "$here/tools/check_app.gd" >/dev/null 2>&1 || { echo "Not installed."; exit 1; }
 

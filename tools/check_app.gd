@@ -14,10 +14,22 @@ func _init() -> void:
 	for f in files:
 		for n: String in NEVER: if n in f.to_lower(): wrong.append("must not be in it: " + f)
 		if f.get_extension() == "gpx" and not f.begins_with("res://routes/"): wrong.append("a route that is not part of the game: " + f)
+	# every file that the code names must be there, and as it is, unless Godot loads it itself
+	var names := RegEx.create_from_string("(preload|load|exists)?\\(?\"(res://[\\w/.-]+\\.\\w+)\"")
+	var named := {}
+	for f in files:
+		if f.get_extension() != "gd": continue
+		for m in names.search_all(FileAccess.get_file_as_string(f)):
+			var file := m.get_string(2)
+			if file == "res://project.godot": continue
+			named[file] = true
+			if m.get_string(1) in ["preload", "load", "exists"] and ResourceLoader.exists(file): continue
+			if FileAccess.get_file_as_bytes(file).is_empty() and not ResourceLoader.exists(file) or file.get_extension() in ["png", "webp", "jpg"] and m.get_string(1) == "" and FileAccess.get_file_as_bytes(file).is_empty(): wrong.append("missing: %s, named in %s" % [file, f])
+	if named.size() < 20: wrong.append("the code could not be read")
 	var script := Sensors.bridge()
 	if script.begins_with("res://") or not FileAccess.file_exists(script): wrong.append("the program for the sensors does not come out of the package: " + script)
 	for w: String in wrong: printerr("FAIL ", w)
-	if wrong.is_empty(): print("ok    %d files, nothing missing, nothing private, sensors: %s" % [files.size(), script])
+	if wrong.is_empty(): print("ok    %d files, %d named in the code, nothing missing, nothing private, sensors: %s" % [files.size(), named.size(), script])
 	quit(mini(wrong.size(), 1))
 
 
