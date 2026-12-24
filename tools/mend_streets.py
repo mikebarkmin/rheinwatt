@@ -3,6 +3,8 @@
     python3 tools/mend_streets.py land       # paths that cut metres deep into a hillside, or run on a dam that nobody built, go back onto the land
     python3 tools/mend_streets.py room FILE  # at the places in FILE (a line "LAT LON" each) streets give way to the houses, or become narrower there; needs shapely and zstandard too
 
+    python3 tools/mend_streets.py passage LAT LON [METRES]      # the street there leads through a house, which gets a gate
+
 A second run finds nothing more to do. Single places: tools/edit_streets.py."""
 import heapq, sys
 from collections import defaultdict
@@ -184,12 +186,25 @@ def room(head, s, places):
     return packed(head, {**s, "nodes": P.astype("f4")})
 
 
+def passage(head, s, lat, lon, far="6"):
+    """The pieces within `far` metres (cut there) lead through the houses, which open a gate for them."""
+    P = s["nodes"].reshape(-1, 3).astype(float); A, B, W = s["sa"], s["sb"], s["sway"]; p = place(lat, lon); far = float(far)
+    a, d = P[A][:, [0, 2]], (P[B] - P[A])[:, [0, 2]]; t = np.clip(((p - a) * d).sum(1) / np.maximum((d * d).sum(1), .01), 0, 1); i = int(np.where((s["sride"] > 0) & (s["kind"][W] < RAIL), np.hypot(*(a + d * t[:, None] - p).T), 1e9).argmin()); way = W[i]
+    split = {}
+    for k in np.flatnonzero(W == way):
+        dd = d[k] @ d[k]; b = 2 * (a[k] - p) @ d[k]; c = (a[k] - p) @ (a[k] - p) - far * far; q = b * b - 4 * dd * c
+        if q > 0: split[int(k)] = [((-b + x * q ** .5) / 2 / dd, None) for x in (-1, 1)]
+    s = with_points(head, s, P, split); P = s["nodes"].reshape(-1, 3); m = (P[s["sa"]] + P[s["sb"]])[:, [0, 2]] / 2
+    k = np.flatnonzero((s["sway"] == way) & (np.hypot(*(m - p).T) < far)); print(len(k), "pieces of way", way, "lead through a house")
+    return packed(head, own_way(s, k, flags=int(s["flags"][way]) | 32))
+
+
 def main(what, *rest):
     path = rest[-1] if rest and rest[-1].endswith(".bin") else FILE; head, s = read(path)
-    s = {"land": lay, "room": room}[what](head, s, *(x for x in rest if x != path))
+    s = {"land": lay, "room": room, "passage": passage}[what](head, s, *(x for x in rest if x != path))
     write(path, head, s)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room"): sys.exit(__doc__)
+    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage"): sys.exit(__doc__)
     main(*sys.argv[1:])
