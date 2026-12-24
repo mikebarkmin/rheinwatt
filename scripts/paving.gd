@@ -46,6 +46,7 @@ var n := PackedVector3Array()
 var c := PackedColorArray()
 var edge_v := PackedVector3Array() # the strips that run out into the land
 var edge_c := PackedColorArray()
+var runs := []                     # [first corner in v, street or -1, whether its edges count]: for the patterns in ground.gdshader
 
 
 static func tone(streets: Streets, way: int) -> Color:
@@ -99,7 +100,10 @@ func build(ground: Image, beds := []) -> Dictionary:
 	_all()
 	for b: Array in beds:
 		_bed(b[0], b[1], b[2])
-	return {road = _arrays(v, n, c, base.posmod(4096.0)), edge = _arrays(edge_v, PackedVector3Array(), edge_c, base)}
+	var road := _arrays(v, n, c, base.posmod(4096.0))
+	if not road.is_empty():
+		_lanes(road)
+	return {road = road, edge = _arrays(edge_v, PackedVector3Array(), edge_c, base)}
 
 
 func _init(streets: Streets, from: Vector2, wide: float) -> void:
@@ -130,6 +134,35 @@ func _arrays(points: PackedVector3Array, ups: PackedVector3Array, tones: PackedC
 	a[Mesh.ARRAY_COLOR] = tones
 	a[Mesh.ARRAY_TEX_UV] = spots
 	return a
+
+
+## Where each corner lies in its street, for the patterns: UV2 = metres to the right of its middle and along it, alpha = half the width
+## of the roadway or path / 12.8, or 1 where there is no edge.
+func _lanes(road: Array) -> void:
+	var tones: PackedColorArray = road[Mesh.ARRAY_COLOR]
+	var spots: PackedVector2Array = (road[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
+	for k in runs.size():
+		var s: int = runs[k][1]
+		if s < 0:
+			break
+		var a := net.flat(net.sa[s])
+		var t := (net.flat(net.sb[s]) - a).normalized()
+		var far := 0.0                 # the pattern goes on from piece to piece
+		var w := s - 1
+		while w >= 0 and net.sway[w] == net.sway[s]:
+			far += net.flat(net.sa[w]).distance_to(net.flat(net.sb[w]))
+			w -= 1
+		a -= base
+		far -= a.dot(t)
+		var side := Vector2(-t.y, t.x)
+		var off := -a.dot(side)
+		var half := clampf(net.width[net.sway[s]] / 20.0 / 12.8, 0.02, 0.97) if runs[k][2] else 1.0
+		for i in range(runs[k][0], runs[k + 1][0]):
+			var p := Vector2(v[i].x, v[i].z)
+			spots[i] = Vector2(p.dot(side) + off, p.dot(t) + far)
+			tones[i].a = half
+	road[Mesh.ARRAY_COLOR] = tones
+	road[Mesh.ARRAY_TEX_UV2] = spots
 
 
 func _all() -> void:
@@ -164,10 +197,13 @@ func _all() -> void:
 	for x: Array in corners:           # before the streets, whose pavements they cut
 		(roads if x[1] else trails).append([-1, _box(x[0]), x[0], x[3], 0.0 if x[1] else PATH])
 	for x: Array in mine:
+		runs.append([v.size(), x[0], true])
 		_street(x, box)
 	for x: Array in corners:
 		if box.has_point(x[0][0]):
+			runs.append([v.size(), x[8], false])
 			_corner(x)
+	runs.append([v.size(), -1, false])
 	_lay_rims()
 
 

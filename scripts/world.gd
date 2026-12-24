@@ -41,22 +41,18 @@ var credit := Label.new()
 var facade_mat := ShaderMaterial.new()
 var lamp: Mesh
 
-var ground_mat: ShaderMaterial
-var road_mat: ShaderMaterial
+var ground_mat := ShaderMaterial.new()
+var road_mat := ShaderMaterial.new()
 var guide_mat := ShaderMaterial.new()
-var trunk_mat := Cyclist.cel(Color("8b5a44"), 0, 2.0)
 var rock_mat := Cyclist.cel(Color("a7adc4"), 0, 2.0)
 var tuft_mat := Cyclist.cel(Color.WHITE, 0, 0)
 var flower_mat := Cyclist.cel(Color.WHITE, 0, 0)
-var verge_mat := Cyclist.cel(Color.WHITE, 0, 0)
+var verge_mat := ShaderMaterial.new()
 var meadow: Mesh
 var corn: Mesh
 var _verge := []                # pieces of the strip beside the road being made
-var crown_mats: Array[ShaderMaterial] = []
-var crowns: Array[Mesh] = []
-var trunk: Mesh
-var far_crowns: Array[Mesh] = []   # the same with few triangles
-var far_trunk: Mesh
+var tree_mats: Array[ShaderMaterial] = []      # one for each kind in Flora
+static var _models := []           # of the trees: [near, the same with few triangles]
 var rock: Mesh
 var tuft: Mesh
 var flower: Mesh
@@ -72,29 +68,15 @@ var deck_mat := Cyclist.cel(Color.WHITE, 0, 0)
 
 
 func _init() -> void:
-	ground_mat = Cyclist.cel(Color("6cc644"), 0, 0)
-	ground_mat.set_shader_parameter("patches", true)
+	for m: ShaderMaterial in [ground_mat, road_mat, verge_mat]: m.shader = preload("res://shaders/ground.gdshader")
+	ground_mat.set_shader_parameter("what", 3)
+	ground_mat.set_shader_parameter("col", Color("6cc644"))
 	ground_mat.set_shader_parameter("cut", 0.42)
 	ground_mat.set_shader_parameter("shade", Vector3(0.42, 0.60, 0.72))
-	road_mat = Cyclist.cel(Color.WHITE, 0, 0)
-	road_mat.set_shader_parameter("vertex_colors", true)
-	road_mat.set_shader_parameter("asphalt", true)
-	for k in 3:
-		crowns.append([Props.oak(1), Props.oak(2), Props.conifer()][k])
-		far_crowns.append([Props.oak(1, true), Props.oak(2, true), Props.conifer(true)][k])
-		var m := Cyclist.cel([Color("35a85a"), Color("5cbf45"), Color("1f8a66")][k], 0, 2.2)
-		m.set_shader_parameter("shade", Vector3(0.42, 0.58, 0.78))
-		m.set_shader_parameter("cut", 0.12)
-		m.set_shader_parameter("leafy", [1.5, 1.5, 0.7][k])
-		m.set_shader_parameter("sunny", 1.0)
-		# leaves right in front of the camera dissolve, so the rider stays in view
-		_dissolve(m)
-		m.set_shader_parameter("vertex_colors", true)     # tint of each tree
-		m.set_shader_parameter("kind", 1 if k < 2 else 2)
-		crown_mats.append(m)
-	_dissolve(trunk_mat)
-	trunk = Props.trunk()
-	far_trunk = Props.trunk(true)
+	road_mat.set_shader_parameter("what", 1)
+	if _models.is_empty():
+		for k in Flora.COUNT: _models.append([Flora.mesh(k), Flora.mesh(k, true)])
+	for k in Flora.COUNT: tree_mats.append(Flora.material(k))
 	rock = Props.rock()
 	rock_mat.set_shader_parameter("leafy", 0.5)
 	rock_mat.set_shader_parameter("sunny", 0.5)
@@ -108,8 +90,7 @@ func _init() -> void:
 	_wild.frequency = 0.02
 	meadow = Props.stalks(false)
 	corn = Props.stalks(true)
-	verge_mat.set_shader_parameter("vertex_colors", true)
-	verge_mat.set_shader_parameter("verge", true)
+	verge_mat.set_shader_parameter("what", 2)
 	verge_mat.set_shader_parameter("cut", 0.42)      # as the ground
 	verge_mat.set_shader_parameter("shade", Vector3(0.42, 0.60, 0.72))
 	post = Props.post()
@@ -400,7 +381,8 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 		node.set_meta("heights", data.verts)
 		node.set_meta("rings", data.get("rings", []))
 		mat = ground_mat.duplicate()
-		mat.set_shader_parameter("painted", true)
+		mat.set_shader_parameter("what", 0)
+		mat.set_shader_parameter("stuffs", ImageTexture.create_from_image(data.stuffs))
 		mat.set_shader_parameter("ground", ImageTexture.create_from_image(data.ground))
 		_scatter(node, lamp, post_mat, data.lamps)
 		for t in data.stops:       # the yellow and green H of German stops
@@ -460,13 +442,15 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 			_mesh(node, b, facade_mat)
 	_mesh(node, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Shore.show(node, data)
-	for k in 3:
-		if data.trees[k].is_empty():
-			continue
-		for pair in [[_scatter(node, crowns[k], crown_mats[k], data.trees[k], true), _scatter(node, far_crowns[k], crown_mats[k], data.trees[k], true)],
-				[_scatter(node, trunk, trunk_mat, data.trees[k], true), _scatter(node, far_trunk, trunk_mat, data.trees[k], true)]]:
-			pair[0].visibility_range_end = 135.0       # measured from the middle of the chunk
-			pair[1].visibility_range_begin = 135.0
+	for k in Flora.COUNT:
+		if not data.trees[k].is_empty():
+			var near := _scatter(node, _models[k][0], tree_mats[k], data.trees[k], true)
+			var far := _scatter(node, _models[k][1], tree_mats[k], data.trees[k], true)
+			near.custom_aabb = near.get_aabb().merge(far.get_aabb())      # the range is measured from its middle: both must change over at once
+			far.custom_aabb = near.custom_aabb
+			near.visibility_range_end = Flora.NEAR
+			far.visibility_range_begin = Flora.NEAR
+			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_scatter(node, rock, rock_mat, data.rocks)
 	for pair in [[tuft, tuft_mat, data.tufts], [flower, flower_mat, data.flowers]]:
 		var m := _scatter(node, pair[0], pair[1], pair[2])
@@ -479,24 +463,9 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 	return node
 
 
-## Lets a material dissolve right in front of the camera.
-static func _dissolve(m: ShaderMaterial) -> void:
-	var leaves := Shader.new()
-	leaves.code = m.shader.code.replace("	vec3 c = col.rgb;\n", "	vec3 c = col.rgb;\n	if (length(VERTEX) < clear + fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) * 1.5) discard;\n").replace("varying vec3 local;", "uniform float clear = 0.0;\nvarying vec3 local;")
-	m.shader = leaves
-	var line := ShaderMaterial.new()
-	var ink := Shader.new()
-	ink.code = Cyclist.INK.code.replace("void fragment() {", "uniform float clear = 0.0;\nvoid fragment() { if (length(VERTEX) < clear + 1.5) discard;")
-	line.shader = ink
-	line.set_shader_parameter("px", 2.2)
-	m.next_pass = line
-
-
 ## No leaves closer to the camera than this.
 func clear_leaves(metres: float) -> void:
-	trunk_mat.set_shader_parameter("clear", minf(metres, 2.4))
-	trunk_mat.next_pass.set_shader_parameter("clear", minf(metres, 2.4))
-	for m in crown_mats:
+	for m in tree_mats:
 		m.set_shader_parameter("clear", metres)
 		m.next_pass.set_shader_parameter("clear", metres)
 

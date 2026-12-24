@@ -24,6 +24,7 @@ global uniform float lamps;
 global uniform float autumn;    // see scripts/weather.gd
 global uniform float snow;
 global uniform float wet;
+global uniform float frost;
 global uniform vec4 haze_paint : source_color;
 uniform int kind = 0;       // what the seasons do to it: 1 leaves, 2 needles, 3 grass, 4 flowers, 5 things that stand outside
 varying flat float luck;     // of each tree
@@ -42,7 +43,7 @@ float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-void vertex() { local = VERTEX; luck = fract(sin(dot(floor(MODEL_MATRIX[3].xz * 0.5), vec2(12.99, 78.23))) * 4375.85); if (kind == 4) VERTEX *= 1.0 - step(0.3, max(autumn, snow)); if (loose > 0.0) VERTEX = blown(VERTEX); }
+void vertex() { local = VERTEX; luck = fract(sin(dot(floor(MODEL_MATRIX[3].xz * 0.5), vec2(12.99, 78.23))) * 4375.85); if (kind == 4) VERTEX *= 1.0 - step(0.3, max(autumn, max(snow, frost))); if (loose > 0.0) VERTEX = blown(VERTEX); }
 void fragment() {
 	vec3 c = col.rgb;
 	if (textured) c = texture(tex, UV).rgb;
@@ -102,6 +103,7 @@ void fragment() {
 		float near = 1.0 - smoothstep(6.0, 16.0, -VERTEX.z);
 		c *= 1.0 - 0.16 * near * smoothstep(0.80, 0.84, vn(UV * 26.0));
 	}
+	if (kind == 3) c = mix(c, vec3(0.62, 0.70, 0.52), frost * 0.6);
 	if (autumn + snow + wet > 0.0) {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		bool land = patches || painted || verge;

@@ -3,6 +3,16 @@ class_name OsmLand extends RefCounted
 ## sorted into terrain chunks. Built on a worker thread and never changed afterwards.
 
 enum Kind {OPEN, GRASS, WOOD, WATER, HARD, FIELD, SAND, TOWN}
+## What it is made of, for the patterns in shaders/ground.gdshader (same order there).
+enum Stuff {LAWN, MEADOW, WOOD, ASPHALT, SLABS, COBBLES, GRAVEL, SAND, COURT, PLATES, FIELD, GARDEN, NONE, BRICKS}
+const MADE := {"98ca58": Stuff.MEADOW, "74ad52": Stuff.MEADOW, "6fb64f": Stuff.MEADOW,
+	"838896": Stuff.ASPHALT, "9a9ba4": Stuff.ASPHALT, "8a90ab": Stuff.ASPHALT, "bab3ac": Stuff.COBBLES, "c39a84": Stuff.BRICKS,
+	"b4b3b2": Stuff.PLATES, "b9b9b8": Stuff.PLATES, "b3b2ae": Stuff.PLATES, "a9a8a8": Stuff.PLATES,
+	"b4aa9d": Stuff.GRAVEL, "cdbd9c": Stuff.GRAVEL, "c9bfae": Stuff.GRAVEL, "d2c4a4": Stuff.GRAVEL, "d3bd8d": Stuff.GRAVEL, "aaa598": Stuff.GRAVEL, "cbbc9d": Stuff.GRAVEL,
+	"dcc797": Stuff.SAND, "d9cdb2": Stuff.SAND, "9b7552": Stuff.SAND, "e3cf9d": Stuff.SAND, "bd9a6c": Stuff.SAND, "b98f63": Stuff.SAND,
+	"cd6a44": Stuff.COURT, "c4604c": Stuff.COURT, "4f86b8": Stuff.COURT, "58ab5c": Stuff.COURT, "5f9f46": Stuff.COURT, "74c95a": Stuff.LAWN}
+const PAVED := {"sett": "bab3ac", "cobblestone": "bab3ac", "unhewn_cobblestone": "bab3ac", "bricks": "c39a84", "asphalt": "9a9ba4", "concrete": "b3b2ae", "concrete:plates": "b3b2ae",
+	"compacted": "d2c4a4", "fine_gravel": "d2c4a4", "gravel": "d2c4a4", "pebblestone": "d2c4a4"}      # squares
 
 const SIZE := ChunkBuilder.SIZE
 const PX := 192                    # ground picture per chunk, 0.5 m a pixel
@@ -245,13 +255,14 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 	var look := []                 # order, colour, kind
 	match use:
 		"residential", "garages", "cemetery", "education", "religious", "military": look = [0, Color("a9cf86"), Kind.TOWN]
-		"commercial", "retail", "industrial", "depot": look = [0, Color("a6a6aa"), Kind.HARD]
+		"commercial", "retail", "industrial", "depot": look = [0, Color("b4b3b2"), Kind.HARD]
 		"railway": look = [0, Color("b4aa9d"), Kind.HARD]
 		"construction", "brownfield", "landfill", "quarry": look = [0, Color("cdbd9c"), Kind.HARD]
 		"fairground": look = [0, Color("c9bfae"), Kind.HARD]
 		"farmyard": look = [1.2, Color("c9bfae"), Kind.HARD]
 		"farmland", "vineyard", "plant_nursery": look = [1, Color("e3c95c"), Kind.FIELD]
-		"grass", "meadow", "orchard", "village_green", "recreation_ground", "park", "garden", "golf_course", "grassland", "allotments", "nature_reserve", "flowerbed": look = [2 if use not in ["park", "nature_reserve"] else 1, Color("7fd257"), Kind.GRASS]
+		"meadow", "grassland": look = [2, Color("98ca58"), Kind.GRASS]
+		"grass", "orchard", "village_green", "recreation_ground", "park", "garden", "golf_course", "allotments", "nature_reserve", "flowerbed": look = [2 if use not in ["park", "nature_reserve"] else 1, Color("7fd257"), Kind.GRASS]
 		"forest", "wood": look = [3, Color("8f9a55"), Kind.WOOD]      # old leaves and moss
 		"scrub", "heath", "wetland", "shrubbery": look = [2.5, Color("6fb64f"), Kind.GRASS]
 		"water", "basin", "reservoir", "bay", "swimming_pool": look = [4, Color("55b9ec"), Kind.WATER]
@@ -268,7 +279,7 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 	if known and look and look[2] == Kind.WATER and use not in ["bay", "swimming_pool"] and _size(rings[0]) >= 40.0:
 		return                     # Shore draws it
 	if tags.get("highway") in ["pedestrian", "footway", "service", "path", "platform", "living_street"] or tags.get("place") == "square" and look.is_empty() or tags.get("amenity") == "marketplace":
-		look = [5 if tags.has("highway") else 0.9, Color("c9c3b8"), Kind.HARD]
+		look = [5 if tags.has("highway") else 0.9, Color(str(PAVED.get(tags.get("surface", ""), "c9c3b8"))), Kind.HARD]
 	elif tags.has("area:highway") and look.is_empty():
 		match tags["area:highway"]:
 			"footway", "pedestrian", "path", "steps", "ramp", "cycleway", "living_street": look = [5, Color("c9c3b8"), Kind.HARD]
@@ -746,10 +757,10 @@ static func gather(lands: Array, key: Vector2i) -> Dictionary:
 	return out
 
 
-## Returns [colour picture, kind picture] of the ground.
+## Returns [colour picture, kind picture] of the ground. The second holds kind + 8 * stuff in red and the direction of paving in green.
 static func paint(key: Vector2i, found: Dictionary) -> Array[Image]:
 	var look := Image.create_empty(PX, PX, false, Image.FORMAT_RGBA8)
-	var kinds := Image.create_empty(PX, PX, false, Image.FORMAT_R8)
+	var kinds := Image.create_empty(PX, PX, false, Image.FORMAT_RG8)
 	var base := Vector2(key) * SIZE
 	var list: Array = found.areas + found.lines
 	list.sort_custom(func(a, b): return a[1] < b[1] if a[1] != b[1] else a[0] < b[0])
@@ -852,6 +863,24 @@ static func _sow(look: Image, kinds: Image, base: Vector2, x: Array) -> void:
 				_fill(look, null, base, inside, paint, Kind.FIELD)
 
 
+static func _stuff(c: Color, kind: int) -> int:
+	match kind:
+		Kind.WOOD: return Stuff.WOOD
+		Kind.WATER: return Stuff.NONE
+		Kind.FIELD: return Stuff.FIELD
+	return MADE.get(c.to_html(false), [Stuff.LAWN, Stuff.LAWN, 0, 0, Stuff.SLABS, 0, Stuff.SAND, Stuff.LAWN][kind])
+
+
+## The direction of the longest edge, 0..254/255 for half a turn: paving lies along it.
+static func _turn(rings: Array) -> float:
+	var edge := Vector2.RIGHT * 0.01
+	for ring: PackedVector2Array in rings:
+		for i in range(1, ring.size()):
+			if ring[i].distance_squared_to(ring[i - 1]) > edge.length_squared():
+				edge = ring[i] - ring[i - 1]
+	return fposmod(edge.angle(), PI) / PI * 254.0 / 255.0
+
+
 static func _fill(look: Variant, kinds: Variant, base: Vector2, rings: Array, c: Color, kind: int) -> void:
 	var frame := PackedVector2Array([base, base + Vector2(SIZE, 0), base + Vector2(SIZE, SIZE), base + Vector2(0, SIZE)])
 	var edges := []
@@ -869,7 +898,8 @@ static func _fill(look: Variant, kinds: Variant, base: Vector2, rings: Array, c:
 					edges.append([a, b] if a.y < b.y else [b, a])
 					top = minf(top, minf(a.y, b.y))
 					low = maxf(low, maxf(a.y, b.y))
-	var tone := Color(kind / 255.0, 0, 0)
+	var stuff := _stuff(c, kind)
+	var tone := Color((kind + 8 * stuff) / 255.0, _turn(rings) if stuff in [Stuff.SLABS, Stuff.COBBLES, Stuff.BRICKS, Stuff.PLATES] else 0.0, 0)
 	if kind == Kind.WATER:         # the shader knows water by its alpha
 		c = Color(c.r * 0.8, c.g * 0.8, c.b * 0.8, 0.8)
 	elif kind == Kind.FIELD:       # and a field, where it draws the rows
