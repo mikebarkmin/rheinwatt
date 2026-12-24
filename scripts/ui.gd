@@ -249,7 +249,7 @@ func _build_menu() -> void:
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
 	var top := HBoxContainer.new()
-	var name := _label("CYCLORIDE", 36)
+	var name := _label("RHEINWATT", 36)
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name)
 	for id: String in Lang.ALL:

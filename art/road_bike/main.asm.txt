@@ -1,5 +1,5 @@
 partdown 2
-assembly "Cycloride road bike" {
+assembly "Rheinwatt road bike" {
   use frameset = part("frameset.part")
   use stays = part("stays.part")
   use fork = part("fork.part")

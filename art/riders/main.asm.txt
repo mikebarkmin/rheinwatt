@@ -1,5 +1,5 @@
 partdown 2
-assembly "Cycloride riders" {
+assembly "Rheinwatt riders" {
   use jersey_white = part("jersey_white.part")
   use jersey_stripe = part("jersey_stripe.part")
   use jersey_blue = part("jersey_blue.part")

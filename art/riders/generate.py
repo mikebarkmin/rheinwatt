@@ -285,7 +285,7 @@ part('helmet_liner','Helmet liner','#565d74','hard','Dark foam, seen through the
 # --- assembly
 HEADPOS=P(325,1655);TIE=(0,150,-14)
 HS=1.0
-asm='partdown 2\nassembly "Cycloride riders" {\n'
+asm='partdown 2\nassembly "Rheinwatt riders" {\n'
 HEAD=('head','hair','helmet','helmet_red','helmet_blue','helmet_liner','helmet_straps','eye_white','eye_shade','eye_crease','lip','eye_iris','eye_iris_mid','eye_iris_glow','eye_iris_light','eye_pupil','eye_glint','lashes','brows','mouth','blush');TAIL=('ponytail','hair_tie')
 SHARED=[p for p in parts if p.startswith(('hand_','glove','shoe','helmet')) and p!='helmet_straps']
 t=tilt

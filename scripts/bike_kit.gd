@@ -14,7 +14,7 @@ const BIKES := {
 		"mass": 9.0,
 		"rear": Vector2(-0.42, 0.34), "front": Vector2(0.60, 0.34), "wheel": 0.340,
 		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937), "tail_lamp": Vector2(-0.192, 0.800),
-		"label": "CYCLORIDE",
+		"label": "RHEINWATT",
 		"bottles": [[Vector2(-0.0547, 0.4388), Vector2(-0.7169, 0.6972)], [Vector2(0.0006, 0.4984), Vector2(0.2915, 0.9566)]],
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.575, 0.872, 0.13), Vector3(0.535, 0.845, 0.06), Vector3(0.448, 0.770, 0.012)]],
 		"single": [],

@@ -1,5 +1,5 @@
 partdown 2
-assembly "Cycloride cross bike" {
+assembly "Rheinwatt cross bike" {
   use frameset = part("frameset.part")
   use stays = part("stays.part")
   use stay_paint = part("stay_paint.part")

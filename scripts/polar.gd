@@ -103,7 +103,7 @@ func _welcome(peer: StreamPeerTCP) -> void:
 	for pair in asked.get_slice("?", 1).split("&"): given[pair.get_slice("=", 0)] = pair.get_slice("=", 1).uri_decode()
 	var ours: bool = asked.begins_with("/polar?") and given.get("state", "") == _state and _state != ""
 	var good: bool = ours and given.get("code", "") != ""
-	var page := "<!doctype html><meta charset=utf-8><title>Cycloride</title><body style='font:20px sans-serif;background:#1a1c45;color:#fff;padding:3em'>%s" % Lang.t("Done. You can go back to Cycloride." if good else "Polar gave no permission. Go back to Cycloride and try again." if ours else "Nothing here.")
+	var page := "<!doctype html><meta charset=utf-8><title>Rheinwatt</title><body style='font:20px sans-serif;background:#1a1c45;color:#fff;padding:3em'>%s" % Lang.t("Done. You can go back to Rheinwatt." if good else "Polar gave no permission. Go back to Rheinwatt and try again." if ours else "Nothing here.")
 	peer.put_data(("HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % ["200 OK" if ours else "404 Not Found", page.to_utf8_buffer().size()]).to_utf8_buffer() + page.to_utf8_buffer())
 	await get_tree().create_timer(0.3).timeout
 	peer.disconnect_from_host()
@@ -124,7 +124,7 @@ func _welcome(peer: StreamPeerTCP) -> void:
 	_token = got[1].access_token
 	_user = str(int(got[1].x_user_id)) if got[1].get("x_user_id") is float else str(got[1].get("x_user_id", ""))
 	# Polar wants an own name for everybody: a random one tells it nothing
-	var known := await _ask(data + "/users", HTTPClient.METHOD_POST, _bearer() + ["Content-Type: application/json"], JSON.stringify({"member-id": "cycloride-" + Crypto.new().generate_random_bytes(8).hex_encode()}))
+	var known := await _ask(data + "/users", HTTPClient.METHOD_POST, _bearer() + ["Content-Type: application/json"], JSON.stringify({"member-id": "rheinwatt-" + Crypto.new().generate_random_bytes(8).hex_encode()}))
 	if who != rider: return
 	if not known[0] in [200, 201, 409]:           # 409: registered before
 		_token = ""

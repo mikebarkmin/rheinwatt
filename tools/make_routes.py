@@ -21,7 +21,7 @@ def write(slug, name, fn, metres, lat=46.5, lon=9.5):
         ele += 8 * grade
     (OUT / f"{slug}.gpx").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<gpx version="1.1" creator="Cycloride" xmlns="http://www.topografix.com/GPX/1/1">\n'
+        '<gpx version="1.1" creator="Rheinwatt" xmlns="http://www.topografix.com/GPX/1/1">\n'
         f"<trk><name>{name}</name><trkseg>\n" + "\n".join(rows) + "\n</trkseg></trk></gpx>\n")
 
 

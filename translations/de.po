@@ -447,8 +447,8 @@ msgstr "Burg Linn"
 msgid "By pulse"
 msgstr "Nach Puls"
 
-msgid "CYCLORIDE"
-msgstr "CYCLORIDE"
+msgid "RHEINWATT"
+msgstr "RHEINWATT"
 
 msgid "Cadence"
 msgstr "Trittfrequenz"
@@ -621,8 +621,8 @@ msgstr "Fertig"
 msgid "Done for today"
 msgstr "Für heute erledigt"
 
-msgid "Done. You can go back to Cycloride."
-msgstr "Fertig. Du kannst zu Cycloride zurückkehren."
+msgid "Done. You can go back to Rheinwatt."
+msgstr "Fertig. Du kannst zu Rheinwatt zurückkehren."
 
 msgid "Dots"
 msgstr "Punkte"
@@ -1365,8 +1365,8 @@ msgstr "Polar hat den Schlüssel nicht angenommen. Prüfe beide Teile"
 msgid "Polar gave no permission"
 msgstr "Polar hat keine Erlaubnis gegeben"
 
-msgid "Polar gave no permission. Go back to Cycloride and try again."
-msgstr "Polar hat keine Erlaubnis gegeben. Kehre zu Cycloride zurück und versuche es noch einmal."
+msgid "Polar gave no permission. Go back to Rheinwatt and try again."
+msgstr "Polar hat keine Erlaubnis gegeben. Kehre zu Rheinwatt zurück und versuche es noch einmal."
 
 msgid "Polar no longer gives permission. Connect again"
 msgstr "Polar gibt keine Erlaubnis mehr. Verbinde dich neu"

@@ -39,7 +39,7 @@ def main(folder, count=20):
         if os.path.exists(f"{out}/{name}.gpx") and name in names: name += " " + start[11:16].replace(":", "")
         names.add(name)
         with open(f"{out}/{name}.gpx", "w") as f:
-            f.write('<?xml version="1.0"?>\n<gpx version="1.1" creator="Cycloride"><trk><trkseg>\n')
+            f.write('<?xml version="1.0"?>\n<gpx version="1.1" creator="Rheinwatt"><trk><trkseg>\n')
             last = None
             for lat, lon, ele in way:                # a point every 5 m is enough
                 if last and math.hypot((lat - last[0]) * 111195, (lon - last[1]) * 69600) < 5: continue

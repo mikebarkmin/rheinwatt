@@ -1,6 +1,6 @@
 extends SceneTree
 ## Looks into the packed game: is everything in it that it reads by itself, and nothing private? Used by tools/install_app.sh:
-##   godot --headless --main-pack cycloride.pck -s tools/check_app.gd
+##   godot --headless --main-pack rheinwatt.pck -s tools/check_app.gd
 
 const NEEDS := ["bridge/sensor_bridge.py", "bridge/99-ant-usb.rules", "city/map/tours.json", "music/rock.kit", "music/rock.notes", "music/rock.json", "music/LICENSE.md", "voice/de.voice", "voice/en.voice", "voice/host_de.voice", "routes/oberkassel.gpx"]
 const NEVER := ["my_rides", "polar-user", "review", "reference", "komoot", "tests/", "art/", "scan.jsonl", ".codex", "scratch"]

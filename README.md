@@ -1,4 +1,4 @@
-# Cycloride
+# Rheinwatt
 
 Ride your own GPX tracks through an anime-style 3D world. Your measured power
 sets the speed, and hills slow you down. Built with Godot, with the
@@ -15,9 +15,9 @@ To have it in the app menu, with its own icon, run this once, and again after ch
 
     sh tools/install_app.sh                # --remove takes it away again; rides and settings stay
 
-It packs the game with the program for the sensors into one file under `~/.local/share/cycloride`, checks that nothing private is in it, and
-starts it with your installed Godot (command `cycloride`). Rides and settings are shared with the version you start from this folder. Put your
-own GPX files into `routes/` beside the saved rides, in `~/.local/share/godot/app_userdata/Cycloride`.
+It packs the game with the program for the sensors into one file under `~/.local/share/rheinwatt`, checks that nothing private is in it, and
+starts it with your installed Godot (command `rheinwatt`). Rides and settings are shared with the version you start from this folder. Put your
+own GPX files into `routes/` beside the saved rides, in `~/.local/share/godot/app_userdata/Rheinwatt`.
 
 Choose a route or press **Open GPX**, choose your sensors, bike and rider, then **Ride**.
 The route list includes GPX files in the project root and in `routes/`, regardless of extension case.
@@ -84,7 +84,7 @@ with arrows, bus and tram stops, and in yellow each new district or town; the bl
 numbers always says where you are. It works for any GPX file where
 OpenStreetMap has data; the sample route Oberkassel (Düsseldorf) shows it. The map is fetched 5 km
 at a time from the public server overpass-api.de, **which gets to see where your route runs**, and
-is kept in `~/.local/share/godot/app_userdata/Cycloride/osm/`, so each stretch is fetched only once.
+is kept in `~/.local/share/godot/app_userdata/Rheinwatt/osm/`, so each stretch is fetched only once.
 The server can take a minute; until then the land is plain. The switch is off by default.
 
 | Key | Action |
@@ -123,7 +123,7 @@ The road edges show the gradient where it is not flat: blue is downhill, then ye
 and red. On manual bikes, a banner suggests resistance changes during free riding.
 
 Rides are saved as CSV, one row per second, in
-`~/.local/share/godot/app_userdata/Cycloride/rides/`, and as FIT activities in `rides/fit/` there, which you can upload
+`~/.local/share/godot/app_userdata/Rheinwatt/rides/`, and as FIT activities in `rides/fit/` there, which you can upload
 to the usual training sites as a virtual ride.
 
 ## How it feels
@@ -294,7 +294,7 @@ devices omit optional fields. A missing measurement never switches to another
 sensor. **Remove** forgets a device for this rider and turns off its assignments.
 Previous settings are imported when you open the rider profile.
 
-With an external meter and a GR7 connected, Cycloride saves stable five-second
+With an external meter and a GR7 connected, Rheinwatt saves stable five-second
 samples in `user://gr7_calibration.cfg`, grouped by bike, level and 5 rpm cadence
 bin. Riders share this data. Gradient cues still use the route alone.
 
