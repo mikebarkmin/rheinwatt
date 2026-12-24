@@ -288,6 +288,9 @@ const SITES := {
 	k20 = {center = true, at = [51.228489, 6.775930], base = 34.6, far = false, reach = 78.0, tall = 22.6},
 	andreas = {center = true, at = [51.227320, 6.775168], base = 34.5, far = true, reach = 34.0, tall = 42.5},
 	ratinger_tor = {center = true, bare = true, at = [51.229774, 6.777509], base = 37.6, far = false, reach = 26.0, tall = 9.4, clear = [[-1.5, -15.9, 2.0], [4.9, 13.1, 2.0], [6.0, 18.2, 2.0]]},
+	xmas_market = {center = true, bare = true, season = "christmas", at = [51.225862, 6.771920], base = 34.0, far = false, reach = 27.0, tall = 13.5},
+	xmas_koe = {center = true, bare = true, season = "christmas", at = [51.224650, 6.778830], base = 36.0, far = false, reach = 200.0, tall = 13.8},
+	wheel = {center = true, bare = true, season = "christmas", at = [51.227141, 6.771250], base = 35.4, far = true, reach = 12.5, tall = 24.7},
 	langst_ferry = {plot = false, at = [51.298443, 6.724793], base = 26.1, far = false, reach = 54.0, tall = 10.4},
 	belsen_pavillon = {at = [51.231496, 6.747300], base = 35.15, far = false, reach = 8.0, tall = 4.3},
 	hubertus = {at = [51.348155, 6.753301], base = 35.1, far = false, reach = 7.2, tall = 14.5},
@@ -409,6 +412,7 @@ static func make(id: String) -> Node3D:
 	if id == "cinestar": Cinema.lettering(node)
 	if WORDS.has(id): _lettering(node, id)
 	if id == "rheinturm": node.add_child(LightClock.new())
+	elif id == "wheel": node.add_child(Wheel.new())
 	for k in 2:
 		if m[k] == null: continue
 		var i := MeshInstance3D.new()

@@ -167,7 +167,10 @@ void fragment() {
 		vec3 j = vec3(vn(local.xy * 3.4 + local.z), vn(local.zy * 3.4 + 7.0), vn(local.xz * 3.4 + 13.0)) - 0.5;
 		NORMAL = normalize(NORMAL + j * leafy);
 	}
-	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) EMISSION = vec3(1.0, 0.80, 0.48) * lamps;      // Furniture.BULB
+	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) {
+		EMISSION = vec3(1.0, 0.80, 0.48) * lamps;
+		c *= 1.0 - 0.85 * lamps;
+	}      // Furniture.BULB
 	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, panes) < 0.02) EMISSION = vec3(0.95, 0.80, 0.50) * lamps;
 	if (backlight > 0.0) {          // the bike computer: light behind its screen from the evening on
 		float on = smoothstep(0.2, 0.42, lamps) * backlight;

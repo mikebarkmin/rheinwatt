@@ -301,9 +301,8 @@ static func _altstadt(k: Landmarks.Kit) -> void:
 	var y := func(p: Vector2) -> float: return _land(p, 34.5) - base
 	var shades := [Color("c8322e"), Color("f2ead6"), Color("2f6b45"), Color("e2a22c")]
 	# [from, to, how many, colour or -1 for bare tables]
-	for row: Array in [[Vector2(1541, 1470), Vector2(1547, 1490), 5, 0], [Vector2(1555.5, 1555), Vector2(1557, 1590), 0, 1],
-			[Vector2(1564, 1549.5), Vector2(1612, 1545), 12, 0], [Vector2(1566, 1541.8), Vector2(1610, 1537.8), 11, 2],
-			[Vector2(1562, 1457.6), Vector2(1628, 1446.8), 13, 3], [Vector2(1566, 1466.6), Vector2(1622, 1457.4), 12, 1],
+	for row: Array in [[Vector2(1541, 1470), Vector2(1547, 1490), 5, 0], [Vector2(1562, 1549.8), Vector2(1614, 1542.6), 12, 0], [Vector2(1562, 1554.3), Vector2(1612, 1548.2), 11, 2],
+			[Vector2(1564, 1460.8), Vector2(1630, 1449.0), 13, 3], [Vector2(1562, 1465.0), Vector2(1630, 1453.2), 12, 1],
 			[Vector2(1541, 1412), Vector2(1560, 1406), 4, 0]]:
 		for i in int(row[2]):
 			var p: Vector2 = (row[0] as Vector2).lerp(row[1], (i + 0.5) / row[2])
@@ -395,7 +394,7 @@ static func _carlsplatz(k: Landmarks.Kit) -> void:
 							var y0 := y + 1.08 - r * 0.16
 							var tone: Color = goods[(luck * 3 + j * 5 + r * 3) % goods.size()]
 							var q := [_up(a + n * (u0 + 0.45), y0 - 0.14), _up(a + d * 0.46 + n * (u0 + 0.45), y0 - 0.14), _up(a + d * 0.46 + n * u0, y0), _up(a + n * u0, y0)]
-							if side > 0.0: k.quad(q[1], q[0], q[3], q[2], tone, false)
+							if side < 0.0: k.quad(q[1], q[0], q[3], q[2], tone, false)
 							else: k.quad(q[0], q[1], q[2], q[3], tone, false)
 
 
@@ -563,3 +562,129 @@ static func _ratinger_tor(k: Landmarks.Kit) -> void:
 		if k.fine:
 			k.sign_(_up(p + n * 2.7, 0.55), n, 1.6, 3.4, Color("5b4a3c"), false, 0.08, false)
 			for e: float in [-3.6, 3.6]: k.sign_(_up(p + n * 2.7 + d * e, 1.8), n, 1.2, 2.4, Color("4f6a8a"), false, 0.08, false)
+
+
+# ---------------------------------------------------------------- only while the Christmas lights are up
+
+static func _hut(k: Landmarks.Kit, p: Vector2, y: float, n: Vector2, tint: Color) -> void:
+	var d := Vector2(-n.y, n.x)
+	var wood := Color("8a5a36")
+	k.box(p, d, 1.7, 1.15, y - 0.2, y + 2.3, wood)
+	k.gable(p, d, 1.7, 1.15, y + 2.2, y + 2.3, y + 3.3, {wall = wood.lightened(0.1)}, Color("6b4a3a"), 0.0, 0.0, 0.35)
+	k.sign_(_up(p + n * 1.15, y + 1.0), n, 2.7, 1.15, Furniture.BULB, false, 0.06, false)
+	k.box(p + n * 1.3, d, 1.5, 0.22, y + 0.86, y + 0.98, wood.lightened(0.25), false)
+	for i in 5: k.box(p + n * 1.32 + d * (i * 0.55 - 1.1), d, 0.16, 0.12, y + 0.98, y + 1.22, [tint, Color("e8c33a"), Color("c8322e"), Color("f4efe2")][i % 4], false)
+	var a := p + n * 1.55
+	for i in 9: k.box(a + d * (i * 0.42 - 1.68), d, 0.05, 0.05, y + 2.2 - 0.08 * (i % 2), y + 2.31 - 0.08 * (i % 2), Furniture.BULB, false)
+
+
+## The Christmas market around the rider on the Marktplatz, with a tall tree.
+static func _xmas_market(k: Landmarks.Kit) -> void:
+	var o := _home("xmas_market")
+	var base: float = Landmarks.SITES.xmas_market.base
+	var tints := [Color("2f6b45"), Color("c8322e"), Color("2f5f9e")]
+	var mid := Vector2(1524.5, 1572.0)
+	for i in 6:
+		for row: Array in [[Vector2(1507.0, 1556.5 + i * 6.0), Vector2(1, 0)], [Vector2(1540.5 + i * 0.5, 1553.5 + i * 6.6), Vector2(1, 0)]]:
+			var p: Vector2 = row[0]
+			_hut(k, p - o, _land(p, 34.4) - base, row[1], tints[i % 3])
+	for i in 4:
+		for row: Array in [[Vector2(1512.5 + i * 6.0, 1552.0), Vector2(0, 1)], [Vector2(1514.0 + i * 6.0, 1588.0), Vector2(0, 1)]]:
+			var p: Vector2 = row[0]
+			_hut(k, p - o, _land(p, 34.4) - base, row[1], tints[(i + 1) % 3])
+	for i in 9:                                         # standing tables
+		var p := mid + Vector2.from_angle(i * 2.4) * (8.0 + i % 3 * 2.6)
+		if p.distance_to(Vector2(1530.4, 1573.0)) < 7.5: continue
+		var y := _land(p, 34.4) - base
+		k.turned(p - o, [[0.3, y], [0.05, y + 0.06, IRON], [0.05, y + 1.05, IRON], [0.42, y + 1.06, Color("d8d2c4")], [0.42, y + 1.12, Color("f4efe2")], [0.02, y + 1.13, Color("f4efe2")]], 6)
+	var t := Vector2(1516.0, 1566.0)
+	var h := _land(t, 34.4) - base
+	k.turned(t - o, [[0.3, h - 0.2], [0.25, h + 1.6, Color("6b4a3a")]], 6)
+	for i in 6: k.turned(t - o, [[0.4, h + 1.5 + i * 1.7], [2.9 - i * 0.44, h + 1.3 + i * 1.7, Color("2a6a48")], [0.25, h + 3.7 + i * 1.7, Color("337a54")]], 9)
+	for i in 60:
+		var a := i * 2.399
+		var up := i / 60.0
+		var r := lerpf(2.75, 0.3, up) * 0.96
+		var q := Vector3(t.x - o.x + cos(a) * r, h + 1.6 + up * 10.2, t.y - o.y + sin(a) * r)
+		k.bar(q - Vector3.UP * 0.07, q + Vector3.UP * 0.07, 0.14, 0.14, Furniture.BULB if i % 3 else Color("e0402f"), false)
+	k.bar(_up(t - o, h + 12.0), _up(t - o, h + 13.0), 0.5, 0.5, Furniture.BULB, false)
+
+
+## The Königsallee at Christmas: two crossed arches of light with a star above the bridge of the Benrather Strasse, and the ice rink on
+## the lawn of the Corneliusplatz.
+static func _xmas_koe(k: Landmarks.Kit) -> void:
+	var o := _home("xmas_koe")
+	var base: float = Landmarks.SITES.xmas_koe.base
+	var mid := Vector2(2006.3, 1886.9) - o
+	var y := 36.3 - base
+	for e: float in [-1.0, 1.0]:
+		var last := []
+		for i in 25:
+			var t := i / 24.0 * 2.0 - 1.0
+			var p := mid + Vector2(t * 15.5, t * e * 11.2)
+			var up := y + 10.4 * sqrt(maxf(0.0, 1.0 - t * t * 0.985))
+			var now := [_up(p + Vector2(0.35, 0) , up), _up(p - Vector2(0.35, 0), up), _up(p, up - 0.6)]
+			if not last.is_empty():
+				for j in 3: k.bar(last[j], now[j], 0.06, 0.06, Color("d9d4c4"), false)
+				for j in 3: k.bar((last[j] as Vector3).lerp(now[(j + 1) % 3], 0.2), (last[j] as Vector3).lerp(now[(j + 1) % 3], 0.8), 0.13, 0.13, Furniture.BULB, false)
+			last = now
+	for i in 12:
+		var a := i * TAU / 12
+		var long := 1.9 if i % 2 == 0 else 1.0
+		k.bar(_up(mid, y + 11.6), _up(mid, y + 11.6) + Vector3(cos(a) * long * 0.7, sin(a) * long, cos(a) * long * 0.7), 0.3, 0.3, Furniture.BULB, false, 0.05, 0.05)
+	# the rink
+	var c := Vector2(2013.5, 1534.5) - o
+	var g := _land(c + o, 36.9) - base
+	var ring := PackedVector2Array()
+	for i in 28:
+		var a := i * TAU / 28
+		ring.append(c + Vector2(cos(a) * 9.5, sin(a) * 9.5 + (5.0 if sin(a) > 0.0 else -5.0)))
+	k.prism(ring, g - 0.8, g + 0.16, {wall = Color("d8dde4")}, Color("dff1fb"))
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		if i == 21: continue                          # the way in
+		k.bar(_up(a, g + 0.65), _up(b, g + 0.65), 0.12, 1.0, Color("f4f6fa") if i % 4 else Color("c8322e"))
+		k.bar(_up(a, g + 0.2), _up(a, g + 4.2), 0.1, 0.1, IRON, false)
+		if i % 2 == 0:
+			for j in 6: k.bar(_up(a.lerp(b, j / 6.0), g + 4.0), _up(a.lerp(b, j / 6.0), g + 4.16), 0.16, 0.16, Furniture.BULB, false)
+	for i in 7:                                       # people on the ice
+		var a := i * 0.93
+		var p := c + Vector2(cos(a) * (3.0 + i % 3 * 1.9), sin(a) * (4.5 + i % 3 * 2.3))
+		_figure(k, _up(p, g + 0.17), Vector2.from_angle(a + 1.5), 0.95, [Color("2f5f9e"), Color("c8322e"), Color("2f6b45"), Color("e2a22c")][i % 4], 0.35 if i % 2 else -0.35)
+
+
+## The big wheel on the Burgplatz: the legs; Wheel turns the rest.
+static func _wheel(k: Landmarks.Kit) -> void:
+	var white := Color("eef0f4")
+	for e: float in [-1.0, 1.0]:
+		for f: float in [-1.0, 1.0]: k.bar(Vector3(f * 9.5, -0.8, e * 5.2), Vector3(0, 24.0, e * 1.9), 0.8, 0.8, white)
+		k.bar(Vector3(-5.6, 9.6, e * 3.8), Vector3(5.6, 9.6, e * 3.8), 0.4, 0.4, white)
+	k.bar(Vector3(0, 24.0, -2.4), Vector3(0, 24.0, 2.4), 1.3, 1.3, Color("c8ccd4"))
+	k.box(Vector2.ZERO, Vector2.RIGHT, 11.0, 4.6, -1.0, 0.5, Color("8f949e"))
+	k.box(Vector2(0, 0), Vector2.RIGHT, 5.0, 3.0, 0.5, 1.1, Color("c9ccd2"))
+	k.box(Vector2(-7.6, 3.2), Vector2.RIGHT, 1.4, 1.1, 0.5, 3.0, Color("c8322e"))
+	k.sign_(Vector3(-7.6, 1.5, 4.3), Vector2(0, 1), 1.8, 0.9, Furniture.BULB, false, 0.05, false)
+
+
+## What turns: hub in the middle of the mesh.
+static func wheel_rim() -> ArrayMesh:
+	var k := Landmarks.Kit.new()
+	var white := Color("eef0f4")
+	for e: float in [-1.0, 1.0]:
+		for i in 28:
+			var a := i * TAU / 28
+			var b := (i + 1) * TAU / 28
+			var p := Vector3(cos(a), sin(a), 0)
+			var q := Vector3(cos(b), sin(b), 0)
+			for r: float in [21.0, 18.6]: k.bar(p * r + Vector3(0, 0, e * 1.3), q * r + Vector3(0, 0, e * 1.3), 0.26, 0.26, white, false)
+			k.bar(p * 21.0 + Vector3(0, 0, e * 1.3), q * 18.6 + Vector3(0, 0, e * 1.3), 0.12, 0.12, white, false)
+			for t: float in [0.0, 0.5]: k.bar(p.lerp(q, t) * 21.25 + Vector3(0, 0, e * 1.45), p.lerp(q, t + 0.2) * 21.25 + Vector3(0, 0, e * 1.45), 0.3, 0.2, Furniture.BULB, false)
+			if i % 2 == 0:
+				k.bar(Vector3(0, 0, e * 1.3), p * 18.6 + Vector3(0, 0, e * 1.3), 0.16, 0.16, white, false)
+				for j in 5: k.bar(p * (4.0 + j * 3.2) + Vector3(0, 0, e * 1.45), p * (4.5 + j * 3.2) + Vector3(0, 0, e * 1.45), 0.26, 0.2, Furniture.BULB, false)
+	for i in 28:                                        # round cabins, which look the same from every side
+		var a := (i + 0.5) * TAU / 28
+		var c := Vector3(cos(a) * 22.3, sin(a) * 22.3, 0)
+		k.turned(Vector2(c.x, c.z), [[0.1, c.y - 1.0], [0.75, c.y - 0.75, white], [1.0, c.y - 0.25, white], [1.0, c.y + 0.35, Color("4f7ea6") if i % 3 else Furniture.BULB], [0.7, c.y + 0.8, white], [0.1, c.y + 1.0, white]], 8)
+	return k.mesh()

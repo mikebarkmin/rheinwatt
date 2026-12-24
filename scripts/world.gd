@@ -198,6 +198,7 @@ func load_route(r: Route) -> void:
 ## With a horizon the haze follows the time of day; without one the fog closes earlier in the mist.
 func set_weather(mode: String) -> void:
 	weather.set_mode(mode)
+	for id: String in marks: marks[id].visible = not _sites[id].season or weather.look.lights
 	daylight.gloom = weather.look.gloom
 	daylight.set_mode(daylight.mode)
 	set_haze()
@@ -317,6 +318,7 @@ func _update_marks(p: Vector2) -> void:
 		var y: float = s.base if s.base is float else city.height(at) if city else 0.0
 		node.position = Vector3(at.x - route.origin.x, y, at.y - route.origin.y)
 		add_child(node)
+		node.visible = not _sites[id].season or weather.look.lights
 		marks[id] = node
 	for id: String in Landmarks.ids():
 		var s: Dictionary = _sites[id] if _sites.has(id) else _site(id)
@@ -333,7 +335,7 @@ func _update_marks(p: Vector2) -> void:
 
 func _site(id: String) -> Dictionary:
 	var s := Landmarks.site(id)
-	_sites[id] = {at = Streets.project(s.lat, s.lon), far = s.far, reach = s.reach}
+	_sites[id] = {at = Streets.project(s.lat, s.lon), far = s.far, reach = s.reach, season = Landmarks.SITES[id].has("season")}
 	return _sites[id]
 
 
