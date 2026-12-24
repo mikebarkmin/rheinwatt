@@ -201,9 +201,10 @@ static func facts() -> Dictionary:
 					var f: Array = all.houses[id]
 					_facts[id.to_int()] = [int(f[0]), Color(f[1]), Color(f[2]), int(f[3]), Color(f[4]),
 						int(f[5]) if f.size() > 5 else 0, int(f[6]) if f.size() > 8 else 0, float(f[7]) if f.size() > 8 else 0.0, float(f[8]) if f.size() > 8 else 0.0]
-		for id: int in BY_HAND:
-			var f: Array = BY_HAND[id]
-			_facts[id] = [f[0], Color(f[1]), Color(f[2]), f[3], Color(f[4]), 0, 0, 0.0, 0.0]
+		for table: Dictionary in [BY_HAND, HousesWest.BY_HAND]:
+			for id: int in table:
+				var f: Array = table[id]
+				_facts[id] = [f[0], Color(f[1]), Color(f[2]), f[3], Color(f[4]), f[5] if f.size() > 5 else 0, 0, 0.0, 0.0]
 		if FileAccess.file_exists(LOOKS):
 			var b := FileAccess.get_file_as_bytes(LOOKS)
 			var n := b.decode_u32(4) if b.size() > 8 and b.slice(0, 4).get_string_from_ascii() == "LOOK" else 0

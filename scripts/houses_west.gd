@@ -1,0 +1,18 @@
+class_name HousesWest extends RefCounted
+## Houses of Oberkassel, Niederkassel, Lörick and Heerdt that somebody compared with the city's photo-textured model or with a
+## public photograph (December 2026). Written like Houses.BY_HAND: id -> [Look, wall, frames and stucco, traits, roof, storeys if counted].
+
+const K := Houses.Trait.KNOWN
+const BRICK := Houses.Trait.KNOWN | Houses.Trait.BRICK
+const L := Houses.Look
+
+const BY_HAND := {
+	# vicarage and parish rooms of the Auferstehungskirche: the church's clinker and green tiles
+	87732488623876: [L.GRAND, "62494a", "d9ccb2", BRICK | Houses.Trait.DORMERS, "5b9b72", 2],
+	230227362992253: [L.GRAND, "62494a", "d9ccb2", BRICK, "5b9b72"],
+	33403671282427: [L.GRAND, "62494a", "d9ccb2", BRICK | Houses.Trait.DORMERS, "5b9b72", 2],
+	200616561942685: [L.GRAND, "62494a", "d9ccb2", BRICK | Houses.Trait.DORMERS, "5b9b72"],
+	# parish rooms of the Philippuskirche: brick under a white edge
+	33901000010121: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"], 65023456019509: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"],
+	190477357322631: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"], 171868567301288: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"],
+}

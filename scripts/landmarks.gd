@@ -211,7 +211,9 @@ const PLAN := {
 }
 
 ## Places. reach = half the size (m), tall = highest point above base, clear = extra circles free of normal houses [x, z, r].
-const SITES := {
+## Those of the left bank stand in LandmarksWest.
+static var SITES: Dictionary = OWN.merged(LandmarksWest.SITES)
+const OWN := {
 	cinestar = {at = [51.24236609, 6.71987944], base = 34.14, reach = 66.0, tall = 16.6, far = false},
 	uerdingen = {bridge = true, far = true, tall = 47.0}, drehbruecke = {bridge = true, far = false, tall = 16.0}, hafenbruecke = {bridge = true, far = true, tall = 30.5},
 	theodor_heuss = {bridge = true, far = true, tall = 57.3}, oberkassel = {bridge = true, far = true, tall = 120.5},
@@ -412,7 +414,7 @@ static func meshes(id: String) -> Array:
 			var kit := Kit.new()
 			kit.fine = k == 0
 			if SITES[id].has("bridge"): _bridge(kit, id)
-			else: Callable(Landmarks, "_" + id).call(kit)
+			else: Callable(LandmarksWest if LandmarksWest.SITES.has(id) else Landmarks, "_" + id).call(kit)
 			out[k] = kit.mesh()
 		_made[id] = out
 	var res: Array = _made[id]
@@ -471,6 +473,7 @@ static func _fewer(r: PackedVector2Array, by: float) -> PackedVector2Array:
 static func _plans(id: String) -> Array:
 	if id == "cinestar":
 		return [Cinema.halls(), _rect(Cinema.at(25, 8), Cinema.FRONT, 30.5, 12.5)]
+	if LandmarksWest.SITES.has(id): return LandmarksWest.plans(id)
 	if not PLAN.has(id): return []
 	if PLAN[id] is Array: return PLAN[id].map(func(a): return _points(a, 1))
 	return PLAN[id].values().map(func(a): return _points(a))
