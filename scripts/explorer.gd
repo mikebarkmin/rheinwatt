@@ -26,6 +26,7 @@ var metres := {}                   # district -> ridden
 var stamps := {}                   # landmark -> unix time
 var fresh := 0.0                   # new metres since reset()
 var fresh_stamps := 0
+var passed := {}                   # landmarks of this ride, new or not
 var news := []                     # ["stamp", name, how many] or ["district", name, percent]
 var changed := 0                   # counts up, for the maps
 var _last := Vector2.INF
@@ -79,6 +80,7 @@ func open(rider: String) -> void:
 func reset() -> void:
 	fresh = 0.0
 	fresh_stamps = 0
+	passed.clear()
 	news.clear()
 	_last = Vector2.INF
 	changed += 1
@@ -139,7 +141,7 @@ func step(net: Streets, p: Vector2) -> void:
 
 func _look_for_stamps(p: Vector2) -> void:
 	for id: String in STAMPS:
-		if stamps.has(id): continue
+		if passed.has(id): continue
 		if not _spots.has(id):
 			if Landmarks.BRIDGES.has(id):
 				var b: Dictionary = Landmarks.BRIDGES[id]
@@ -156,6 +158,8 @@ func _look_for_stamps(p: Vector2) -> void:
 		else:
 			there = p.distance_to(spot[0]) < spot[1] + 45.0
 		if there:
+			passed[id] = true
+			if stamps.has(id): continue
 			stamps[id] = int(Time.get_unix_time_from_system())
 			fresh_stamps += 1
 			news.append(["stamp", STAMPS[id], stamps.size()])

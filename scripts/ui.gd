@@ -18,6 +18,7 @@ signal steered(step: int)
 signal turned_back
 signal zones_changed
 signal ftp_accepted
+signal race_wanted
 
 const NAVY := Color(0.10, 0.11, 0.27, 0.92)
 const GLASS := Color(0.10, 0.11, 0.27, 0.78)      # on the ride, the street shows through
@@ -29,6 +30,10 @@ var outfit_button := Button.new()
 var progress_page := preload("res://scripts/progress_page.gd").new()
 var explorer_page := preload("res://scripts/explorer_page.gd").new()
 var progress_button := Button.new()
+var daily_line := _label("", 15, Color("ffd76a"))
+var race: Race
+var race_button := Button.new()
+var quarry := ""                      # what the interval chases, and how far it is
 var explorer_button := Button.new()
 var accept_button: Button            # takes over what an FTP test has found
 
@@ -79,6 +84,7 @@ var volume := HSlider.new()
 var times := OptionButton.new()
 var workouts := OptionButton.new()
 var workout: Workout                        # the one going on, or null
+var slipstream := 0.0
 var watts := 0.0
 var shaking := CheckButton.new()
 var profile := ProfileView.new()
@@ -230,6 +236,8 @@ func _build_menu() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pages.add_child(b)
 	col.add_child(pages)
+	daily_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(daily_line)
 	col.add_child(_heading("ROUTE"))
 	var row := HBoxContainer.new()
 	routes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -542,7 +550,10 @@ func _build_ride() -> void:
 	var group := _panel(_box(NAVY))
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 9)
-	for button in [choose_pace, follow, sprint]:
+	race_button.text = "Race  (E)"
+	race_button.tooltip_text = "4 km against eight others"
+	race_button.pressed.connect(func(): race_wanted.emit())
+	for button in [choose_pace, follow, sprint, race_button]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 15)
 		buttons.add_child(button)
@@ -609,7 +620,7 @@ static func _fade(c: Control, on: bool, dt: float) -> void:
 func show_pace(group, mode: String, can_sprint: bool) -> void:
 	var i: int = group.selected
 	var pace := roundi(group.PACE[i] * 100)
-	var challenge := roundi(group.SPRINT[i] * 100)
+	var challenge := roundi(100.0 * group.challenge() / group.ftp)
 	choose_pace.text = "Lv %d  ·  %s  ·  %d%%  (R)" % [i + 1, group.NAMES[i], pace]
 	choose_pace.tooltip_text = "Level %d of %d  ·  Follow at %d%% FTP  ·  Sprint against %d%% FTP\nSelect the next cyclist (R)" % [i + 1, group.NAMES.size(), pace, challenge]
 	choose_pace.add_theme_color_override("font_color", group.COLORS[i])
@@ -628,6 +639,11 @@ func show_pace(group, mode: String, can_sprint: bool) -> void:
 		pace_info.text = "%s  ·  %d W" % [mode, group.target()]
 	pace_info.visible = false                    # the card says it
 	slider_wanted = mode == "Sim ERG" and not group.following and workout == null
+	race_button.text = "Stop the race  (E)" if race.on else "Race  (E)"
+	race_button.disabled = workout != null or group.racing or group.following
+	if race.on:
+		follow.disabled = true
+		sprint.visible = false
 	_show_meeting(group)
 
 
@@ -639,10 +655,24 @@ func _show_meeting(group) -> void:
 	var text := ""
 	var left := 0.0
 	var tone: Color = group.COLORS[i]
-	match group.stage if workout == null else -1:
+	match -2 if race.on or race.linger > 5.0 else group.stage if workout == null else -1:
+		-2:
+			tone = Color("ffd76a")
+			if not race.on:
+				title = race.result.get_slice("  ·  ", 0)
+				text = race.result.get_slice("  ·  ", 1) if "  ·  " in race.result else ""
+			elif race.countdown > 0.0:
+				title = "Race!   %d" % ceili(race.countdown)
+				text = "%.1f km against eight others     E  stop" % (race.left / 1000.0)
+			else:
+				title = "%s of %d" % [Race.nth(race.place_now), race.riders.size() + 1]
+				text = "%.1f km to go" % (race.left / 1000.0) if race.left > 1000.0 else "%d m to go" % maxi(roundi(race.left / 10.0) * 10, 0)
+				if slipstream > 0.03: text += "     Slipstream  -%d %% wind" % roundi(slipstream * 100.0)
+				left = clampf(race.left / Race.LONG, 0.0, 1.0)
 		-1:
 			title = workout.title()
 			text = workout.note(watts)
+			if quarry != "": title += "     " + quarry
 			left = 1.0 - workout.gone / workout.steps[workout.index][1]
 			tone = ZONE_COLORS[clampi(roundi((float(workout.target()) / workout.ftp - 0.45) / 0.18), 0, 4)]
 		group.Stage.AHEAD:
@@ -669,7 +699,7 @@ func _show_meeting(group) -> void:
 				if group.shelter() > 0.03: text = "Slipstream  -%d %% wind     " % roundi(group.shelter() * 100.0) + text
 			else:
 				title = "“%s”" % group.words
-				text = "%s     F  follow  %d W     S  sprint  %d W     or ride on" % ["Mika, Liv and Sam" if many else group.NAMES[i], group.target(), group.challenge()]
+				text = "%s     F  follow  %d W     S  sprint  %d W%s     or ride on" % ["Mika, Liv and Sam" if many else group.NAMES[i], group.target(), group.challenge(), "     E  race" if many else ""]
 				left = 1.0 - group.waited / group.DECIDE
 		group.Stage.PARTING:
 			if group.waited < 4.0:

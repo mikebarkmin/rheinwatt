@@ -26,6 +26,10 @@ var elapsed := 0.0
 var total := 0.0
 var result := 0                     # W, what a test has found
 var told := false
+var ratings := []                    # of the hard steps, see rate()
+var advice := Callable()             # (watts) -> "level 6", for bikes with a lever
+var _held := PackedFloat32Array()    # watts and rpm of this step, one pair a second
+var _second := 0.0
 var _below := 0.0
 var _watts := PackedFloat32Array()      # of the test, 10 a second
 var _gap := 0.0
@@ -70,9 +74,13 @@ func left() -> float:
 
 
 ## Returns "step" when a new one begins, "tick" for each of the last three seconds, "end" after the last, else "".
-func step(dt: float, power: float) -> String:
+func step(dt: float, power: float, cadence := 0.0) -> String:
 	if not active():
 		return ""
+	_second += dt
+	if _second >= 1.0:
+		_second -= 1.0
+		_held.append_array([power, cadence])
 	if target() == 0 or absf(power - target()) <= maxf(0.06 * target(), 8.0):
 		hit += dt
 	if testing():
@@ -87,6 +95,7 @@ func step(dt: float, power: float) -> String:
 	gone += dt
 	elapsed += dt
 	if left() <= 0.0:
+		_rate()
 		gone = 0.0
 		index += 1
 		if id == "twenty" and index == 4 or id == "ramp" and index == steps.size() - 1: _judge()
@@ -97,6 +106,31 @@ func step(dt: float, power: float) -> String:
 ## In the part of a test that counts.
 func testing() -> bool:
 	return active() and (id == "ramp" and index > 0 and index < steps.size() - 1 or id == "twenty" and index == 3)
+
+
+## A step that is hard and even, and no test.
+func hard(i: int) -> bool:
+	return i < steps.size() and not id in ["ramp", "twenty"] and steps[i][2] == steps[i][3] and steps[i][2] >= 0.85 and steps[i][1] >= 30
+
+
+const WORDS := ["uneven", "steady", "very steady"]
+
+## How the step went: {watts, off (mean distance from the target, a share), cadence, sway (rpm), grade 0 ... 2}.
+func _rate() -> void:
+	if hard(index) and _held.size() >= 40:
+		var first := 10                       # the first five seconds are for changing the resistance
+		var n := (_held.size() - first) / 2
+		var goal := float(ftp * steps[index][2])
+		var r := {watts = 0.0, off = 0.0, cadence = 0.0, sway = 0.0, grade = 0, target = roundi(goal)}
+		for i in n:
+			r.watts += _held[first + i * 2] / n
+			r.off += absf(_held[first + i * 2] - goal) / goal / n
+			r.cadence += _held[first + i * 2 + 1] / n
+		for i in n: r.sway += absf(_held[first + i * 2 + 1] - r.cadence) / n
+		r.grade = 2 if r.off < 0.045 else 1 if r.off < 0.09 else 0
+		ratings.append(r)
+	_held.clear()
+	_second = 0.0
 
 
 ## The end of the ramp: on to the cool down.
@@ -134,5 +168,11 @@ func note(power: float) -> String:
 		return "%s   ·   mean so far %d W" % [time, roundi(sum / maxf(_watts.size(), 1))]
 	var off := power - target()
 	var hint := "on target" if absf(off) <= maxf(0.06 * target(), 8.0) else "%d W more" % roundi(-off) if off < 0.0 else "%d W less" % roundi(off)
-	var after: String = "then %s  %d W" % [steps[index + 1][0].to_lower(), roundi(ftp * steps[index + 1][2] / 5.0) * 5] if index + 1 < steps.size() else "last one"
+	var next := roundi(ftp * steps[index + 1][2] / 5.0) * 5 if index + 1 < steps.size() else 0
+	var after: String = "then %s  %d W" % [steps[index + 1][0].to_lower(), next] if index + 1 < steps.size() else "last one"
+	if advice.is_valid():
+		var now: String = advice.call(target())
+		var then: String = advice.call(next) if next > 0 else ""
+		if now != "": hint += ", " + now
+		if then != "": after += ", " + then
 	return "%d:%02d   ·   %s   ·   %s" % [ceili(left()) / 60, ceili(left()) % 60, hint, after]

@@ -35,6 +35,7 @@ var _tram_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
 var _trim_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
 var _paints := {}
 var _here := Vector3.ZERO
+var _speed := 0.0                        # of the rider
 var _ahead := Vector2.ZERO               # the way of the rider 165 and 290 m further on
 var _far_ahead := Vector2.ZERO
 
@@ -130,6 +131,7 @@ class Mover:
 	var heard := false
 	var rung := false
 	var gone := false
+	var lead := -1.0                    # metres its tail keeps ahead of the rider while it is chased, below 0: rides as it likes
 
 
 class Walker:
@@ -249,6 +251,7 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 	var o := Vector3(route.origin.x, 0, route.origin.y)
 	var here: Vector3 = fly if fly != null else route.at(d) + o
 	if here.distance_to(_here) > 150.0: clear()
+	elif dt > 0.0: _speed = lerpf(_speed, minf(here.distance_to(_here) / dt, 25.0), 1.0 - exp(-dt * 4.0))
 	_here = here
 	_clock += dt
 	for k: String in _wait: _wait[k] -= dt
@@ -299,8 +302,60 @@ func _off_way(p: Vector3) -> float:
 	return sqrt(best)
 
 
+## A tram that goes the rider's way, `gap` metres ahead. Null where no rails run beside the way for a while.
+func hunt_tram(route: Route, d: float, gap: float) -> Mover:
+	if net == null or d + gap + 40.0 > route.length: return null
+	var o := route.origin
+	var a := route.at(d + gap)
+	var b := route.at(d + gap + 30.0)
+	var p := Vector2(a.x, a.z) + o
+	var dir := Vector2(b.x - a.x, b.z - a.z).normalized()
+	var best := -1
+	var near := 14.0
+	for s in net.inside(Rect2(p, Vector2.ZERO).grow(20.0)):
+		if not net.kind[net.sway[s]] in RAILS or absf((net.flat(net.sb[s]) - net.flat(net.sa[s])).normalized().dot(dir)) < 0.95: continue
+		var q := Geometry2D.get_closest_point_to_segment(p, net.flat(net.sa[s]), net.flat(net.sb[s])) - p
+		var off := q.length() - (3.0 if q.dot(Vector2(-dir.y, dir.x)) > 0.0 else 0.0)      # rather the track on the right
+		if q.length() < 14.0 and off < near:
+			near = off
+			best = s
+	if best < 0: return null
+	var from := net.sa[best] if (net.flat(net.sb[best]) - net.flat(net.sa[best])).dot(dir) > 0.0 else net.sb[best]
+	var m := Mover.new()
+	m.path = Path.new(net, best, from, _good_rail, _middle, 0.0)
+	m.path.reach(700.0)
+	if m.path.cum[-1] < 500.0: return null
+	for x: float in [150.0, 300.0]:                    # both go the same way?
+		if d + gap + x >= route.length: return null
+		var r := route.at(d + gap + x)
+		var t := m.path.at(x)
+		if Vector2(t.x - r.x - o.x, t.z - r.z - o.y).length() > 45.0: return null
+	for t in trams:
+		if t.path.at(t.s).distance_to(m.path.at(TRAM_LONG)) < 90.0: return null
+	m.s = TRAM_LONG
+	m.top = 10.0
+	m.lead = gap
+	for what: String in ["tram_front", "tram_middle", "tram_back"]: m.parts.append(_model(what, _tram_mat))
+	trams.append(m)
+	return m
+
+
+## Metres from the rider to its tail, along its way. INF once the ways part.
+func _tail(m: Mover) -> float:
+	var t := m.path.at(m.s - TRAM_LONG)
+	var on := (m.path.at(m.s - TRAM_LONG + 4.0) - t).normalized()
+	var to := t - _here
+	return to.dot(on) if absf(to.cross(on).y) < 60.0 else INF
+
+
 func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 	m.path.reach(m.s + 60.0)
+	if m.lead >= 0.0:
+		var is_at := _tail(m)
+		if is_at == INF or not m.path.open and m.path.cum[-1] - m.s < 70.0: m.lead = -1.0
+		else:
+			m.speed = clampf(m.speed + clampf(_speed + (m.lead - is_at) * 0.25 - m.speed, -3.0 * dt, 2.0 * dt), 0.0, 22.0)
+			m.top = maxf(m.speed, 8.0)
 	# stop before the way of the rider, unless already across it
 	var room := INF
 	if not _way.is_empty():
@@ -311,12 +366,13 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 				break
 		if room < INF and _off_way(m.path.at(m.s)) < wide: room = INF
 	var end := m.path.cum[-1] - m.s
+	if m.lead >= 0.0: room = INF
 	if not m.path.open: room = minf(room, end)
 	var goal := minf(m.top, sqrt(3.0 * room)) if room < INF else m.top
 	# slower round corners
 	var bend := absf(angle_difference(m.path.pose(m.s, 2.0).basis.get_euler().y, m.path.pose(m.s + 9.0, 2.0).basis.get_euler().y))
 	goal = minf(goal, lerpf(m.top, 3.0, clampf(bend / 1.2, 0.0, 1.0)))
-	m.speed = move_toward(m.speed, goal, dt * (1.0 if goal > m.speed else 2.6))
+	if m.lead < 0.0: m.speed = move_toward(m.speed, goal, dt * (1.0 if goal > m.speed else 2.6))
 	m.held = m.held + dt if m.speed < 0.3 else 0.0
 	m.s += m.speed * dt
 	var p := m.path.at(m.s)

@@ -61,7 +61,7 @@ func _run() -> void:
 	for i in 60 * 610: main._physics_process(1.0 / 60)
 	main._update_display()
 	_check(main.sensors.power == 230 and main.ui.meeting_title.text.begins_with("Hard 1/5"), "then the first hard one: " + main.ui.meeting_title.text)
-	_check(main.group.stage == main.group.Stage.ALONE, "nobody interrupts")
+	_check(main.group.stage == main.group.Stage.CHASE, "with somebody to catch")
 	main.to_menu()
 	UI.select(main.ui.workouts, "")
 	# a stretch of the city

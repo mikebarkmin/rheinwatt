@@ -5,7 +5,7 @@ extends Node3D
 ## opponent independent physics.
 signal greeted                          # the card on screen has something new to say
 
-enum Stage {ALONE, AHEAD, MEETING, PARTING}
+enum Stage {ALONE, AHEAD, MEETING, PARTING, CHASE}      # CHASE: during an interval of a workout, see chase.gd
 const FIRST := 350.0                    # metres until the first meeting
 const PAUSE := [900.0, 1700.0]          # and between two of them
 const FAR := 110.0                      # where somebody comes into view
@@ -49,6 +49,9 @@ var met := 0
 var won := 0
 var sprints := 0
 var tags: Array[Label3D] = []
+var memory := Rivals.new()
+var asked_again := false
+var away := false                        # who parts rides ahead instead of falling behind
 var quiet := false                       # nobody turns up during a workout
 
 
@@ -116,7 +119,7 @@ func target() -> int:
 
 
 func challenge() -> int:
-	return roundi(ftp * SPRINT[selected])
+	return roundi(ftp * SPRINT[selected] * memory.form(NAMES[selected]))
 
 
 ## Who turns up next. While somebody is there it is them.
@@ -133,9 +136,32 @@ func appear(far := FAR) -> void:
 		gaps[i] = far + GAPS[posmod(i - selected, NAMES.size())] - GAPS[0]
 		lines[i] = Glide.new()
 	stage = Stage.AHEAD
+	away = false
+	asked_again = false
 	waited = 0.0
 	result_time = 0.0
 	greeted.emit()
+
+
+## Somebody to catch during an interval.
+func chase(i: int, metres: float) -> void:
+	selected = i
+	crew.assign([i])
+	gaps[i] = metres
+	lines[i] = Glide.new()
+	following = false
+	racing = false
+	away = false
+	result_time = 0.0
+	stage = Stage.CHASE
+
+
+func end_chase(caught: bool) -> void:
+	if stage != Stage.CHASE: return
+	stage = Stage.PARTING
+	away = not caught
+	words = ""
+	waited = 5.0
 
 
 func part() -> void:
@@ -177,19 +203,21 @@ func _advance(route: Route, player: RideEngine, dt: float) -> void:
 				stage = Stage.MEETING
 				met += 1
 				waited = 0.0
-				words = (GROUP_HELLO if crew.size() > 1 else HELLO[NAMES[selected]]).pick_random()
+				var known := memory.words(NAMES[selected])
+				words = known if crew.size() == 1 and known != "" else (GROUP_HELLO if crew.size() > 1 else HELLO[NAMES[selected]]).pick_random()
 				greeted.emit()
 		Stage.MEETING:
 			if following or racing:
 				waited = 0.0
 			elif result_time > 0.0:
-				waited = DECIDE - 1.0        # the result is read, then they are off
+				waited = DECIDE - (1.0 if asked_again else 9.0)        # the result is read; once they ask for a rematch, then they are off
+				words = "Rematch?"
 			elif player.speed < 1.0:
 				waited -= dt                 # nobody rides away from a stop
 			if waited > DECIDE:
 				part()
 		Stage.PARTING:
-			if gaps[selected] < -40.0 or waited > 25.0:
+			if gaps[selected] < -40.0 or gaps[selected] > 200.0 or waited > 25.0:
 				selected = (selected + 1) % NAMES.size()
 				_alone(randf_range(PAUSE[0], PAUSE[1]))
 
@@ -199,7 +227,9 @@ func sprint() -> void:
 		return
 	following = false
 	racing = not racing
-	if racing: sprints += 1
+	if racing:
+		sprints += 1
+		asked_again = result_time > 0.0 or words == "Rematch?"
 	else: waited = 0.0
 	lining_up = true
 	countdown = 3.0
@@ -234,6 +264,7 @@ func step(route: Route, player: RideEngine, dt: float) -> void:
 				result = "Tie" if absf(margin) < 0.05 else "You win" if margin > 0 else NAMES[selected] + " wins"
 				result += "  ·  %.1f m" % absf(margin)
 				if margin >= 0.05: won += 1
+				memory.sprinted(NAMES[selected], margin)
 				racing = false
 				result_time = 6.0
 				greeted.emit()
@@ -248,7 +279,9 @@ func step(route: Route, player: RideEngine, dt: float) -> void:
 		elif stage == Stage.AHEAD:           # they roll along easily, you catch up
 			gaps[i] = move_toward(gaps[i], goal, dt * player.speed * (0.45 if gaps[selected] > 25.0 else 0.25))
 		elif stage == Stage.PARTING:         # they let you go
-			gaps[i] = move_toward(gaps[i], -60.0, dt * minf(player.speed * 0.4, 2.5))
+			gaps[i] = move_toward(gaps[i], 220.0 if away else -60.0, dt * minf(player.speed * 0.4, 2.5))
+		elif stage == Stage.CHASE:
+			pass                             # main says how far
 		else:
 			gaps[i] = move_toward(gaps[i], goal, dt * minf(3.0, player.speed))
 
@@ -273,7 +306,7 @@ func place(route: Route, d: float, speed: float) -> void:
 		var bike := bikes[i]
 		var at: float = d + gaps[i]
 		bike.visible = i in crew and at >= 0.0 and at < route.length - 1.0 and gaps[i] > -12.0
-		tags[i].visible = i == selected and (stage == Stage.AHEAD or stage == Stage.MEETING and not following and not racing)
+		tags[i].visible = i == selected and (stage == Stage.AHEAD or stage == Stage.CHASE or stage == Stage.MEETING and not following and not racing)
 		if not bike.visible:
 			continue
 		var way := lines[i].step(route, at)

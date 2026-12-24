@@ -21,6 +21,32 @@ func reset() -> void:
 	last_sample = -INF
 
 
+## The resistance level that comes nearest to a power at a cadence, from what this bike has shown so far: [level, watts], or [] when it
+## has not shown enough. Between two cadences the power is read off the line through them.
+func suggest(which: String, watts: float, cadence: float) -> Array:
+	var points := {}
+	for key in curves.get_section_keys(which) if which != "" and curves.has_section(which) else PackedStringArray():
+		var history: Array = curves.get_value(which, key).duplicate()
+		history.sort()
+		if not history.is_empty(): points.get_or_add(key.get_slice("_", 0).to_int(), []).append(Vector2(key.get_slice("_", 1).to_float(), history[history.size() / 2]))
+	var best := []
+	for l: int in points:
+		var low := Vector2(-INF, 0)
+		var high := Vector2(INF, 0)
+		for p: Vector2 in points[l]:
+			if p.x <= cadence and p.x > low.x: low = p
+			if p.x >= cadence and p.x < high.x: high = p
+		var w := 0.0
+		if low.x > -INF and high.x < INF and high.x - low.x <= 20.0:
+			w = low.y if high.x == low.x else lerpf(low.y, high.y, (cadence - low.x) / (high.x - low.x))
+		else:
+			var near := low if cadence - low.x < high.x - cadence else high
+			if absf(near.x - cadence) > 8.0: continue
+			w = near.y * cadence / near.x
+		if best.is_empty() or absf(w - watts) < absf(best[1] - watts): best = [l, w]
+	return best if not best.is_empty() and absf(best[1] - watts) < maxf(0.15 * watts, 15.0) else []
+
+
 func observe(s: Sensors) -> void:
 	if not s.gr7 or s.bike_id.is_empty() \
 			or s.resistance < 1 or s.resistance > 11 or s.power <= 0 or s.cadence <= 0 or not s.fresh_for_calibration():

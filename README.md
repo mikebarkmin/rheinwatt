@@ -141,6 +141,14 @@ coming the other way, and ships on the Rhine. They all keep out of your way.
 
 The workout list has two **FTP tests**: a ramp that gets harder every minute until you can no more (FTP = 75 % of your best minute), and twenty minutes as hard as you can (95 % of the mean). The game offers the result as your new FTP; power zones follow unless you have set them by hand.
 
+### Workouts in the city
+
+Hard intervals give you somebody to catch: a tram where one can run ahead of you, otherwise Mika, Liv or Sam. Hold the target and you arrive just before the interval ends; fall short and they get away. After each hard interval the game says how steadily you held power and cadence. On a GR7 bike it also names the resistance level for the present and the next target, once it has learnt enough from your rides with a power meter. You still set the level yourself.
+
+### Today's task
+
+The menu shows one small task a day, for example two Rhine bridges or ten minutes in zone 2. The game counts how many days in a row you have done it.
+
 ### Polar Flow
 
 If you record with a Polar watch, **Progress > Polar Flow** also counts your workouts of all sports, and last night's Nightly Recharge, for load and suggestion. The game only reads. A ride in the game that the watch records as well counts once.
@@ -183,6 +191,10 @@ or losing the power signal ends Follow.
 **Sprint** lets you catch up, then gives you a three-second countdown and a 15-second race.
 Your opponent starts alongside you at your speed with the same total mass.
 The gap is positive when you lead. Reaching the finish gate ends the sprint early.
+
+**Races.** Press **E** while riding alone, or when all three turn up together: 4 km against eight others from a rolling start. They sit in the slipstream, take turns at the front, attack and sprint. At your FTP you can stay with them if you use their wheels. The way is set until the finish; E again stops the race.
+
+Mika, Liv and Sam **remember** every sprint. Whoever you beat trains harder, whoever beats you gets a little easier, and they ask for a rematch. Their power is a share of your FTP, so they grow with you.
 
 ## Training zones
 
@@ -281,6 +293,8 @@ To check both sensors without the game, use one of these commands.
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
+| `scripts/daily.gd`, `chase.gd` | Task of the day, somebody to catch during intervals |
+| `scripts/race.gd`, `rivals.gd` | Races, and what the others remember |
 | `scripts/polar.gd` | Reads workouts from Polar Flow |
 | `scripts/ghost.gd`, `stretches.gd`, `workout.gd`, `fit.gd` | Best rides, timed stretches, workouts, FIT files |
 | `scripts/things.gd`, `furniture.gd` | Street furniture: where it stands; the models |
