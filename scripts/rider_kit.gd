@@ -30,7 +30,7 @@ const WATCH := {"watch_strap": "black", "watch_case": "black", "watch_face": "sc
 ## What can be worn: slot -> model -> its parts. The first model of every slot is the team kit.
 ## "arms" are the parts of a jersey that first person shows too. "straps": the head wears the helmet's straps.
 ## The other clothes than the team kit's are made by art/riders/wardrobe.py.
-const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes"}
+const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes", "tape": "Bar tape", "bottle": "Bottles"}
 ## The slots that belong to the rider and not to the kit.
 const OWN := ["hair", "eyes"]
 const WEAR := {
@@ -107,6 +107,12 @@ const WEAR := {
 		"high": {"name": "High gravel boot", "parts": {"shoe_high": "shoe", "shoe_high_straps": "red", "shoe_high_collar": "black", "sole_high": "black"}},
 		"cover": {"name": "Rain overshoe", "parts": {"shoe_over": "shoe", "shoe_over_flash": "red", "shoe_over_zip": "black", "shoe_sole": "black"}},
 	},
+	# on the bike; made by tools/bike_extras.gd
+	"tape": {"wound": {"name": "Bar tape", "parts": {}}},
+	"bottle": {
+		"sport": {"name": "Sport", "parts": {}}, "wide": {"name": "Insulated", "parts": {}}, "steel": {"name": "Steel flask", "parts": {}},
+		"aero": {"name": "Aero", "parts": {}}, "none": {"name": "None", "parts": {}},
+	},
 }
 
 ## Colours of a slot: which looks take the first, second and third colour, and how dark. Left out: as in the team kit.
@@ -116,18 +122,18 @@ const TINTS := {
 	"jersey": {"white": [0, 1.0], "blue": [1, 1.0], "navy": [1, 0.62], "sleeve": [1, 1.0], "red": [2, 1.0]},
 	"bibs": {"shorts": [0, 1.0], "shorts_dark": [0, 0.84], "red": [1, 1.0], "white": [2, 1.0]},
 	"gloves": {"red": [0, 1.0], "hem": [0, 0.75], "red_line": [0, 1.0], "white": [1, 1.0]},
-	"shoes": {"shoe": [0, 1.0], "red": [1, 1.0]},
+	"shoes": {"shoe": [0, 1.0], "red": [1, 1.0]}, "tape": {}, "bottle": {},
 }
 const COLOURS := {
 	"hair": ["Colour"], "eyes": ["Colour"], "glasses": ["Frame", "Lens"],
 	"helmet": ["Shell", "Tail", "Stripe"], "jersey": ["Body", "Sleeves", "Stripe"], "bibs": ["Cloth", "Details", "Socks"],
-	"gloves": ["Glove", "Back"], "shoes": ["Shoe", "Straps"],
+	"gloves": ["Glove", "Back"], "shoes": ["Shoe", "Straps"], "tape": ["Tape", "Second colour"], "bottle": ["Bottle", "Print", "Lid", "Nozzle", "Cage"],
 }
 ## The colours each slot has without a choice. Hair and eyes: the rider's own.
 const TEAM := {
 	"hair": [""], "eyes": [""], "glasses": ["23273a", "3b2f7a"],
 	"helmet": ["ffffff", "2f6bff", "ff3b4e"], "jersey": ["ffffff", "2f6bff", "ff3b4e"], "bibs": ["26305e", "ff3b4e", "ffffff"],
-	"gloves": ["ff3b4e", "ffffff"], "shoes": ["ffffff", "ff3b4e"],
+	"gloves": ["ff3b4e", "ffffff"], "shoes": ["ffffff", "ff3b4e"], "tape": ["3d4560", "ff6a2b"], "bottle": ["4cc3e0", "ffffff", "ffffff", "ff3b4e", "23273a"],
 }
 const PALETTE := ["ffffff", "b9c1d6", "3a4058", "26305e", "2f6bff", "35b8ee", "1fae9b", "4fbf4a", "b6dc3c", "ffd23e", "ff8a2b", "ff3b4e", "b8264c", "ff8fc0", "8a5cf0", "a77b5a"]
 const HAIR_PALETTE := ["221d2e", "4a2c22", "7a4526", "a8602c", "c98a3c", "f0c860", "fff0b8", "c8432c", "9aa3b8", "f4f4fb", "4a3478", "8a5cf0", "2b56c8", "38b8c8", "e8508c", "ffa8c8"]
@@ -137,6 +143,11 @@ const LENS_PALETTE := ["3b2f7a", "23273a", "5a3a2a", "1d4f3c", "26408c", "2f6bff
 ## Slots with colours of their own to choose from: one list for each colour.
 const PALETTES := {"hair": [HAIR_PALETTE], "eyes": [EYE_PALETTE], "glasses": [FRAME_PALETTE, LENS_PALETTE]}
 const PATTERNS := {"stripe": "Chest stripe", "plain": "Plain", "hoops": "Hoops", "halves": "Two halves", "sash": "Sash", "dots": "Dots"}
+## "own": as the bike came, the drops of the cross bike in the second colour
+const WRAPS := {"own": "As the bike came", "plain": "Plain", "drops": "Two parts", "spiral": "Spiral", "hoops": "Hoops", "dots": "Dots", "splash": "Splashes", "fade": "Fade"}
+const PRINTS := {"plain": "Plain", "band": "Band", "hoops": "Hoops", "halves": "Two halves", "waves": "Waves", "dots": "Dots", "skyline": "Skyline"}
+## The slots with patterns.
+const PRINTED := {"jersey": PATTERNS, "tape": WRAPS, "bottle": PRINTS}
 
 const RIDERS := {
 	"woman": {
@@ -234,9 +245,11 @@ static func outfit(from: Variant = {}) -> Dictionary:
 			var c: String = colours[i] if i < colours.size() and colours[i] is String else ""
 			clean.append(c if c.is_valid_html_color() else "")
 		out[slot] = {"model": model, "colors": clean}
-	var jersey: Dictionary = given["jersey"] if given.get("jersey") is Dictionary else {}
-	var pattern := str(jersey.get("pattern", ""))
-	out.jersey.pattern = pattern if PATTERNS.has(pattern) else PATTERNS.keys()[0]
+	for slot: String in PRINTED:
+		var want: Dictionary = given[slot] if given.get(slot) is Dictionary else {}
+		var pattern := str(want.get("pattern", ""))
+		out[slot].pattern = pattern if PRINTED[slot].has(pattern) else PRINTED[slot].keys()[0]
+	out.bottle.two = given.get("bottle") is Dictionary and given.bottle.get("two") is bool and given.bottle.two
 	return out
 
 
@@ -366,6 +379,97 @@ static func dress(m: ShaderMaterial, who: String, kind: String, slot: String, we
 		m.set_shader_parameter("pattern", PATTERNS.keys().find(pattern))
 		m.set_shader_parameter("sleeves", RIDERS[who].sleeves)
 		for i in 3: m.set_shader_parameter(["col", "second", "third"][i], colour(wear, "jersey", i))
+
+
+## The tape on the bar. Without a choice it stays as the bike came.
+static func wrap(m: ShaderMaterial, bike: String, look: String, wear: Dictionary) -> void:
+	if look not in ["tape", "orange_tape", "line", "line_orange"] or wear.tape.pattern == "own" and wear.tape.colors == ["", ""]: return
+	var pattern: String = wear.tape.pattern if wear.tape.pattern != "own" else "drops" if bike == "cross" else "plain"
+	m.shader = tape_shader()
+	m.set_shader_parameter("pattern", WRAPS.keys().find(pattern))
+	m.set_shader_parameter("edge", 0.70 if look.begins_with("line") else 1.0)
+	m.set_shader_parameter("col", colour(wear, "tape", 0))
+	m.set_shader_parameter("second", colour(wear, "tape", 1))
+
+
+## The print on a bottle.
+static func label(m: ShaderMaterial, wear: Dictionary) -> void:
+	if wear.bottle.pattern == "plain": return
+	m.shader = bottle_shader()
+	m.set_shader_parameter("pattern", PRINTS.keys().find(wear.bottle.pattern))
+	m.set_shader_parameter("second", colour(wear, "bottle", 1))
+
+
+static var _tape: Shader
+static var _bottle: Shader
+
+const SOFT_EDGE := """uniform vec4 second : source_color = vec4(1.0);
+uniform int pattern = 0;
+uniform float edge = 1.0;
+float over(float d) { float w = max(fwidth(d), 0.00001); return smoothstep(-w, w, d); }
+"""
+
+## Patterns that follow the winding: UV and UV2 come from tools/bike_extras.gd.
+static func tape_shader() -> Shader:
+	if _tape == null:
+		_tape = Shader.new()
+		_tape.code = Cyclist.CEL.code.replace("void vertex() {", SOFT_EDGE + """vec3 kit(float far, float edge_at, vec2 way) {       // far: metres from where the drops begin
+	float turn = atan(way.y, way.x) / TAU;
+	float strip = fract(turn - edge_at);         // across the wound strip
+	float on = 0.0;
+	if (pattern == 2) on = over(far);
+	if (pattern == 3) { float w = max(fwidth(far) * 53.0, 0.004); float d = abs(strip - 0.5) - 0.25; on = smoothstep(-w, w, d); }
+	if (pattern == 4) on = over(abs(fract(far / 0.044) - 0.5) - 0.25);
+	if (pattern == 5) {
+		float row = far / 0.0150;
+		vec2 q = vec2(fract(row) - 0.5, fract(turn * 7.0 + 0.5 * mod(floor(row), 2.0)) - 0.5);
+		float w = max(fwidth(far) / 0.0150, 0.01);
+		on = 1.0 - smoothstep(0.29 - w, 0.29 + w, length(q));
+	}
+	if (pattern == 6) {
+		vec2 p = vec2(far * 75.0, 0.0) + way * 1.2;
+		on = over(vn(p + 40.0) * 0.65 + vn(p * 2.1 + 17.0) * 0.35 - 0.53);
+	}
+	if (pattern == 7) on = clamp(floor((far + 0.24) / 0.055) / 6.0, 0.0, 1.0);
+	return mix(col.rgb, second.rgb, on) * edge;
+}
+void vertex() {""").replace("	ALBEDO = c;", "	ALBEDO = kit(UV.x, UV.y, UV2);")
+	return _tape
+
+
+static func bottle_shader() -> Shader:
+	if _bottle == null:
+		_bottle = Shader.new()
+		_bottle.code = Cyclist.CEL.code.replace("void vertex() {", SOFT_EDGE + """float slab(vec2 p, vec2 a, vec2 b) { vec2 d = min(p - a, b - p); return over(min(d.x, d.y)); }
+vec3 kit(float z, vec2 way) {       // z: millimetres from the bottom
+	float round_it = atan(abs(way.x), way.y) * 35.0 - 55.0;       // millimetres from the middle of either side, + towards the frame
+	vec2 p = vec2(round_it, z);
+	float on = 0.0;
+	if (pattern == 1) on = over(20.0 - abs(z - 42.0));
+	if (pattern == 2) on = over(abs(fract(z / 26.0) - 0.5) - 0.25);
+	if (pattern == 3) on = over(p.x + (z - 70.0) * 0.35);
+	if (pattern == 4) on = over(38.0 + 5.0 * sin(p.x * TAU / 55.0) - z) * 1.0 + over(3.0 - abs(z - 52.0 - 5.0 * sin(p.x * TAU / 55.0))) + over(1.6 - abs(z - 64.0 - 5.0 * sin(p.x * TAU / 55.0)));
+	if (pattern == 5) { vec2 c = vec2(18.33, 17.0); vec2 q = vec2(p.x + 9.17 * mod(floor(z / c.y), 2.0), z); on = over(5.0 - length(mod(q, c) - c * 0.5)); }
+	if (pattern == 6) {       // the Rhine with the tower, the castle tower, houses and a bridge
+		on = over(14.0 + 1.5 * sin(p.x * TAU / 18.33) - z);
+		on = max(on, over(1.2 - abs(z - 19.0 - 1.5 * sin(p.x * TAU / 18.33))));
+		on = max(on, slab(p, vec2(-13.6, 24.0), vec2(-10.4, 72.0)));
+		on = max(on, over(min(min(z - 66.0, 74.0 - z), 3.0 + (z - 66.0) * 0.7 - abs(p.x + 12.0))));
+		on = max(on, slab(p, vec2(-12.6, 74.0), vec2(-11.4, 92.0)));
+		on = max(on, slab(p, vec2(-32.0, 24.0), vec2(-25.0, 40.0)));
+		on = max(on, slab(p, vec2(-25.0, 24.0), vec2(-17.0, 34.0)));
+		on = max(on, slab(p, vec2(-6.0, 24.0), vec2(2.0, 36.0)));
+		on = max(on, slab(p, vec2(3.0, 24.0), vec2(12.0, 47.0)));
+		on = max(on, over(min(z - 47.0, 54.0 - z - abs(p.x - 7.5) * 1.3)));
+		on = max(on, slab(p, vec2(14.0, 24.0), vec2(22.0, 31.0)));
+		on = max(on, slab(p, vec2(-60.0, 22.0), vec2(60.0, 25.0)));
+		on = max(on, slab(p, vec2(33.0, 22.0), vec2(35.0, 58.0)));
+		on = max(on, over(min(z - 25.0, 0.9 - abs((57.0 - z) - abs(p.x - 34.0) * 1.7) * 0.5)));
+	}
+	return mix(col.rgb, second.rgb, clamp(on, 0.0, 1.0));
+}
+void vertex() {""").replace("	ALBEDO = c;", "	ALBEDO = kit(UV.x * 1000.0, UV2);")
+	return _bottle
 
 
 static var _print: Shader

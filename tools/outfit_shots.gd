@@ -1,7 +1,7 @@
 extends SceneTree
 ## Contact sheets of the wardrobe, to check new clothes:
 ##   godot --path . -s tools/outfit_shots.gd -- OUT_DIR SHEET[,SHEET]
-## Sheets: helmet, jersey, bibs, gloves, shoes (every model on both riders), pedal (all jerseys and bibs through a turn of the cranks), pattern, close, group, down (at the legs, from the eyes), knees (the hollow of the knee, from behind)
+## Sheets: helmet, jersey, bibs, gloves, shoes (every model on both riders), tape, bottle, pedal (all jerseys and bibs through a turn of the cranks), pattern, close, group, down (at the legs, from the eyes), knees (the hollow of the knee, from behind)
 ## and for the head: hair, glasses (every model on both riders), hats (every hair style under every helmet), colours (hair and eyes), sway (hanging hair), face (glasses from close by)
 ## BIKE=cross in the environment takes the other bike.
 const TILE := Vector2i(400, 400)
@@ -18,6 +18,7 @@ const EYES := {        # from, to, field of view
 	"foot": [Vector3(0.9, 0.42, -0.65), Vector3(0.1, 0.33, -0.1), 34.0], "foot in": [Vector3(1.0, 0.45, 0.45), Vector3(0.1, 0.33, -0.05), 34.0], "foot top": [Vector3(0.35, 0.95, -0.75), Vector3(0.1, 0.33, -0.12), 34.0],
 	"legs": [Vector3(1.7, 0.75, -1.3), Vector3(0, 0.72, -0.05), 32.0], "legs back": [Vector3(1.2, 0.8, 1.6), Vector3(0, 0.75, 0.0), 32.0],
 	"waist": [Vector3(1.25, 0.95, -0.7), Vector3(0, 1.1, -0.05), 30.0], "neck": [Vector3(0.5, 1.6, -1.5), Vector3(0, 1.35, -0.18), 30.0], "back close": [Vector3(-0.9, 1.7, 1.1), Vector3(0, 1.2, -0.05), 32.0], "cuffs": [Vector3(0.9, 1.45, -0.6), Vector3(0.18, 1.1, -0.38), 30.0],
+	"bar": [Vector3(0.75, 1.25, -1.15), Vector3(0, 0.87, -0.55), 34.0], "bottles": [Vector3(1.35, 0.75, 0.05), Vector3(0, 0.60, 0.05), 32.0], "bottles front": [Vector3(0.95, 0.8, -0.95), Vector3(0, 0.60, 0.02), 32.0], "bottle close": [Vector3(0.80, 0.78, -0.80), Vector3(0, 0.57, -0.12), 17.0],
 	"down": [Vector3(0, 1.50, -0.17), Vector3(0, 0.40, -0.42), 78.0], "down side": [Vector3(0, 1.50, -0.17), Vector3(0.32, 0.45, -0.25), 60.0],
 	"knee back": [Vector3(0.45, 0.62, 0.75), Vector3(0.10, 0.72, -0.12), 26.0], "knee low": [Vector3(0.1, 0.35, 0.8), Vector3(0.10, 0.72, -0.12), 26.0],
 	"eyes": [Vector3(0, 1.50, -0.17), Vector3(0, -0.77, -4.2), 78.0],
@@ -88,6 +89,15 @@ func _run() -> void:
 					for m: String in RiderKit.WEAR[sheet]:
 						for eye: String in eyes: _shot(eye, who, {sheet: {"model": m}}, 0.9, m)
 					await _sheet("%s/%s_%s.jpg" % [args[0], sheet, who], eyes.size())
+			"tape":
+				for p: String in RiderKit.WRAPS:
+					for eye: String in ["bar", "hand out", "eyes"]: _shot(eye, "woman", {"tape": {"pattern": p, "colors": ["", ""] if p == "own" else ["ffffff", "2f6bff"]}}, 0.9, p)
+				await _sheet("%s/tape.jpg" % args[0], 6)
+			"bottle":
+				for m: String in RiderKit.WEAR.bottle:
+					for eye: String in ["bottles", "bottles front"]: _shot(eye, "man", {"bottle": {"model": m, "two": true}}, 0.9, m)
+				for p: String in RiderKit.PRINTS: _shot("bottle close", "man", {"bottle": {"model": "steel" if p == "skyline" else "wide" if p == "band" else "sport", "pattern": p, "colors": ["26305e", "ffd23e"]}}, 0.9, p)
+				await _sheet("%s/bottle.jpg" % args[0], 6)
 			"pedal":
 				for who: String in RiderKit.RIDERS:
 					for m in 4:

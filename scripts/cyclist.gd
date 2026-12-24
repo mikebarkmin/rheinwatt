@@ -67,7 +67,8 @@ func _init(which := "road", figure := "woman", wear := {}) -> void:
 
 ## The bike is modelled in CAD (art/), see tools/import_bike.gd.
 func _build_bike() -> void:
-	BikeKit.build(bike, "body", self)
+	BikeKit.build(bike, "body", self, outfit)
+	BikeKit.bottles(bike, self, outfit)
 	for c: Vector2 in [kit.rear, kit.front]:
 		var w := Node3D.new()
 		w.position = P(c.x, c.y)

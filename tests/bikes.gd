@@ -328,7 +328,7 @@ func _wardrobe(main: Node) -> void:
 			var worn: String = RiderKit.hair_style("man", main.rider.outfit) if slot == "hair" else main.rider.outfit[slot].model
 			ok = ok and worn == m and main.rider.who == "man" and main.rider.bike == "cross"
 			if part: ok = ok and main.rider.head.has_node("man_straps") == RiderKit.WEAR.helmet[m].straps
-		ok = ok and w.models.size() == (RiderKit.WEAR[slot].size() if slot != "eyes" else 0) and w.swatches.size() == RiderKit.COLOURS[slot].size()
+		ok = ok and w.models.size() == (RiderKit.WEAR[slot].size() if RiderKit.WEAR[slot].size() > 1 else 0) and w.swatches.size() == RiderKit.COLOURS[slot].size()
 	check(ok, "every model of every slot can be put on")
 	w.show_slot("hair")
 	w.models.short.pressed.emit()
@@ -367,8 +367,58 @@ func _wardrobe(main: Node) -> void:
 	check(not w.visible and main.ui.menu.visible, "the outfit menu closes")
 
 
+## Tape and bottles: the way of the winding along the bar, and bottles that fit into every frame.
+func _extras() -> void:
+	for id: String in BikeKit.BIKES:
+		for light: String in ["", "light/"]:
+			var mesh: Mesh = load("res://models/%s%s_body.res" % [light, id])
+			var off := 0          # where one winding ends and the next begins they cannot agree
+			var all := 0
+			var turns := Vector2(INF, -INF)
+			for s in mesh.get_surface_count():
+				if mesh.surface_get_name(s) != "line": continue
+				var a := mesh.surface_get_arrays(s)
+				for i in a[Mesh.ARRAY_TEX_UV].size():
+					var at: Vector2 = a[Mesh.ARRAY_TEX_UV][i]
+					turns = Vector2(minf(turns.x, at.y), maxf(turns.y, at.y))
+					all += 1
+					if absf(angle_difference(at.y * TAU, a[Mesh.ARRAY_TEX_UV2][i].angle())) > 0.2 * TAU: off += 1
+			check(turns.y - turns.x > 10.0 and off < all * 0.04, "%s%s: the tape's pattern follows its winding (%.0f turns, %.1f %% off)" % [light, id, turns.y - turns.x, 100.0 * off / all])
+		for m: String in RiderKit.WEAR.bottle:
+			var r := Cyclist.new(id, "woman", {"bottle": {"model": m, "two": true}})
+			root.add_child(r)
+			var bottles := r.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("bottle"))
+			if m == "none":
+				check(bottles.is_empty(), "%s: no bottle, no cage" % id)
+				r.free()
+				continue
+			var body: Mesh = load("res://models/%s_body.res" % id)
+			var points: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+			for k in 2:
+				var b: MeshInstance3D = bottles[k]
+				for s in 3: for v: Vector3 in b.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]: points[k].append(b.transform * v)
+			var inside := 0          # points of the bike within a bottle, but for the cage's strip
+			for s in body.get_surface_count():
+				for v: Vector3 in body.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					for b: MeshInstance3D in bottles:
+						var q: Vector3 = b.transform.affine_inverse() * v
+						if q.y > 0.0 and q.y < 0.19 and Vector2(q.x, q.z).length() < 0.034: inside += 1
+			var close := INF
+			for v in points[0]:
+				var q: Vector3 = bottles[1].transform.affine_inverse() * v
+				close = minf(close, Vector2(maxf(Vector2(q.x, q.z).length() - 0.036, 0.0), maxf(-q.y, 0.0)).length())
+			check(inside == 0 and close > 0.008, "%s: two bottles of the kind %s have room (%.0f mm between them)" % [id, m, close * 1000])
+			r.free()
+	var plain := Cyclist.new("cross")
+	var own: ShaderMaterial = null
+	for s in plain.get_child(0).mesh.get_surface_count(): if plain.get_child(0).mesh.surface_get_name(s) == "orange_tape": own = plain.get_child(0).get_surface_override_material(s)
+	check(own.shader == Cyclist.CEL and own.get_shader_parameter("col") == Color("ff6a2b"), "without a choice the tape stays as the bike came")
+	plain.free()
+
+
 func _run() -> void:
 	for id: String in BikeKit.BIKES: _bike(id)
+	_extras()
 	_colours()
 	for who: String in RiderKit.RIDERS:
 		_rider(who)

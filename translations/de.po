@@ -873,9 +873,6 @@ msgstr "Grafenberg und Aaper Wald"
 msgid "Hair"
 msgstr "Haare"
 
-msgid "Hair, eyes, glasses, helmet, jersey, bibs, gloves and shoes, and their colours"
-msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe und Schuhe und ihre Farben"
-
 msgid "Half rim"
 msgstr "Halbrand"
 
@@ -2942,3 +2939,75 @@ msgstr "Starke Beine 4 × 8"
 
 msgid "Strong legs 5 × 8"
 msgstr "Starke Beine 5 × 8"
+
+msgid "Bar tape"
+msgstr "Lenkerband"
+
+msgid "Bottles"
+msgstr "Flaschen"
+
+msgid "Second colour"
+msgstr "Zweite Farbe"
+
+msgid "Bottle"
+msgstr "Flasche"
+
+msgid "Print"
+msgstr "Aufdruck"
+
+msgid "Lid"
+msgstr "Deckel"
+
+msgid "Nozzle"
+msgstr "Trinkventil"
+
+msgid "Cage"
+msgstr "Halter"
+
+msgid "Insulated"
+msgstr "Isoliert"
+
+msgid "Steel flask"
+msgstr "Stahlflasche"
+
+msgid "As the bike came"
+msgstr "Wie ab Werk"
+
+msgid "Two parts"
+msgstr "Zweiteilig"
+
+msgid "Spiral"
+msgstr "Spirale"
+
+msgid "Splashes"
+msgstr "Kleckse"
+
+msgid "Fade"
+msgstr "Verlauf"
+
+msgid "Band"
+msgstr "Banderole"
+
+msgid "Waves"
+msgstr "Wellen"
+
+msgid "Skyline"
+msgstr "Skyline"
+
+msgid "HOW MANY"
+msgstr "WIE VIELE"
+
+msgid "One"
+msgstr "Eine"
+
+msgid "Two"
+msgstr "Zwei"
+
+msgid "Sport"
+msgstr "Sport"
+
+msgid "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape and bottles, and their colours"
+msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe, Schuhe, Lenkerband und Flaschen, und ihre Farben"
+
+msgid "Tape"
+msgstr "Band"

@@ -1,5 +1,5 @@
 extends Control
-## Chooses what the rider wears, and their hair and eyes. It takes the place of the menu on the left; the rider beside it changes at once.
+## Chooses what the rider wears, their hair and eyes, and the tape and bottles on the bike. It takes the place of the menu on the left; the rider beside it changes at once.
 ## Drag with the mouse to walk round them, scroll to come closer.
 signal changed(outfit: Dictionary)
 signal closed
@@ -10,6 +10,7 @@ const LOOK := {
 	"hair": [Vector3(0, 1.62, -0.28), 1.10, 0.75], "eyes": [Vector3(0, 1.63, -0.38), 0.62, 0.30], "glasses": [Vector3(0, 1.63, -0.36), 0.72, 0.50],
 	"helmet": [Vector3(0, 1.66, -0.30), 1.35, 0.65], "jersey": [Vector3(0, 1.20, -0.12), 2.1, 0.75], "bibs": [Vector3(0, 0.80, -0.05), 2.3, 1.05],
 	"gloves": [Vector3(0, 0.98, -0.52), 1.25, 0.55], "shoes": [Vector3(0, 0.36, -0.08), 1.7, 1.0],
+	"tape": [Vector3(0, 0.88, -0.56), 1.15, 0.95], "bottle": [Vector3(0, 0.58, -0.08), 1.25, 0.80],
 }
 var outfit := RiderKit.outfit()
 var who := "woman"
@@ -19,6 +20,7 @@ var near := 1.0
 var tabs := {}                  # slot -> button
 var models := {}                # model -> button, of the slot shown
 var patterns := {}
+var many: Array = []            # the buttons for one and two bottles
 var swatches: Array = []        # one dictionary html -> button for each colour
 var choices := VBoxContainer.new()
 var done := Button.new()
@@ -164,6 +166,7 @@ func show_slot(id: String) -> void:
 		c.queue_free()
 	models.clear()
 	patterns.clear()
+	many.clear()
 	swatches.clear()
 	var all_models: Array = RiderKit.WEAR[slot].keys()
 	if slot == "hair":      # the rider's own first
@@ -173,10 +176,14 @@ func show_slot(id: String) -> void:
 	var grid := _grid(2)
 	for m: String in all_models if all_models.size() > 1 else []:
 		models[m] = _choice(grid, RiderKit.WEAR[slot][m].name, _pick_model.bind(m), 15)
-	if slot == "jersey":
+	if slot == "bottle":
+		_label(choices, "HOW MANY", 14, BLUE)
+		var both := _grid(2)
+		many = [_choice(both, "One", _pick_many.bind(false), 15), _choice(both, "Two", _pick_many.bind(true), 15)]
+	if RiderKit.PRINTED.has(slot):
 		_label(choices, "PATTERN", 14, BLUE)
 		var three := _grid(3)
-		for p: String in RiderKit.PATTERNS: patterns[p] = _choice(three, RiderKit.PATTERNS[p], _pick_pattern.bind(p), 14)
+		for p: String in RiderKit.PRINTED[slot]: patterns[p] = _choice(three, RiderKit.PRINTED[slot][p], _pick_pattern.bind(p), 14)
 	for i in RiderKit.COLOURS[slot].size():
 		_label(choices, Lang.t(RiderKit.COLOURS[slot][i]).to_upper(), 14, BLUE)
 		var row := _grid(8)
@@ -226,7 +233,10 @@ func _show_choice() -> void:
 	for m: String in models: models[m].set_pressed_no_signal(m == (RiderKit.hair_style(who, outfit) if slot == "hair" else mine.model))
 	for p: String in patterns:
 		patterns[p].set_pressed_no_signal(p == mine.get("pattern", ""))
-		patterns[p].disabled = mine.model == "vest"
+		patterns[p].disabled = mine.model in ["vest", "none"]
+	for i in many.size():
+		many[i].set_pressed_no_signal(mine.two == (i == 1))
+		many[i].disabled = mine.model == "none"
 	for i in swatches.size():
 		var now := RiderKit.colour(outfit, slot, i, who).to_html(false)
 		for html: String in swatches[i]:
@@ -247,7 +257,12 @@ func _pick_model(id: String) -> void:
 
 
 func _pick_pattern(id: String) -> void:
-	outfit.jersey.pattern = id
+	outfit[slot].pattern = id
+	_say()
+
+
+func _pick_many(two: bool) -> void:
+	outfit.bottle.two = two
 	_say()
 
 
@@ -292,6 +307,8 @@ static func surprise() -> Dictionary:
 		"helmet": {"colors": [[a, light, dark].pick_random(), b, a]}, "jersey": {"colors": [a, b, light], "pattern": RiderKit.PATTERNS.keys().pick_random()},
 		"bibs": {"colors": [dark, a, light]}, "gloves": {"colors": [[a, dark].pick_random(), light]}, "shoes": {"colors": [[light, dark, a].pick_random(), b]},
 		"glasses": {"colors": [["23273a", a, light].pick_random(), RiderKit.LENS_PALETTE.pick_random()]},
+		"tape": {"colors": [[dark, light, a].pick_random(), b], "pattern": RiderKit.WRAPS.keys().slice(1).pick_random()},
+		"bottle": {"colors": [a, light, dark, b, dark], "pattern": RiderKit.PRINTS.keys().pick_random(), "two": randf() < 0.4},
 	}
 	for id: String in out: out[id].model = RiderKit.WEAR[id].keys().pick_random()
 	return out

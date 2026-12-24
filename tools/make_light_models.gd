@@ -2,10 +2,11 @@ extends SceneTree
 ## Makes the lighter copies of models/*.res for the other riders: models/light/, with less detail the smaller they are on screen.
 ## Run again after tools/import_bike.gd or tools/import_rider.gd:  godot --headless --path . -s tools/make_light_models.gd
 func _init() -> void:
+	var only := OS.get_cmdline_user_args()      # names such as road_body, or none for all
 	var before := 0
 	var after := 0
 	for f in DirAccess.get_files_at("res://models"):
-		if f.get_extension() != "res": continue
+		if f.get_extension() != "res" or not only.is_empty() and f.get_basename() not in only: continue
 		var from: ArrayMesh = load("res://models/" + f)
 		var to := ArrayMesh.new()
 		for s in from.get_surface_count():

@@ -49,6 +49,8 @@ remembered too. It only changes the look; your weight is a setting of its own.
 | Bibs | race shorts, below the knee, long tights, loose gravel shorts |
 | Gloves | short fingers, long fingers, padded winter gloves, none |
 | Shoes | road with dials, lace-up, high gravel boot, rain overshoe |
+| Bar tape | eight patterns: as the bike came, plain, two parts, spiral, hoops, dots, splashes, fade; two colours |
+| Bottles | sport, insulated, steel flask, aero or none; one or two; seven prints with the skyline of Düsseldorf among them; bottle, print, lid, nozzle and cage in 16 colours each |
 
 Clothes have two or three colours of their own. **Surprise me** picks something at random and **Team kit**
 goes back to the start, without glasses. Both leave hair and eyes alone; **Surprise me** changes those
@@ -467,7 +469,11 @@ part's own axes, named after its file (`levers.stl`), into one folder. Then:
 
     godot --headless --path . -s tools/import_bike.gd -- cross FOLDER
 
-That simplifies the parts into `models/`. Everything else about a bike is its entry in
+    godot --headless --path . -s tools/bike_extras.gd            # places for the tape's patterns, and the bottles
+    godot --headless --path . -s tools/make_light_models.gd      # lighter copies for the other riders
+
+That simplifies the parts into `models/`. The bottles are not part of a design: `tools/bike_extras.gd` draws them from their outlines,
+and `bottles` in the bike's entry says where they stand. To look at them: `tools/outfit_shots.gd -- OUT_FOLDER tape,bottle`. Everything else about a bike is its entry in
 `scripts/bike_kit.gd`: name, weight, colours, which parts turn together, cables, and where
 the hands and the bike computer go. A new entry there appears in the menu by itself.
 
