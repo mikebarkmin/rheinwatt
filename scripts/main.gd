@@ -53,6 +53,10 @@ var daily := Daily.new()
 var race := Race.new()
 var plan := Plan.new()
 var voice := Voice.new()
+var music := Music.new()
+var tasting := 0.0                 # seconds that the music still plays in the menu, after a change
+var music_step := -1               # of the workout
+var push := 0.0                    # share of the FTP, softened
 var tour_km := 20
 var effort := ""                   # how hard to ride the route, see Tours.EFFORTS; "": as the rider likes
 var resting := false               # nobody pedals: clock and workout wait
@@ -142,6 +146,13 @@ func _ready() -> void:
 		sound.volume = v / 100.0
 		voice.loud = v / 100.0)
 	add_child(voice)
+	add_child(music)
+	ui.genres.item_selected.connect(func(i: int) -> void:
+		set_music(ui.genres.get_item_metadata(i))
+		tasting = 16.0)
+	ui.loudness.value_changed.connect(func(v: float) -> void:
+		music.loud = v / 100.0
+		tasting = maxf(tasting, 6.0))
 	ui.language.item_selected.connect(func(i: int) -> void: set_language(ui.language.get_item_metadata(i)))
 	ui.spoken.toggled.connect(func(yes: bool) -> void:
 		voice.on = yes
@@ -351,6 +362,11 @@ func set_season(mode: String) -> void:
 	world.set_weather(mode)
 	sound.rain = world.weather.look.much if world.weather.look.falls == 1 else 0.0
 	UI.select(ui.seasons, world.weather.mode)
+
+
+func set_music(genre: String) -> void:
+	music.genre = genre
+	UI.select(ui.genres, music.genre)
 
 
 func set_time(mode: String) -> void:
@@ -639,6 +655,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				set_season(modes[(modes.find(world.weather.mode) + 1) % modes.size()])
 				cue_text = Weather.MODES[world.weather.mode] + "   (K)"
 				cue_until = clock + 1.5
+		KEY_N:
+			if not event.echo:
+				var all := PackedStringArray([""]) + Music.genres()
+				set_music(all[(all.find(music.genre) + 1) % all.size()])
+				cue_text = "%s   (N)" % Lang.t(Music.name_of(music.genre) if music.genre != "" else "No music")
+				cue_until = clock + 1.5
 		KEY_V:
 			if not event.echo:
 				next_view()
@@ -740,6 +762,7 @@ func _process(dt: float) -> void:
 		_place_camera(dt)
 	_next_notice()
 	_make_sound(dt)
+	_make_music(dt)
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
 	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
@@ -965,6 +988,41 @@ func _make_sound(dt: float) -> void:
 			sound.urban = 0.0
 			sound.woods = 0.4
 	sound.update(dt, riding, engine.speed, sensors.cadence, surface, engine.shelter / group.SHELTER, engine.braking)
+
+
+## The music knows the plan: it builds up to a hard interval, a sprint or a race, and calms down afterwards.
+func _make_music(dt: float) -> void:
+	tasting = maxf(tasting - dt, 0.0)
+	if state != State.RIDE:
+		music.update(dt, state == State.MENU and tasting > 0.0, 2, 88.0)
+		push = 0.0
+		return
+	var energy := 0
+	var soon := INF
+	var then := 0
+	var cadence: float = sensors.cadence
+	if sensors.is_lost("cadence") and sensors.power > 20.0: cadence = 85.0      # nobody measures it
+	push = lerpf(push, sensors.power / ui.ftp.value, 1.0 - exp(-dt / 8.0))
+	if workout.active():
+		var s: Array = workout.steps[workout.index]
+		energy = 3 if workout.testing() and workout.id == "twenty" else Music.level_for(lerpf(s[2], s[3], clampf(workout.gone / s[1], 0.0, 1.0)))
+		soon = workout.left()
+		if workout.index + 1 < workout.steps.size(): then = Music.level_for(workout.steps[workout.index + 1][2])
+		var rpm := workout.rpm_goal()
+		if rpm != Vector2i.ZERO and cadence >= 30.0: cadence = (rpm.x + rpm.y) / 2.0
+	else:
+		var uphill := route.mean_grade(engine.distance, engine.distance + 40.0) > 0.035
+		energy = mini(Music.level_for(push) + (1 if uphill and push > 0.6 else 0), 3)
+	if race.on or group.racing:
+		var count := race.countdown if race.on else group.countdown
+		energy = 1 if count > 0.0 else 3
+		soon = count if count > 0.0 else INF
+		then = 3
+	music.update(dt, not resting, energy, cadence, soon, then, voice.is_processing())
+	var part := workout.index if workout.active() else -1
+	if part != music_step:
+		music_step = part
+		music.hit()
 
 
 func _place_rider(dt: float) -> void:
@@ -1324,6 +1382,9 @@ func _load_settings() -> void:
 	set_season(c.get_value("ride", "season", "clock"))
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
 	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
+	ui.loudness.value = c.get_value("ride", "music_volume", 60.0)
+	set_music(c.get_value("ride", "music", "rock"))
+	tasting = 0.0
 	world.set_real(ui.real.button_pressed)
 	var last: String = c.get_value("ride", "route", "")
 	roam_from = c.get_value("ride", "roam_from", "")
@@ -1351,6 +1412,8 @@ func _save_settings() -> void:
 	c.set_value("ride", "season", world.weather.mode)
 	c.set_value("ride", "volume", ui.volume.value)
 	c.set_value("ride", "shaking", ui.shaking.button_pressed)
+	c.set_value("ride", "music", music.genre)
+	c.set_value("ride", "music_volume", ui.loudness.value)
 	c.save(SETTINGS)
 
 

@@ -8,13 +8,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {"voice", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
+SKIP = {"voice", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
         "shore", "shore_models", "props", "paving", "stretches", "stone_bridge", "skytrain", "trams", "sound", "ghost", "cyclist", "recorder", "horizon"}
 QUIET = {"English", "Deutsch", "Manual target", "Sim ERG", "Horizon GR7", "Assioma", "Power meter ", "Button", "OptionButton", "LineEdit",
          "going on", "ease off", "not on the map", "Tour: ", "Route", " ride", "Step ", " km", "Roadworks", "CadenceResting", "Warmup",
          "Cooldown", "OTHER", "Altstadt", "Carlstadt", "level 6", "%s %d km", "to %"}
 # said by bridge/sensor_bridge.py, or put together in the code
-ELSEWHERE = {"Searching (Bluetooth)", "Searching (ANT+)", "Connection lost, retrying", "Invalid ANT+ number", "Enter an ANT+ number from 1 to 65535",
+ELSEWHERE = {"Rock", "Techno", "Searching (Bluetooth)", "Searching (ANT+)", "Connection lost, retrying", "Invalid ANT+ number", "Enter an ANT+ number from 1 to 65535",
              "ANT+: no USB stick found", "Easy ride", "Steady ride", "Brisk ride", "Hard ride", "Meadow Loop", "Cloud Pass", "Rolling Hills", "Up", "Down"}
 LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
 

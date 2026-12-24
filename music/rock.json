@@ -1,0 +1,63 @@
+{"legs_below": 72,
+ "levels": [
+  [
+   {"drum": "ride", "p": "5---3---5---3---", "v": -10},
+   {"drum": "rim", "p": "----5-------5---", "v": -18},
+   {"drum": "kick", "p": "7---------5-----", "v": -13},
+   {"play": "clean", "p": "$arp", "v": -12, "low": 50, "as": "chord", "rings": true},
+   {"play": "bass", "p": "O-------O-----5-", "v": -13, "low": 28}],
+  [
+   {"drum": "kick", "p": "9-----5-8-------9-----5-8-5-----", "v": -9},
+   {"drum": "snare", "p": "----8-------8---", "v": -11},
+   {"drum": "hat", "p": "7-4-6-4-7-4-6-4-", "v": -11},
+   {"play": "bass", "p": "O-O-O-O-O-O-O-O-", "v": -10, "low": 28},
+   {"play": "clean", "p": "$arp", "v": -9, "low": 50, "as": "chord", "rings": true},
+   {"play": "power", "p": "O---------------", "v": -14, "on": "left", "take": "a", "low": 40, "damped": "mute", "in": "chorus"},
+   {"play": "power", "p": "O---------------", "v": -14, "on": "right", "take": "b", "low": 40, "damped": "mute", "in": "chorus"},
+   {"play": "power", "p": "x-x-x-x-x-x-x-x-", "v": -12, "on": "left", "take": "a", "low": 40, "damped": "mute", "in": "verse"},
+   {"play": "power", "p": "x-x-x-x-x-x-x-x-", "v": -12, "on": "right", "take": "b", "low": 40, "damped": "mute", "in": "verse"}],
+  [
+   {"drum": "kick", "p": "9-----6-9-6-----9-----6-9---6---", "v": -5},
+   {"drum": "snare", "p": "----9-------9--3", "v": -8},
+   {"drum": "hat", "p": "8-5-7-5-8-5-7-5-", "v": -6, "in": "verse"},
+   {"drum": "open", "p": "7---6---7---6---", "v": -7, "in": "chorus"},
+   {"play": "bass", "p": "$bass", "v": -4, "low": 28},
+   {"play": "power", "p": "$riff", "v": -5, "on": "left", "take": "a", "low": 40, "damped": "mute"},
+   {"play": "power", "p": "$riff", "v": -5, "on": "right", "take": "b", "low": 40, "damped": "mute"},
+   {"lead": "lead", "v": -11},
+   {"lead": "lead", "v": -21, "late": 3, "on": "right"}],
+  [
+   {"drum": "kick", "p": "9---9---9---9-6-", "v": -2, "below": 105},
+   {"drum": "snare", "p": "--9---9---9---9-", "v": -7, "below": 105},
+   {"drum": "open", "p": "6-5-6-5-6-5-6-5-", "v": -5, "below": 105},
+   {"drum": "kick", "p": "9---6-9-9-6-6---", "v": -2, "above": 105},
+   {"drum": "snare", "p": "----9-------9---", "v": -6, "above": 105},
+   {"drum": "open", "p": "7-5-7-5-7-5-7-5-", "v": -4, "above": 105},
+   {"play": "bass", "p": "O-O-O-O-O-O-O-O-", "v": 0, "low": 28},
+   {"play": "power", "p": "$drive", "v": -2, "on": "left", "take": "a", "low": 40, "damped": "mute"},
+   {"play": "power", "p": "$drive", "v": -2, "on": "right", "take": "b", "low": 40, "damped": "mute"},
+   {"lead": "lead", "v": -7},
+   {"lead": "lead", "v": -17, "late": 3, "on": "left"}]],
+ "build": [
+  [
+   {"drum": "snare", "p": "5---5---5---6---", "v": -13},
+   {"drum": "kick", "p": "8---8---8---8---", "v": -8},
+   {"drum": "tom3", "p": "--5---5---5---5-", "v": -12},
+   {"play": "bass", "p": "O-O-O-O-O-O-O-O-", "v": -5, "low": 28},
+   {"play": "power", "p": "x-x-x-x-x-x-x-x-", "v": -7, "on": "left", "take": "a", "low": 40, "damped": "mute"},
+   {"play": "power", "p": "x-x-x-x-x-x-x-x-", "v": -7, "on": "right", "take": "b", "low": 40, "damped": "mute"}],
+  [
+   {"drum": "snare", "p": "5-5-6-6-7-7-8889", "v": -11},
+   {"drum": "kick", "p": "9---9---9---9---", "v": -7},
+   {"play": "bass", "p": "OOOOOOOOOOOOOOOO", "v": -6, "low": 28},
+   {"play": "power", "p": "xxxxxxxxxxxxOOOO", "v": -6, "on": "left", "take": "a", "low": 40, "damped": "mute"},
+   {"play": "power", "p": "xxxxxxxxxxxxOOOO", "v": -6, "on": "right", "take": "b", "low": 40, "damped": "mute"}]],
+ "fills": [
+   {"snare": "8--8-8-8", "kick": "9--9----"},
+   {"tom1": "88------", "tom2": "--88----", "tom3": "----8-8-", "kick": "9---9---"},
+   {"snare": "99--8---", "tom2": "--88----", "tom3": "-----898", "kick": "9-------"},
+   {"snare": "8-88-88-", "tom3": "-------9", "kick": "9--9--9-"}],
+ "songs": [
+   {"key": 40, "tune": 64, "scale": [0, 2, 3, 5, 7, 8, 10], "verse": [0, 0, 8, 10], "chorus": [8, 10, 0, 3], "arp": "0-2-4-3-5-4-3-1-", "bass": "O-OO-OO-O-OO-OO-", "bass2": "O-O-O-O-O-O-O-O-", "riff": "O-xxO-xxO-xxO-O-", "riff2": "O---O-O-O---O-O-", "drive": "OxxxOxxxOxxxOxxx", "drive2": "O-O-O-O-O-O-O-O-", "lead": [[[0, 4, 6], [6, 5, 2], [8, 7, 8]], [[0, 6, 6], [6, 5, 2], [8, 4, 8]], [[0, 2, 4], [4, 3, 4], [8, 4, 8]], [[0, 4, 4], [4, 3, 2], [6, 2, 2], [8, 1, 8]], [[0, 4, 6], [6, 5, 2], [8, 7, 8]], [[0, 8, 6], [6, 7, 2], [8, 6, 8]], [[0, 7, 4], [4, 6, 4], [8, 4, 8]], [[0, 2, 4], [4, 1, 4], [8, 0, 8]]]},
+   {"key": 45, "tune": 69, "scale": [0, 2, 3, 5, 7, 9, 10], "verse": [0, 10, 5, 0], "chorus": [3, 10, 5, 0], "arp": "0-1-2-4-3-4-2-1-", "bass": "O--O--O-O--O--O-", "bass2": "O-O-O-O-O-O-5-5-", "riff": "O--Oxx-OxxO-xxx-", "riff2": "O--O--O-O--O--O-", "drive": "O-xxO-xxO-xxO-xx", "drive2": "O-O-O-O-O-O-O-O-", "lead": [[[0, 2, 3], [3, 3, 3], [6, 4, 10]], [[0, 3, 3], [3, 2, 3], [6, 1, 10]], [[0, 3, 3], [3, 4, 3], [6, 5, 6], [12, 4, 4]], [[0, 2, 6], [6, 0, 10]], [[0, 4, 3], [3, 5, 3], [6, 6, 10]], [[0, 6, 3], [3, 5, 3], [6, 4, 10]], [[0, 5, 4], [4, 4, 4], [8, 3, 4], [12, 1, 4]], [[0, 0, 14]]]},
+   {"key": 50, "tune": 62, "scale": [0, 2, 4, 5, 7, 9, 11], "verse": [0, 7, 9, 5], "chorus": [5, 7, 9, 0], "arp": "0-1-2-3-4-3-2-1-", "bass": "O-O-O-O-O-O-O-O-", "bass2": "O-O-O-O-O-O-O-5-", "riff": "x-x-x-O-x-x-x-O-", "riff2": "O---O---O-O-O-O-", "drive": "O-O-xxO-O-O-xxO-", "drive2": "O-O-O-O-O-O-O-O-", "lead": [[[0, 5, 4], [4, 7, 4], [8, 9, 8]], [[0, 8, 4], [4, 7, 4], [8, 6, 8]], [[0, 7, 4], [4, 6, 4], [8, 5, 8]], [[0, 4, 8], [8, 4, 4], [12, 5, 4]], [[0, 5, 4], [4, 7, 4], [8, 9, 8]], [[0, 11, 6], [6, 9, 2], [8, 8, 8]], [[0, 9, 4], [4, 8, 4], [8, 7, 8]], [[0, 7, 14]]]}]}

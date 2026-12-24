@@ -2409,3 +2409,20 @@ msgstr "„%s“ ist nicht auf der Karte"
 msgid "“%s” is not on the map of Düsseldorf, Meerbusch and Ratingen."
 msgstr "„%s“ ist nicht auf der Karte von Düsseldorf, Meerbusch und Ratingen."
 
+msgid "Music"
+msgstr "Musik"
+
+msgid "No music"
+msgstr "Keine Musik"
+
+msgid "Rock"
+msgstr "Rock"
+
+msgid "Techno"
+msgstr "Techno"
+
+msgid "The beat follows your cadence, the arrangement your effort and the workout.\nN goes to the next one during a ride."
+msgstr "Der Takt folgt deiner Trittfrequenz, das Arrangement deiner Anstrengung und dem Training.\nN schaltet beim Fahren weiter."
+
+msgid "How loud the music is beside the other sounds"
+msgstr "Wie laut die Musik neben den anderen Geräuschen ist"

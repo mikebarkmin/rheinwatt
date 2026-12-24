@@ -103,6 +103,8 @@ var slider_awake := 0.0
 var slider_wanted := false
 var start_button: Button
 var volume := HSlider.new()
+var genres := OptionButton.new()       # of the music, or none
+var loudness := HSlider.new()          # of the music
 var times := OptionButton.new()
 var workouts := OptionButton.new()
 var workout: Workout                        # the one going on, or null
@@ -419,6 +421,24 @@ func _build_menu() -> void:
 	shaking.button_pressed = true
 	heard.add_child(shaking)
 	col.add_child(heard)
+	var band := HBoxContainer.new()
+	band.add_theme_constant_override("separation", 14)
+	band.add_child(_label("Music", 17))
+	genres.add_item("No music")
+	genres.set_item_metadata(0, "")
+	for id in Music.genres():
+		genres.add_item(Music.name_of(id))
+		genres.set_item_metadata(-1, id)
+	genres.tooltip_text = "The beat follows your cadence, the arrangement your effort and the workout.\nN goes to the next one during a ride."
+	band.add_child(genres)
+	loudness.max_value = 100
+	loudness.step = 5
+	loudness.value = 60
+	loudness.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	loudness.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	loudness.tooltip_text = "How loud the music is beside the other sounds"
+	band.add_child(loudness)
+	col.add_child(band)
 	var helps := HFlowContainer.new()
 	for id in Voice.recorded():
 		tongue.add_item(Voice.LANGUAGES[id])

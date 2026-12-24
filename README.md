@@ -88,6 +88,7 @@ The server can take a minute; until then the land is plain. The switch is off by
 | F | Call a cyclist; when they are there: follow or leave |
 | S | Start or cancel a sprint while somebody is there |
 | M | Sound off and on |
+| N | Next music: none, rock, techno |
 | L | Next time of day |
 | F3 | Fly mode, see below |
 | F11 | Full screen |
@@ -159,6 +160,9 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
   Not with simulated power, and not in races.
 - **Spoken cues** says intervals, climbs and pauses. The sentences are put together from recordings, so nothing is needed from your system or from the internet. The language can be chosen beside the switch.
 - **Language** is at the top of the menu: English or German, at first the one of your system. The spoken cues go along, but have their own choice as well.
+- **Music:** rock or techno, played live by the game. One beat is one turn of the pedals (one leg below 72 rpm), and the tempo follows your
+  cadence, or the one the workout asks for. There are four levels from calm to all out, by effort, climbs and workout step. Before a hard
+  interval, a sprint or a race the music builds up, and the new part begins with it. It gets quieter while the cues are spoken.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
 - **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.
@@ -325,6 +329,7 @@ To check both sensors without the game, use one of these commands.
 | `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
+| `scripts/music.gd`, `tools/make_music.py` | The music, note by note. `music/*.json` are the patterns and songs of a genre, written by hand; `music/*.kit` its computed instruments. A new genre needs these two files and its name in `translations/de.po` |
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
 | `scripts/weather.gd` | Seasons, rain, snow, Christmas lights |
