@@ -80,16 +80,17 @@ def packed(head, s, keep=None):
 SIDE = 5, 6, 7, 13                           # residential, unclassified, living street, service: not the carriageways of a large junction
 STEP, MOST, STEEP = .03, .3, .12              # metres of a step that nobody sees, of a change that is too much, and how steep a path may become
 
-def level(head, s, P):
+def level(head, s, P, only=None):
     """A street lies flat across its whole width, but what comes to it used to rise or fall from its middle on, and so lay some centimetres
-    above or below its pavement. This puts a point at its edge, as high as the street is there. Does nothing where that is so already."""
+    above or below its pavement. This puts a point at its edge, as high as the street is there. Does nothing where that is so already.
+    only: the points to look at, one truth value for each."""
     P = P.astype(float).copy(); A, B, W, R = s["sa"], s["sb"], s["sway"], s["sride"]; kind, flags = s["kind"][W], s["flags"][W]
     half = np.maximum(s["width"][W] / 20, .75); use = np.flatnonzero((kind < 20) & (flags & 4 == 0))
     N, G, O = np.concatenate([A[use], B[use]]), np.concatenate([use, use]), np.concatenate([B[use], A[use]]); o = np.argsort(N, kind="stable")
     N, G, O = N[o], G[o], O[o]; at = np.searchsorted(N, np.arange(len(P) + 1)); many = np.diff(at)
     on_road = np.zeros(len(P), bool); on_road[A[use][kind[use] < 14]] = True; on_road[B[use][kind[use] < 14]] = True
     split, moved, was = {}, {}, P[:, 1].copy()
-    for n in np.flatnonzero(many >= 2):
+    for n in np.flatnonzero((many >= 2) if only is None else (many >= 2) & only):
         g, far = G[at[n]:at[n + 1]], O[at[n]:at[n + 1]]; road = kind[g] < 14
         if (flags[g] & 2).any() or not road.any(): continue
         v = P[far] - P[n]; long = np.hypot(v[:, 0], v[:, 2])
@@ -128,14 +129,22 @@ def level(head, s, P):
             for i in G[at[e]:at[e + 1]]:
                 a, b = A[i], B[i]; far_ = max(np.hypot(*(P[a] - P[b])[[0, 2]]), .3)
                 if abs(P[a][1] - P[b][1]) / far_ > max(STEEP, abs(was[a] - was[b]) / far_ + .02): P[e][1] = (P[e][1] + was[e]) / 2; break
+    for i, cuts in split.items():
+        a, b = P[A[i]], P[B[i]]; cuts.sort()
+        if len(cuts) == 2 and (cuts[1][0] - cuts[0][0]) * np.hypot(*(b - a)[[0, 2]]) < 1.5: split[i] = [((cuts[0][0] + cuts[1][0]) / 2, (cuts[0][1] + cuts[1][1]) / 2)]
+    print(sum(map(len, split.values())), "points put in,", len(moved), "moved up or down")
+    return with_points(head, s, P, split)
+
+
+def with_points(head, s, P, split):
+    """Puts points into streets. split: segment -> [(share of its length, height or None for the even slope), ...]"""
+    A, B, W, R = s["sa"], s["sb"], s["sway"], s["sride"]
     new, parts, count = [], {}, len(P)       # parts: segment -> its nodes in turn
     for i, cuts in split.items():
-        cuts.sort(); a, b = P[A[i]], P[B[i]]; run = [int(A[i])]
-        if len(cuts) == 2 and (cuts[1][0] - cuts[0][0]) * np.hypot(*(b - a)[[0, 2]]) < 1.5: cuts = [((cuts[0][0] + cuts[1][0]) / 2, (cuts[0][1] + cuts[1][1]) / 2)]
+        cuts.sort(key=lambda c: c[0]); a, b = P[A[i]], P[B[i]]; run = [int(A[i])]
         for share, y in cuts:
-            p = a + (b - a) * share; p[1] = y; new.append(p); run.append(count); count += 1
+            p = a + (b - a) * share; p[1] = p[1] if y is None else y; new.append(p); run.append(count); count += 1
         parts[i] = run + [int(B[i])]
-    print(len(new), "points put in,", len(moved), "moved up or down")
     if not new: return {**s, "nodes": P.astype("f4")}
     size = np.ones(len(A), int); size[list(parts)] = [len(r) - 1 for r in parts.values()]; begin = np.concatenate([[0], np.cumsum(size)])[:-1]
     a2, b2 = np.repeat(A, size), np.repeat(B, size)

@@ -218,7 +218,8 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 				continue
 			var shared := _size(Geometry2D.intersect_polygons(h.ring, g.ring))
 			var least := minf(absf(ChunkBuilder.size_of(h.ring)), absf(ChunkBuilder.size_of(g.ring)))
-			if shared > 5.0 and shared > least * 0.2:
+			# houses in the survey often reach into each other; only two roofs at one height flicker
+			if shared > 5.0 and shared > least * 0.2 and absf(h.base + h.tall - g.base - g.tall) < 0.12 and h.code not in Houses.CANOPIES and g.code not in Houses.CANOPIES:
 				var s1 := _nearest(segs, mid)
 				if _on(s1, mid)[0] < 45.0:
 					_note("houses_overlap", 1, mid, _on(s1, mid)[1], s1, "two houses (%d, %d) share %.0f m², %.0f%% of the smaller one" % [h.code, g.code, shared, shared / least * 100])
@@ -354,12 +355,20 @@ func _network() -> void:
 		var b := net.node(net.sb[s])
 		var long := Vector2(b.x - a.x, b.z - a.z).length()
 		var mid := (a + b) / 2.0
-		if long > 3.0 and absf(b.y - a.y) / long > 0.22:
+		if long > 3.0 and absf(b.y - a.y) / long > (0.22 if net.kind[net.sway[s]] < 15 else 0.26):      # forest trails may be steep
 			_note("steep", 3 if absf(b.y - a.y) / long > 0.4 else 2, Vector2(mid.x, mid.z), minf(a.y, b.y), s, "%.0f%% over %.0f m" % [absf(b.y - a.y) / long * 100, long])
 		if not net.has_flag(s, Streets.BRIDGE) and not net.has_flag(s, Streets.TUNNEL):
-			var h: float = city.height(Vector2(mid.x, mid.z))
-			if absf(h - mid.y) > 3.0:
-				_note("off_the_land", 2, Vector2(mid.x, mid.z), mid.y, s, "the street lies %.1f m %s the surveyed land and is no bridge" % [absf(h - mid.y), "above" if mid.y > h else "below"])
+			var side := Vector2(a.z - b.z, b.x - a.x).normalized()
+			var low := INF
+			var high := -INF
+			for x: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:      # on a slope the middle alone says little
+				var h: float = city.height(Vector2(mid.x, mid.z) + side * x)
+				low = minf(low, h)
+				high = maxf(high, h)
+			var off := maxf(mid.y - high, low - mid.y)
+			# ramps and underpasses leave the land on purpose
+			if off > 3.0 and low > 1.0 and not Array(net.inside(Rect2(mid.x, mid.z, 0, 0).grow(90.0))).any(func(x: int) -> bool: return net.has_flag(x, Streets.BRIDGE | Streets.TUNNEL)):
+				_note("off_the_land", 2, Vector2(mid.x, mid.z), mid.y, s, "the street lies %.1f m %s the surveyed land and is no bridge" % [off, "above" if mid.y > high else "below"])
 
 
 ## Metres to ride from node n to segment s, up to 150.
