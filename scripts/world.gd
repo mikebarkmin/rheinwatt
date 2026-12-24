@@ -442,6 +442,7 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 			_mesh(node, b, facade_mat)
 	_mesh(node, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Shore.show(node, data)
+	if data.has("gardens"): Gardens.show(node, data.gardens)
 	for k in Flora.COUNT:
 		if not data.trees[k].is_empty():
 			var near := _scatter(node, _models[k][0], tree_mats[k], data.trees[k], true)

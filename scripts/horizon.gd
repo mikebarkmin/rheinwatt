@@ -172,17 +172,17 @@ func _make_square(key: Vector2i, full: bool, out: Array) -> void:
 
 func _plant(key: Vector2i, full: bool) -> PackedFloat32Array:
 	var buf := PackedFloat32Array()
-	var put := func(p: Vector2, wide: float, tall: float, luck: float) -> void:
+	var put := func(p: Vector2, wide: float, tall: float, luck: float, fir := false) -> void:
 		var turn := luck * 40.0
-		var c := Color("35a85a").lerp(Color("5cbf45"), fposmod(luck * 7.0, 1.0))
-		buf.append_array([cos(turn) * wide, 0, sin(turn) * wide, p.x, 0, tall, 0, city.height(p) - 0.3, -sin(turn) * wide, 0, cos(turn) * wide, p.y, c.r, c.g, c.b, 1.0])
+		var c := Color("35a85a").lerp(Color("5cbf45"), fposmod(luck * 7.0, 1.0)) if not fir else Color("1f8a66")
+		buf.append_array([cos(turn) * wide, 0, sin(turn) * wide, p.x, 0, tall, 0, city.height(p) - 0.3, -sin(turn) * wide, 0, cos(turn) * wide, p.y, c.r, c.g, c.b, 0.5 if fir else 1.0])      # firs stay green
 	# the city's own list of trees, where there is one: [position, height, crown, kind]
 	var streets: Variant = Streets.shared()
 	var measured: Array = streets.trees_in(Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)) if full and streets and streets.has_method("trees_in") else []
 	var step := maxi(1, ceili(measured.size() / 450.0))
 	for k in range(0, measured.size(), step):
 		var t: Array = measured[k]
-		put.call(t[0], clampf(t[2] / 6.0, 0.5, 2.6), clampf(t[1] / 7.5, 0.5, 3.6), fposmod(k * 0.618034, 1.0))
+		put.call(t[0], clampf(t[2] / 6.0, 0.5, 2.6), clampf(t[1] / 7.5, 0.5, 3.6), fposmod(k * 0.618034, 1.0), t[3] == 2)
 	# Keep a sparse sample in the distance. Use the same positions as the detailed land.
 	if full and city is City:
 		var box := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)

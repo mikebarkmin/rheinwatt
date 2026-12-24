@@ -16,10 +16,11 @@ global uniform float wet;
 global uniform float frost;
 global uniform float spring;
 global uniform vec4 haze_paint : source_color;
-const int LAWN = 0, MEADOW = 1, WOOD = 2, ASPHALT = 3, SLABS = 4, COBBLES = 5, GRAVEL = 6, SAND = 7, COURT = 8, PLATES = 9, FIELD = 10, GARDEN = 11, NONE = 12, BRICKS = 13;
+const int LAWN = 0, MEADOW = 1, WOOD = 2, ASPHALT = 3, SLABS = 4, COBBLES = 5, GRAVEL = 6, SAND = 7, COURT = 8, PLATES = 9, FIELD = 10, GARDEN = 11, NONE = 12, BRICKS = 13, BAY = 14;
 varying vec3 local;
 varying vec2 spot;                 // the place in metres, near enough to zero to be exact
 varying vec4 paint;
+varying float firm;                // 1 on paving: its shade is that of the roads
 varying vec2 lane;                 // paving: metres to the right of the middle of its street, and along it
 
 float hash(vec2 p) { p = mod(p, 1024.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -106,13 +107,12 @@ void fragment() {
 		float turn = m.g * 255.0 / 254.0 * 3.14159265;
 		vec2 dir = vec2(cos(turn), sin(turn));
 		p = vec2(dot(spot, vec2(-dir.y, dir.x)), dot(spot, dir));
-		if (kind == 4 && abs(g.a * 255.0 - 252.0) < 0.1) {  // parking bays
-			float angle = radians(round(g.b * 255.0));
-			float d = dot(UV, vec2(cos(angle), sin(angle)));
+		if (stuff == BAY) {
+			float d = dot(UV, dir);
 			float stripe = abs(mod(d + 1.3, 2.6) - 1.3);
 			float blur = max(0.01, fwidth(d) * 0.5);
 			float ink = (1.0 - smoothstep(0.07 - blur, 0.07 + blur, stripe)) * min(1.0, 0.1 / blur);
-			told = mix(vec3(told.rg, told.g * 1.1), vec3(0.86), ink);
+			told = mix(told, vec3(0.86), ink);
 			stuff = ASPHALT;
 		} else if (kind == 5 && g.a > 0.955 && g.a < 0.985) {      // a field: drilled rows close by, the tracks of the tractor further off
 			float way = (floor(g.a * 255.0 + 0.5) - 244.0) * 0.4488;      // the direction of its longest edge, see OsmLand
@@ -294,6 +294,7 @@ void fragment() {
 		} else cover = 0.88;
 		c = mix(c, white, smoothstep(0.0, 0.7, snow) * cover * (1.0 - lake) * (1.0 - 0.6 * line));
 	}
+	firm = hard ? 1.0 : 0.0;
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }
@@ -303,6 +304,6 @@ void light() {                       // as in cel.gdshader
 		DIFFUSE_LIGHT += LIGHT_COLOR * 0.25 * (smoothstep(0.10, 0.16, a) + 1.1 * smoothstep(0.30, 0.38, a) + 0.4 * a);
 	} else {
 		float lit = smoothstep(cut - 0.015, cut + 0.015, dot(NORMAL, LIGHT)) * smoothstep(0.42, 0.58, ATTENUATION);
-		DIFFUSE_LIGHT += mix(shade * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, lit);
+		DIFFUSE_LIGHT += mix(mix(shade, vec3(0.50, 0.52, 0.80), firm) * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, lit);
 	}
 }

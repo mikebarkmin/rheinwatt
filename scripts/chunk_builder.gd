@@ -925,6 +925,7 @@ func build(key: Vector2i) -> Dictionary:
 func _pave(base: Vector2, found: Dictionary) -> void:
 	var box := Rect2(base, Vector2.ONE * SIZE)
 	var fronts := PackedVector2Array()
+	var lawns := PackedByteArray()       # of each: 1 before flats, which have a front garden on most residential streets if there is room for one, see Gardens
 	for h in city.houses(box.grow(14.0)):
 		if h.use in [Houses.Use.FLATS, Houses.Use.OFFICE, Houses.Use.SHOP, Houses.Use.HOTEL]:
 			for i in h.ring.size():
@@ -932,6 +933,7 @@ func _pave(base: Vector2, found: Dictionary) -> void:
 				var b: Vector2 = h.ring[(i + 1) % h.ring.size()]
 				for k in maxi(1, int(a.distance_to(b) / 6.0)):
 					fronts.append(a.move_toward(b, k * 6.0))
+					lawns.append(int(h.use == Houses.Use.FLATS))
 	for s in net.inside(box.grow(14.0)):
 		var way := net.sway[s]
 		if net.kind[way] < 2 or net.kind[way] > 8 and net.kind[way] != 14 or net.has_flag(s, Streets.BRIDGE | Streets.TUNNEL):
@@ -946,9 +948,12 @@ func _pave(base: Vector2, found: Dictionary) -> void:
 			var side := (q - p).normalized().orthogonal()
 			for turn: float in [-1.0, 1.0]:
 				var far := 0.0
-				for f in fronts:
-					var o := f - (p + q) / 2.0
+				var walk := half + (net.walk_l[way] + net.park_l[way] if turn > 0.0 else net.walk_r[way] + net.park_r[way]) / 10.0
+				for i in fronts.size():
+					var o := fronts[i] - (p + q) / 2.0
 					var out := o.dot(side) * turn
+					if lawns[i] and net.kind[way] in [4, 5, 6, 7] and out > walk + 2.2 and absi(hash(Vector2i(way, int(turn)))) % 10 < 8:
+						continue
 					if out > half and out < half + 13.0 and absf(o.cross(side)) < 9.0:
 						far = maxf(far, out)
 				if far > 0.0:
@@ -1622,7 +1627,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			continue
 		var q: Vector2 = places[i][0] - base
 		var sort := Flora.of_city(t[3], t[1], t[2], t[0], wet)
-		Flora.put(out.trees, sort, Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), t[1], t[2], rng, Flora.tint(sort, Color("8e3446")) if t[3] == 5 else Color.WHITE)
+		Flora.put(out.trees, sort, Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), t[1], t[2], rng, Flora.tint(sort, Color("6a3440")) if t[3] == 5 else Color.WHITE)
 	for tree: Vector2 in found.trees + found.slender:
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
 			continue
@@ -1716,6 +1721,9 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		Flora.put(out.trees, Flora.of_garden(rng.randf()), Vector3(x, g.x - 0.1, z), tall, tall * 0.75, rng)
 	if net:
 		for shape in Flora.COUNT: out.trees[shape] = _off_decks(out.trees[shape], base, shape)
+		out.gardens = Gardens.build(net, base, found, homes, walls, height, kind, func(p: Vector2) -> bool: return indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN))
+	var tall_grass := func(x: float, z: float) -> bool:
+		return roundi((pictures[1] as Image).get_pixel(mini(int(x * 2.0), OsmLand.PX - 1), mini(int(z * 2.0), OsmLand.PX - 1)).r * 255.0) >> 3 == OsmLand.Stuff.MEADOW
 	for i in 2600:
 		var x := rng.randf() * SIZE
 		var z := rng.randf() * SIZE
@@ -1730,7 +1738,8 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			continue
 		if k in [OsmLand.Kind.WATER, OsmLand.Kind.HARD, OsmLand.Kind.SAND, OsmLand.Kind.FIELD] or indoors.call(base + Vector2(x, z)) or on_deck.call(base + Vector2(x, z)):
 			continue
-		_put(out.flowers if i % 11 == 0 else out.tufts, Vector3(x, g.x, z), rng.randf_range(0.6, 1.4), rng.randf() * TAU)
+		var high: bool = tall_grass.call(x, z)
+		_put(out.flowers if i % (6 if high else 11) == 0 else out.tufts, Vector3(x, g.x, z), rng.randf_range(1.1, 2.1) if high else rng.randf_range(0.6, 1.4), rng.randf() * TAU)
 	return out
 
 

@@ -4,7 +4,7 @@ class_name OsmLand extends RefCounted
 
 enum Kind {OPEN, GRASS, WOOD, WATER, HARD, FIELD, SAND, TOWN}
 ## What it is made of, for the patterns in shaders/ground.gdshader (same order there).
-enum Stuff {LAWN, MEADOW, WOOD, ASPHALT, SLABS, COBBLES, GRAVEL, SAND, COURT, PLATES, FIELD, GARDEN, NONE, BRICKS}
+enum Stuff {LAWN, MEADOW, WOOD, ASPHALT, SLABS, COBBLES, GRAVEL, SAND, COURT, PLATES, FIELD, GARDEN, NONE, BRICKS, BAY}
 const MADE := {"98ca58": Stuff.MEADOW, "74ad52": Stuff.MEADOW, "6fb64f": Stuff.MEADOW,
 	"838896": Stuff.ASPHALT, "9a9ba4": Stuff.ASPHALT, "8a90ab": Stuff.ASPHALT, "bab3ac": Stuff.COBBLES, "c39a84": Stuff.BRICKS,
 	"b4b3b2": Stuff.PLATES, "b9b9b8": Stuff.PLATES, "b3b2ae": Stuff.PLATES, "a9a8a8": Stuff.PLATES,
@@ -310,11 +310,22 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 		look[1].a = (244 + roundi(fposmod(edge.angle() + PI / 2.0, PI) / (PI / 7.0)) % 7) / 255.0
 		_spread(box, "areas", [id, look[0], look[1], look[2], rings, int(id) / 1000 if id > 2.0e9 else int(id), use == "plant_nursery" or MARKET.has_point(box.get_center()) and use == "farmland"])
 	else:
-		_spread(box, "areas", [id, look[0], look[1], look[2], rings])
+		var facts := [id, look[0], look[1], look[2], rings]
+		var purpose := _purpose(use, tags)
+		if purpose != "": facts.append(purpose)
+		_spread(box, "areas", facts)
 	if known and use == "pitch" and tags.get("sport") == "equestrian" and rings.size() == 1:
 		_fence_round(id + 0.5, rings[0])
 	if parking and rings.size() == 1:      # cars stand on them by build_ground.py, which knows these rows
 		_bays(id, rings[0])
+
+
+## What Gardens puts on an area.
+static func _purpose(use: String, tags: Dictionary) -> String:
+	if use == "pitch":
+		var sport := str(tags.get("sport", "")).get_slice(";", 0)
+		return "hoop" if sport in ["basketball", "multi", "streetball"] else "table_tennis" if sport == "table_tennis" else ""
+	return use if use in ["playground", "allotments", "meadow"] else ""
 
 
 func _add_arena(id: float, ring: PackedVector2Array) -> void:
@@ -899,7 +910,12 @@ static func _fill(look: Variant, kinds: Variant, base: Vector2, rings: Array, c:
 					top = minf(top, minf(a.y, b.y))
 					low = maxf(low, maxf(a.y, b.y))
 	var stuff := _stuff(c, kind)
-	var tone := Color((kind + 8 * stuff) / 255.0, _turn(rings) if stuff in [Stuff.SLABS, Stuff.COBBLES, Stuff.BRICKS, Stuff.PLATES] else 0.0, 0)
+	var turn := 0.0
+	if c.a8 == 252:                # parking bays: blue is their direction in degrees, see _bays
+		stuff = Stuff.BAY
+		turn = (c.b8 % 180) / 180.0 * 254.0 / 255.0
+		c = Color("838896")
+	var tone := Color((kind + 8 * stuff) / 255.0, _turn(rings) if stuff in [Stuff.SLABS, Stuff.COBBLES, Stuff.BRICKS, Stuff.PLATES] else turn, 0)
 	if kind == Kind.WATER:         # the shader knows water by its alpha
 		c = Color(c.r * 0.8, c.g * 0.8, c.b * 0.8, 0.8)
 	elif kind == Kind.FIELD:       # and a field, where it draws the rows
