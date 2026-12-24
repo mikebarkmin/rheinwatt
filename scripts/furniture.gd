@@ -3,7 +3,8 @@ class_name Furniture extends RefCounted
 ## with vertex colours. The foot is at the origin, posts reach 0.4 m into the ground, fronts face +Z.
 
 const KINDS: PackedStringArray = ["gas_lamp", "lamp", "lamp_tall", "bus_pole", "tram_pole", "shelter", "tram_shelter", "bench", "bin", "traffic_light", "ped_light", "bollard", "ad_column", "post_box", "bike_rack", "guidepost", "info_board", "hydrant", "cabinet", "recycling", "charging", "parcel_locker", "flagpole", "vending", "picnic_table", "phone",
-	"gas_old", "gas_bent", "gas_row"]
+	"gas_old", "gas_bent", "gas_row",
+	"cafe_table", "cafe_parasol", "bar_table", "planter", "menu_board", "market_stall", "kiosk_front", "flower_stand", "fruit_stand", "bicycle", "scooter"]      # from Goods; tools/build_life.py says where
 
 const DEEP := -0.4                    # how far posts reach into the ground
 const MAST := Color("3d7059")         # the green of Düsseldorf's gas lamps
@@ -25,18 +26,27 @@ static var _made := {}
 static var _lock := Mutex.new()
 
 
-static func mesh(kind: int) -> ArrayMesh:
+## How many different ones there are of a kind.
+static func looks(kind: int) -> int:
+	return Goods.LOOKS.get(KINDS[kind], 1)
+
+
+static func mesh(kind: int, look := 0) -> ArrayMesh:
+	var key := kind + look * 1000
 	_lock.lock()
-	var got: ArrayMesh = _made.get(kind)
+	var got: ArrayMesh = _made.get(key)
 	_lock.unlock()
 	if got != null:
 		return got
 	var k := Kit.new()                # built outside the lock, so nobody waits; the first one done is kept
-	_build(KINDS[kind], k)
+	if kind > 28: Goods.build(KINDS[kind], k, look)
+	else:
+		_build(KINDS[kind], k)
+		if KINDS[kind] == "bike_rack": Goods.in_rack(k, look)
 	_lock.lock()                      # meshes are made one at a time: Godot's windowless renderer crashes otherwise
-	if not _made.has(kind):
-		_made[kind] = k.mesh()
-	got = _made[kind]
+	if not _made.has(key):
+		_made[key] = k.mesh()
+	got = _made[key]
 	_lock.unlock()
 	return got
 

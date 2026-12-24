@@ -3,6 +3,7 @@ class_name Things extends RefCounted
 ## All objects of a chunk become two meshes: tall ones (lamps, stops, lights) that are seen from afar, and small ones.
 
 const FILE := "res://city/map/furniture.bin"
+const MORE := "res://city/map/life.json"      # terraces, stalls, scooters, herds, see tools/build_life.py
 const CELL := 96.0
 const TALL := [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 22, 26, 27, 28]     # numbers in Furniture.KINDS
 const STOPS := [3, 4]
@@ -13,9 +14,13 @@ var count := 0
 var spots := PackedFloat32Array()      # x, z, turn
 var kinds := PackedByteArray()
 var guessed := PackedByteArray()
+var looks := PackedByteArray()         # which one of its kind, see Furniture.looks
+var life := {}                         # the rest of life.json: herds, busy, churches
+var placed := {}                       # number -> where build() has put it, for those who sit on it; guarded by _lock
 var _grid := {}                        # cell -> numbers
 var _footprints: Array[Vector2] = []
-var _parts := []                       # kind -> [points, normals, colours], every triangle on its own
+var _parts := []                       # kind -> look -> [points, normals, colours], every triangle on its own
+var _lock := Mutex.new()
 
 
 ## Call once on the main thread before chunks are built. Null while the file is not installed.
@@ -33,30 +38,64 @@ func _load() -> void:
 	spots = f.get_buffer(count * 12).to_float32_array()
 	kinds = f.get_buffer(count)
 	guessed = f.get_buffer(count)
+	looks.resize(count)
+	for i in count:
+		looks[i] = (i * 7 + i / 11) % Furniture.looks(kinds[i])
+	_read_life()
 	for i in count:
 		_grid.get_or_add(Vector2i((Vector2(spots[i * 3], spots[i * 3 + 1]) / CELL).floor()), PackedInt32Array()).append(i)
 	for k in Furniture.KINDS.size():
-		var a := Furniture.mesh(k).surface_get_arrays(0)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		# Keep low parts and shelter roofs clear. Tall lamp arms may overhang.
-		var extent := Vector2.ZERO
-		for point in v:
-			if point.y <= 2.8:
-				extent = extent.max(Vector2(point.x, point.z).abs())
-		_footprints.append(extent)
-		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		if a[Mesh.ARRAY_INDEX] != null:
-			var fv := PackedVector3Array()
-			var fn := PackedVector3Array()
-			var fc := PackedColorArray()
-			for i: int in a[Mesh.ARRAY_INDEX]:
-				fv.append(v[i])
-				fn.append(n[i])
-				fc.append(c[i])
-			_parts.append([fv, fn, fc])
-		else:
-			_parts.append([v, n, c])
+		_footprints.append(Vector2.ZERO)
+		_parts.append([])
+		for look in Furniture.looks(k): _add_part(k, look)
+
+
+func _read_life() -> void:
+	if not FileAccess.file_exists(MORE): return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(MORE))
+	if not data is Dictionary: return
+	life = data
+	for t: Array in life.things:
+		var k := Furniture.KINDS.find(t[0])
+		if k < 0: continue
+		spots.append_array([t[1], t[2], t[3]])
+		kinds.append(k)
+		guessed.append(1)
+		looks.append(int(t[4]) % Furniture.looks(k))
+		count += 1
+	life.erase("things")
+
+
+func _add_part(k: int, look: int) -> void:
+	var a := Furniture.mesh(k, look).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	# Keep low parts and shelter roofs clear. Tall lamp arms may overhang.
+	var extent := Vector2.ZERO
+	for point in v:
+		if point.y <= 2.8:
+			extent = extent.max(Vector2(point.x, point.z).abs())
+	_footprints[k] = _footprints[k].max(extent)
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	if a[Mesh.ARRAY_INDEX] != null:
+		var fv := PackedVector3Array()
+		var fn := PackedVector3Array()
+		var fc := PackedColorArray()
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			fv.append(v[i])
+			fn.append(n[i])
+			fc.append(c[i])
+		_parts[k].append([fv, fn, fc])
+	else:
+		_parts[k].append([v, n, c])
+
+
+## Where object i really stands, or null while its piece of land is not there.
+func spot_of(i: int) -> Variant:
+	_lock.lock()
+	var p: Variant = placed.get(i)
+	_lock.unlock()
+	return p
 
 
 ## Numbers of the objects inside a box.
@@ -188,8 +227,13 @@ func build(net: Streets, base: Vector2, size: float, height: Callable, blocked :
 		var q := p - base
 		var turn := Basis(Vector3.UP, spots[i * 3 + 2])
 		var m := 0 if kinds[i] in TALL else 1
-		var part: Array = _parts[kinds[i]]
-		v[m].append_array(Transform3D(turn, Vector3(q.x, stand(net, p, height.call(q.x, q.y)), q.y)) * (part[0] as PackedVector3Array))
+		var part: Array = _parts[kinds[i]][looks[i]]
+		var y := stand(net, p, height.call(q.x, q.y))
+		if Goods.SEATS.has(Furniture.KINDS[kinds[i]]) or Goods.STANDS.has(Furniture.KINDS[kinds[i]]) or kinds[i] in [12, 18]:
+			_lock.lock()
+			placed[i] = Vector3(p.x, y, p.y)
+			_lock.unlock()
+		v[m].append_array(Transform3D(turn, Vector3(q.x, y, q.y)) * (part[0] as PackedVector3Array))
 		n[m].append_array(Transform3D(turn, Vector3.ZERO) * (part[1] as PackedVector3Array))
 		c[m].append_array(part[2])
 	for m in 2:
