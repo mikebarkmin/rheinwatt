@@ -17,7 +17,10 @@ var people: Array[Crowd.Walker]:          # everybody on foot, see Crowd
 var ships := {}                         # number -> node
 var river := 0.0                        # 1 at the water
 var night := false
+var animals: Animals
+var ambience: Ambience
 var weather := {}                       # Weather.look
+var dim := 0.0                          # how much the street lamps are lit
 var sound: Sound
 var loaded := {}                        # the pieces of land around, see World.chunks
 var stream := PackedVector3Array()      # the middle of the Rhine downstream: x, level, z
@@ -142,6 +145,9 @@ func _init() -> void:
 		_reach.append(0.0 if _reach.is_empty() else _reach[-1] + stream[-1].distance_to(stream[-2]))
 	crowd = Crowd.new(self)
 	add_child(crowd)
+	animals = Animals.new(self)
+	add_child(animals)
+	ambience = Ambience.new(self)
 
 
 ## Nothing moves outside the map, and after a jump everything starts anew.
@@ -150,6 +156,7 @@ func clear() -> void:
 		for m: Mover in list: _drop(m)
 		list.clear()
 	crowd.clear()
+	animals.clear()
 	for k: int in ships: (ships[k] as Node3D).queue_free()
 	ships.clear()
 	river = 0.0
@@ -190,6 +197,8 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 				if d + i * 3.0 > 0.0 and d + i * 3.0 < route.length: _way.append(_line(route, d + i * 3.0) + o)
 	_update_ships()
 	crowd.update(dt)
+	animals.update(dt)
+	ambience.update(dt)
 	if _wait.tram <= 0.0:
 		_wait.tram = 0.4
 		if trams.size() < 3: _new_tram()

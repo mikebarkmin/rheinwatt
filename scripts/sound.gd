@@ -2,8 +2,9 @@ class_name Sound extends Node
 ## Everything one hears: tyres, wind, freewheel and chain, the surroundings, trams and cars, and the signs of the game.
 ## The sounds are made by tools/make_sounds.py. Loops play all the time and only change their loudness.
 
-const LOOPS := ["tyre_asphalt", "tyre_loose", "tyre_stones", "wind", "freewheel", "chain", "brake", "city", "leaves", "water", "rain"]
-const BIRDS := ["bird1", "bird2", "bird3", "bird4"]
+const LOOPS := ["tyre_asphalt", "tyre_loose", "tyre_stones", "wind", "freewheel", "chain", "brake", "city", "leaves", "water", "rain", "murmur", "crickets", "breeze"]
+const BIRDS := ["bird1", "bird2", "bird3", "bird4", "great_tit"]
+const FOREST := ["blackbird", "blackbird", "great_tit", "bird2", "bird3", "woodpecker", "cuckoo"]      # where many trees stand
 const TYRES := ["tyre_asphalt", "tyre_loose", "tyre_stones"]     # in the order of Track.surface
 const GONE := -60.0
 
@@ -18,6 +19,10 @@ var woods := 0.0
 var rain := 0.0                    # 0 ... 1
 var river := 0.0                   # 1 at the water
 var night := false
+var winter := false                 # few birds sing
+var murmur := 0.0                   # voices around, 0 ... 1; this and the next two come from Ambience
+var crickets := 0.0
+var breeze := 0.0                   # on a bridge over the river
 var _loops := {}
 var _once: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -40,7 +45,7 @@ func _ready() -> void:
 		add_child(p)
 		_loops[what] = p
 		levels[what] = 0.0
-	for i in 6:
+	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_once.append(p)
@@ -74,6 +79,9 @@ func update(dt: float, riding: bool, speed: float, cadence: float, surface: int,
 	want.leaves = 0.05 + 0.30 * woods
 	want.water = 0.45 * river
 	want.rain = 0.40 * rain
+	want.murmur = 0.20 * murmur * (1.0 - 0.5 * minf(fast, 1.0))
+	want.crickets = 0.065 * crickets * (1.0 - 0.85 * urban)
+	want.breeze = 0.26 * breeze
 	for what: String in LOOPS:
 		var soft: float = 14.0 if what in ["freewheel", "chain", "brake"] else 5.0 if what.begins_with("tyre") else 1.2
 		levels[what] = lerpf(levels[what], want[what], 1.0 - exp(-dt * soft))
@@ -91,9 +99,13 @@ func update(dt: float, riding: bool, speed: float, cadence: float, surface: int,
 	_bird -= dt
 	if _bird < 0.0 and rain > 0.0: _bird = 5.0
 	if _bird < 0.0:
-		_bird = randf_range(2.0, 7.0) * (1.0 + 2.5 * urban) * (4.0 if night else 1.0)
+		_bird = randf_range(2.0, 7.0) * (1.0 + 2.5 * urban) * (4.0 if night else 1.0) * (3.0 if winter else 1.0)
 		if river > 0.4 and randf() < 0.5:
 			play("gull", randf_range(0.08, 0.22), randf_range(0.9, 1.1))
+		elif night and woods > 0.55:
+			play("owl", randf_range(0.05, 0.14), randf_range(0.92, 1.06))
+		elif woods > 0.5 and not winter:
+			play(FOREST.pick_random(), randf_range(0.05, 0.20), randf_range(0.93, 1.08))
 		else:
 			play(BIRDS.pick_random(), randf_range(0.05, 0.22), randf_range(0.88, 1.15))
 

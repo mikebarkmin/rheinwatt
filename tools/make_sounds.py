@@ -79,6 +79,125 @@ def tick():
     t = np.arange(int(0.012 * RATE)) / RATE
     return np.sin(2 * np.pi * 3900 * t) * np.exp(-t / 0.0014) + 0.5 * np.sin(2 * np.pi * 6100 * t) * np.exp(-t / 0.0009)
 
+def cry(tones, seconds, harmonics, rough=0.0, open_=1.0):
+    """A call: tones are the pitch in Hz at even steps, harmonics how loud each overtone is, rough how hoarse it sounds."""
+    n = int(seconds * RATE)
+    u = np.linspace(0, 1, n)
+    pitch = np.interp(u, np.linspace(0, 1, len(tones)), tones) * (1 + rough * 0.05 * np.interp(u, np.linspace(0, 1, 40), rng.normal(size=40)))
+    turn = 2 * np.pi * np.cumsum(pitch) / RATE
+    x = sum(a * np.sin(k * turn + rng.random() * 6.28) for k, a in enumerate(harmonics, 1))
+    if rough:
+        x = x * (1 + rough * np.sin(2 * np.pi * 62 * u * seconds)) + rough * 0.25 * rng.normal(size=n) * np.abs(x)
+    return x * np.minimum(u / 0.08, 1) * np.minimum((1 - u) / 0.25, 1) ** open_
+
+
+def quiet(seconds):
+    return np.zeros(int(seconds * RATE))
+
+
+def filtered(x, shape):
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1.0)
+    return np.fft.irfft(np.fft.rfft(x) * shape(f), len(x))
+
+
+def speech(seconds, pitch):
+    """Somebody talks far off: syllables of vowels without any words."""
+    n = int(seconds * RATE)
+    x = np.zeros(n)
+    at = rng.uniform(0, 1.0)
+    while at < seconds - 0.4:
+        if rng.random() < 0.16:                         # takes a breath, or listens
+            at += rng.uniform(0.5, 2.2)
+            continue
+        long = rng.uniform(0.09, 0.24)
+        f0 = pitch * rng.uniform(0.86, 1.2)
+        first, second = [(300, 2200), (450, 1900), (700, 1250), (500, 950), (330, 750), (600, 1700)][rng.integers(6)]
+        t = np.arange(int(long * RATE)) / RATE
+        turn = 2 * np.pi * np.cumsum(f0 * (1 + 0.10 * np.sin(np.pi * t / long))) / RATE
+        s = 0
+        for k in range(1, int(3400 / f0)):
+            f = k * f0
+            s = s + np.sin(k * turn) / k ** 0.6 * (np.exp(-((f - first) / 130) ** 2) + 0.45 * np.exp(-((f - second) / 220) ** 2) + 0.03)
+        s = s * np.sin(np.pi * t / long) ** 0.6 * rng.uniform(0.5, 1)
+        i = int(at * RATE)
+        m = min(len(s), n - i)
+        x[i:i + m] += s[:m]
+        at += long + rng.uniform(0.0, 0.07)
+    return x
+
+
+def clap():
+    n = int(0.035 * RATE)
+    t = np.arange(n) / RATE
+    return rng.normal(size=n) * np.exp(-t / 0.007) * np.minimum(t / 0.002, 1)
+
+
+def places():
+    """What one hears of people, animals, churches and ships. A generator of its own, so that the older sounds stay as they are."""
+    globals()["rng"] = np.random.default_rng(33)
+    voices = sum(rng.uniform(0.35, 1) * np.roll(speech(9, rng.choice([105, 120, 135, 185, 205, 225])), rng.integers(9 * RATE)) for _ in range(16))
+    save("murmur", filtered(voices, band(160, 1500, 1.0)) , 0.5)
+    chirps = []
+    for f, start, every in ((4300, 0.0, 0.5), (4650, 0.13, 0.4), (3950, 0.31, 0.75)):
+        for k in range(int(6 / every)):
+            chirps.append((start + k * every, f))
+    x = np.zeros(6 * RATE)
+    for at, f in chirps:
+        for j in range(3):
+            t = np.arange(int(0.028 * RATE)) / RATE
+            s = np.sin(2 * np.pi * f * t) * np.sin(np.pi * t / 0.028) * (0.4 if f != 4300 else 0.7)
+            np.add.at(x, (int((at + j * 0.042) * RATE) + np.arange(len(s))) % len(x), s)
+    save("crickets", x + 0.05 * noise(6, band(3000, 6000)), 0.35)
+    save("breeze", noise(8, band(140, 620, 1.6)) * swell(8, 0.35, [1, 2, 3, 5]) + 0.10 * noise(8, lambda f: np.exp(-((f - 780) / 60) ** 2)) * swell(8, 0.0, [2, 3]), 0.6)
+    # animals
+    honk = lambda f: cry([f, f * 1.45, f * 1.3], 0.30, [.5, 1, .8, .6, .35, .2], 0.35)
+    save("goose", np.concatenate([honk(330), quiet(.16), honk(345), quiet(.22), honk(300)]), 0.4)
+    quack = lambda a: a * cry([310, 290, 240], 0.17, [.3, .6, 1, .9, .7, .5, .4, .25], 0.6)
+    save("duck", np.concatenate([quack(1), quiet(.08), quack(.85), quiet(.09), quack(.6), quiet(.10), quack(.4)]), 0.35)
+    screech = [np.concatenate([quiet(rng.uniform(0, 1.6)), rng.uniform(.4, 1) * cry([2700 * k, 3500 * k, 2600 * k], rng.uniform(.09, .16), [1, .45, .15], 0.3)]) for k in rng.uniform(0.9, 1.15, 22)]
+    x = np.zeros(int(2.0 * RATE))
+    for s in screech:
+        x[:len(s)] += s[:len(x)]
+    save("parakeets", x * np.interp(np.arange(len(x)), [0, len(x) * .3, len(x) * .7, len(x)], [.2, 1, 1, 0]), 0.35)
+    x = np.zeros(int(1.5 * RATE))
+    for bird in range(7):
+        at = rng.uniform(0, .16)
+        while at < 1.35:
+            s = clap() * rng.uniform(.4, 1) * (1.45 - at)
+            i = int(at * RATE)
+            m = min(len(s), len(x) - i)
+            x[i:i + m] += s[:m]
+            at += rng.uniform(.085, .105)
+    save("flutter", filtered(x, band(350, 2600)), 0.5)
+    save("pigeon", np.concatenate([cry([430, 520, 470], .22, [1, .12], .15), quiet(.05), cry([480, 560, 500], .50, [1, .12], .15), quiet(.07), cry([450, 420], .28, [1, .1], .15)]), 0.3)
+    save("cow", cry([150, 178, 170, 128], 1.5, [.5, .9, 1, .7, .5, .35, .3, .2, .12], .18), 0.4)
+    bleat = cry([420, 440, 400], .75, [.6, 1, .8, .6, .4, .3], .12)
+    save("sheep", bleat * (1 + .55 * np.sin(2 * np.pi * 8.5 * np.arange(len(bleat)) / RATE)), 0.35)
+    save("dog", np.concatenate([cry([420, 620, 330], .13, [.8, 1, .7, .5, .4, .3, .2], .7), quiet(.17), cry([400, 580, 310], .13, [.8, 1, .7, .5, .4, .3, .2], .7)]), 0.35)
+    # birds of the woods
+    save("blackbird", chirp([[2100, 2300, .16, 0], [2700, 2350, .14, 0], [1900, 2000, .20, 0], [2500, 3000, .10, 0], [6200, 5600, .05, 0], [5900, 6800, .06, 40]], 0.045), 0.35)
+    save("great_tit", chirp([[4900, 4800, .09, 0], [3700, 3650, .13, 0]] * 4, 0.035), 0.3)
+    save("cuckoo", np.concatenate([cry([700, 690], .20, [1, .06]), quiet(.13), cry([565, 550], .32, [1, .06]), quiet(.8), cry([700, 690], .20, [1, .06]), quiet(.13), cry([565, 550], .32, [1, .06])]), 0.3)
+    x = np.zeros(int(.75 * RATE))
+    for k in range(15):
+        s = ring([(1150, 1, 1), (1900, .5, .7), (640, .5, 1)], .012, .06) * np.sin(np.pi * (k + 1.5) / 17)
+        i = int(k * .042 * RATE)
+        x[i:i + len(s)] += s
+    save("woodpecker", x, 0.3)
+    save("owl", np.concatenate([cry([360, 390, 370], .7, [1, .1], .06), quiet(1.1), cry([365, 372], .12, [1, .1], .06), quiet(.12), cry([370, 400, 360, 350], 1.2, [1, .1], .12)]), 0.3)
+    # a church bell has a hum below and a minor third in it; a horn far down the river; wheels in a bend
+    save("church_bell", ring([(196, .7, 2.2), (392, 1, 1.3), (466, .8, 1.0), (587, .45, .8), (784, .75, .6), (1175, .35, .35), (1570, .25, .25), (2100, .12, .15)], 1.5, 6.0, .003), 0.5)
+    n = int(3.6 * RATE)
+    t = np.arange(n) / RATE
+    x = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in ((98, 1, 0), (196, .8, 1), (294, .45, 2), (392, .3, .5), (131, .7, .3), (262, .5, 2.1), (393, .25, 1.2)))
+    save("ship_horn", filtered(x, band(60, 420, 1.0)) * np.minimum(t / .25, 1) * np.minimum((3.6 - t) / 1.1, 1) ** 1.5, 0.45)
+    n = int(2.4 * RATE)
+    t = np.arange(n) / RATE
+    wobble = np.interp(t, np.linspace(0, 2.4, 30), rng.normal(size=30))
+    x = sum(a * np.sin(2 * np.pi * np.cumsum(f * (1 + .006 * wobble)) / RATE) for f, a in ((1870, 1), (2790, .4), (3740, .25))) * np.interp(t, np.linspace(0, 2.4, 24), rng.uniform(.25, 1, 24))
+    save("tram_squeal", (x + .25 * rng.normal(size=n) * np.abs(x)) * np.sin(np.pi * t / 2.4) ** .8, 0.3)
+
+
 
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -122,6 +241,7 @@ def main():
     save("go", ring([(1319, 1, 1), (2637, .3, 1)], .25, .6, .004), 0.45)
     up = [ring([(f, 1, 1), (2 * f, .35, .6)], .16, .13, .003) for f in (784, 988, 1175)]
     save("best", np.concatenate(up + [ring([(1568, 1, 1), (3136, .35, .6), (1175, .4, 1)], .4, 1.1, .003)]), 0.45)
+    places()
 
 
 if __name__ == "__main__":
