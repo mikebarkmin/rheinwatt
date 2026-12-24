@@ -9,6 +9,10 @@ uniform float near = 474.0;     // the detailed land reaches this far
 global uniform vec3 sun_light;
 global uniform vec3 sun_dim;
 global uniform float lamps;
+global uniform float autumn;
+global uniform float snow;
+global uniform float wet;
+varying flat float luck;
 global uniform float haze_air;    // the same haze as the environment and the landmarks
 global uniform vec4 haze_paint : source_color;
 uniform vec3 shade = vec3(0.60, 0.62, 0.84);
@@ -25,6 +29,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD;
 	camera_offset = trees ? MODEL_MATRIX[3].xz - CAMERA_POSITION_WORLD.xz : w.xz;
 	dist = length(w);
+	luck = fract(sin(dot(floor(MODEL_MATRIX[3].xz * 0.5), vec2(12.99, 78.23))) * 4375.85);
 }
 void fragment() {
 	if (length(camera_offset) < near) discard;
@@ -44,6 +49,18 @@ void fragment() {
 			if (kind == 2) c = mix(c, c * 0.86, step(0.0, UV.y) * (1.0 - smoothstep(0.9, 0.9 + w.y, UV.y)));     // a darker ground floor
 		}
 	}
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	if (trees) {
+		vec3 leaf = luck < 0.36 ? vec3(0.88, 0.60, 0.10) : luck < 0.62 ? vec3(0.84, 0.38, 0.08) : luck < 0.80 ? vec3(0.66, 0.18, 0.10) : c * vec3(1.35, 1.0, 0.7);
+		c = mix(c, leaf * (0.86 + 0.28 * fract(luck * 7.3)), autumn);
+		c = mix(c, mix(vec3(0.62, 0.50, 0.46), vec3(0.92, 0.95, 1.0), smoothstep(0.42, 0.50, up)), smoothstep(0.0, 0.5, snow) * 0.94);
+	} else if (ground) {
+		float green = smoothstep(0.02, 0.10, c.g - max(c.r, c.b));
+		c = mix(c, c * vec3(1.35, 0.98, 0.72), autumn * 0.6 * green);
+		float sea = step(c.r * 1.7, c.b) * step(c.g * 1.12, c.b);
+		c = mix(c, mix(c, vec3(0.90, 0.94, 1.0), 0.86), snow * (1.0 - sea));
+	} else if (up > 0.35) c = mix(c, vec3(0.90, 0.94, 1.0), snow * 0.9);
+	c *= 1.0 - 0.15 * wet;
 	float h = 1.0 - exp(-dist / haze_air);
 	ALBEDO = c * (1.0 - h);
 	EMISSION = haze_paint.rgb * h + glow * (1.0 - h);

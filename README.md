@@ -135,6 +135,10 @@ coming the other way, and ships on the Rhine. They all keep out of your way.
   Each rider profile keeps its own best times.
 - **Workouts:** choose one under **Sensors**. The steps follow your FTP, a compatible trainer holds the power (ERG), and nobody interrupts you.
 
+### Seasons
+
+**Season** in the menu, or K during a ride: summer, rain, autumn leaves, autumn rain, snow, and Christmas with lights in the pedestrian streets and the old town. "As the calendar says" picks by date. It is not the real weather: the game looks nothing up. Rain and snow do not make you slower.
+
 ### Progress
 
 **Progress** in the menu shows the last twelve weeks (training load, hours or kilometres), your best power over 5 seconds, 1, 5 and 20 minutes, and one suggestion for today: easy, long and steady, hard, a test or rest. It never suggests hard training two days running. A load of 100 is one hour at your FTP. Only rides with measured power count for load and records; simulated power counts as time and distance. New records are announced during the ride. Each rider has their own logbook; rides from before there was one can be taken over there.
@@ -293,6 +297,7 @@ To check both sensors without the game, use one of these commands.
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
+| `scripts/weather.gd` | Seasons, rain, snow, Christmas lights |
 | `scripts/daily.gd`, `chase.gd` | Task of the day, somebody to catch during intervals |
 | `scripts/race.gd`, `rivals.gd` | Races, and what the others remember |
 | `scripts/polar.gd` | Reads workouts from Polar Flow |

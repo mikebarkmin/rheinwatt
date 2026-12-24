@@ -2,7 +2,7 @@ class_name Sound extends Node
 ## Everything one hears: tyres, wind, freewheel and chain, the surroundings, trams and cars, and the signs of the game.
 ## The sounds are made by tools/make_sounds.py. Loops play all the time and only change their loudness.
 
-const LOOPS := ["tyre_asphalt", "tyre_loose", "tyre_stones", "wind", "freewheel", "chain", "brake", "city", "leaves", "water"]
+const LOOPS := ["tyre_asphalt", "tyre_loose", "tyre_stones", "wind", "freewheel", "chain", "brake", "city", "leaves", "water", "rain"]
 const BIRDS := ["bird1", "bird2", "bird3", "bird4"]
 const TYRES := ["tyre_asphalt", "tyre_loose", "tyre_stones"]     # in the order of Track.surface
 const GONE := -60.0
@@ -15,6 +15,7 @@ var volume := 0.7:
 var levels := {}                   # loop -> how loud it is now, 0 ... 1
 var urban := 0.0                   # 0 out in the fields ... 1 between houses
 var woods := 0.0
+var rain := 0.0                    # 0 ... 1
 var river := 0.0                   # 1 at the water
 var night := false
 var _loops := {}
@@ -72,6 +73,7 @@ func update(dt: float, riding: bool, speed: float, cadence: float, surface: int,
 	want.city = 0.06 + 0.40 * urban
 	want.leaves = 0.05 + 0.30 * woods
 	want.water = 0.45 * river
+	want.rain = 0.40 * rain
 	for what: String in LOOPS:
 		var soft: float = 14.0 if what in ["freewheel", "chain", "brake"] else 5.0 if what.begins_with("tyre") else 1.2
 		levels[what] = lerpf(levels[what], want[what], 1.0 - exp(-dt * soft))
@@ -87,6 +89,7 @@ func update(dt: float, riding: bool, speed: float, cadence: float, surface: int,
 	_loops.freewheel.pitch_scale = clampf(speed / 5.5, 0.12, 3.0)      # 24 clicks for each turn of the wheel would be a buzz: every second one
 	_loops.chain.pitch_scale = clampf(0.6 + cadence / 200.0, 0.6, 1.3)
 	_bird -= dt
+	if _bird < 0.0 and rain > 0.0: _bird = 5.0
 	if _bird < 0.0:
 		_bird = randf_range(2.0, 7.0) * (1.0 + 2.5 * urban) * (4.0 if night else 1.0)
 		if river > 0.4 and randf() < 0.5:

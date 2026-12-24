@@ -16,6 +16,7 @@ const LAMPS := [0, 1, 2, 14, 15, 16]      # numbers in Furniture.KINDS
 
 var mode := "day"
 var look: Dictionary = LOOKS.day
+var gloom := 0.0                    # 0 clear ... 1 heavy clouds, see Weather
 var sun := DirectionalLight3D.new()
 var beam := SpotLight3D.new()      # the front lamp of the bicycle
 var pools: Array[OmniLight3D] = []
@@ -75,6 +76,14 @@ static func outside(unix := Time.get_unix_time_from_system()) -> Dictionary:
 
 func apply(to: Dictionary) -> void:
 	look = to
+	if gloom > 0.0:
+		look = to.duplicate()
+		var grey := (to.haze as Color).get_luminance()
+		look.haze = (to.haze as Color).lerp(Color(grey * 0.80, grey * 0.84, grey * 0.92), gloom)
+		look.zenith = (to.zenith as Color).lerp(Color(grey * 0.42, grey * 0.47, grey * 0.58), gloom * 0.9)
+		look.light = (to.light as Vector3).lerp(Vector3.ONE * (to.light as Vector3).length() * 0.42 * Vector3(0.95, 1.0, 1.08), gloom)
+		look.dim = (to.dim as Vector3) * lerpf(1.0, 0.94, gloom)
+		look.air = float(to.air) * lerpf(1.0, 0.45, gloom)
 	sun.rotation_degrees = Vector3(-look.sun.x, look.sun.y, 0)
 	RenderingServer.global_shader_parameter_set("sun_light", look.light)
 	RenderingServer.global_shader_parameter_set("sun_dim", look.dim)

@@ -107,6 +107,7 @@ func _ready() -> void:
 	ui.explorer_page.closed.connect(ui.explorer_button.grab_focus)
 	ui.explorer_page.go.connect(load_roam)
 	group.greeted.connect(_group_sound)
+	ui.seasons.item_selected.connect(func(i: int) -> void: set_season(ui.seasons.get_item_metadata(i)))
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
 	ui.volume.value_changed.connect(func(v: float) -> void: sound.volume = v / 100.0)
 	ui.power_changed.connect(func(w): sensors.sim_power = w)
@@ -241,6 +242,12 @@ func set_rider(bike: String, who: String, wear := rider.outfit) -> void:
 	add_child(rider)
 	UI.select(ui.bikes, bike)
 	UI.select(ui.figures, who)
+
+
+func set_season(mode: String) -> void:
+	world.set_weather(mode)
+	sound.rain = world.weather.look.much if world.weather.look.falls == 1 else 0.0
+	UI.select(ui.seasons, world.weather.mode)
 
 
 func set_time(mode: String) -> void:
@@ -509,6 +516,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				set_time(modes[(modes.find(world.daylight.mode) + 1) % modes.size()])
 				cue_text = Daylight.MODES[world.daylight.mode] + "   (L)"
 				cue_until = clock + 1.5
+		KEY_K:
+			if not event.echo:
+				var modes := Weather.MODES.keys()
+				set_season(modes[(modes.find(world.weather.mode) + 1) % modes.size()])
+				cue_text = Weather.MODES[world.weather.mode] + "   (K)"
+				cue_until = clock + 1.5
 		KEY_V:
 			if not event.echo:
 				next_view()
@@ -596,6 +609,7 @@ func _process(dt: float) -> void:
 	_make_sound(dt)
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
+	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
 	if state != State.PAUSE:
 		life.update(dt, Streets.shared() if world.town else null, route, shown_distance, state == State.RIDE, fly.pos if state == State.FLY else null)
 	sound.river = life.river
@@ -1011,6 +1025,7 @@ func _load_settings() -> void:
 	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
 	UI.select(ui.workouts, c.get_value("ride", "workout", ""))
 	set_time(c.get_value("ride", "time", "day"))
+	set_season(c.get_value("ride", "season", "clock"))
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
 	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
 	world.set_real(ui.real.button_pressed)
@@ -1030,6 +1045,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "roam_from", roam_from)
 	c.set_value("ride", "workout", ui.workouts.get_selected_metadata())
 	c.set_value("ride", "time", world.daylight.mode)
+	c.set_value("ride", "season", world.weather.mode)
 	c.set_value("ride", "volume", ui.volume.value)
 	c.set_value("ride", "shaking", ui.shaking.button_pressed)
 	c.save(SETTINGS)

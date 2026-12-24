@@ -765,6 +765,7 @@ static func show(node: Node3D, data: Dictionary) -> void:
 		_things = Cyclist.cel(Color.WHITE, 0, 1.4)
 		for m: ShaderMaterial in [_solid, _things]:
 			m.set_shader_parameter("vertex_colors", true)
+			m.set_shader_parameter("kind", 5)
 		_wet = ShaderMaterial.new()
 		_wet.shader = preload("res://shaders/water.gdshader")
 		_bars = ShaderMaterial.new()

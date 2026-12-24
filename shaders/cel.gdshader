@@ -21,6 +21,12 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 global uniform vec3 sun_light;
 global uniform vec3 sun_dim;
 global uniform float lamps;
+global uniform float autumn;    // see scripts/weather.gd
+global uniform float snow;
+global uniform float wet;
+global uniform vec4 haze_paint : source_color;
+uniform int kind = 0;       // what the seasons do to it: 1 leaves, 2 needles, 3 grass, 4 flowers, 5 things that stand outside
+varying flat float luck;     // of each tree
 uniform float loose = 0.0;      // hanging hair: how far its tips fly, in metres
 uniform float beat = 0.0;       // where the wave that runs down the hair is
 vec3 blown(vec3 p) {           // from the knot outwards; it rises at least as much as it goes aside, so it stays off the shoulders
@@ -36,7 +42,7 @@ float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-void vertex() { local = VERTEX; if (loose > 0.0) VERTEX = blown(VERTEX); }
+void vertex() { local = VERTEX; luck = fract(sin(dot(floor(MODEL_MATRIX[3].xz * 0.5), vec2(12.99, 78.23))) * 4375.85); if (kind == 4) VERTEX *= 1.0 - step(0.3, max(autumn, snow)); if (loose > 0.0) VERTEX = blown(VERTEX); }
 void fragment() {
 	vec3 c = col.rgb;
 	if (textured) c = texture(tex, UV).rgb;
@@ -46,6 +52,7 @@ void fragment() {
 		c = mix(c, c * vec3(0.66, 0.86, 0.62), smoothstep(0.50, 0.515, n));
 		c = mix(c, c * vec3(1.35, 1.14, 0.9), 1.0 - smoothstep(0.33, 0.345, n));
 	}
+	float lake = 0.0;
 	if (painted) {
 		// brushed, hard edges: wobble the lookup, then blend only across the pixel borders
 		vec2 p = local.xz * 2.0 + (vec2(vn(UV * 1.7), vn(UV * 1.7 + 31.0)) - 0.5) * 1.1 - 0.5;
@@ -77,13 +84,14 @@ void fragment() {
 			told *= 1.0 - 0.07 * smoothstep(0.50, 0.53, vn(vec2(across * 0.9, dot(UV, vec2(-sin(way), cos(way))) * 0.25)));
 			told = mix(told, vec3(0.60, 0.48, 0.35), gap);
 		}
-		float wet = smoothstep(0.68, 0.74, g.a) * (1.0 - smoothstep(0.84, 0.90, g.a));
-		if (wet > 0.0) {       // water: drifting patches and hard white glints
+		float sheet = smoothstep(0.68, 0.74, g.a) * (1.0 - smoothstep(0.84, 0.90, g.a));
+		if (sheet > 0.0) {       // water: drifting patches and hard white glints
 			vec2 flow = UV * vec2(0.10, 0.16) + TIME * vec2(0.05, 0.03);
 			float swell = vn(flow * 1.3) * 0.6 + vn(flow * 4.0 - TIME * 0.12) * 0.4;
 			vec3 sea = mix(vec3(0.075, 0.32, 0.60), vec3(0.12, 0.45, 0.72), smoothstep(0.47, 0.50, swell));
 			float glint = smoothstep(0.70, 0.73, vn(vec2(UV.x * 0.5, UV.y * 1.6) + TIME * vec2(0.25, 0.1)) * 0.7 + vn(UV * 1.9 - TIME * 0.2) * 0.3);
-			told = mix(told, sea + vec3(0.45) * glint, wet);
+			told = mix(told, sea + vec3(0.45) * glint, sheet);
+			lake = sheet * smoothstep(0.4, 0.6, g.a);
 		}
 		c = mix(c, told, smoothstep(0.4, 0.6, g.a));
 	}
@@ -93,6 +101,40 @@ void fragment() {
 		c *= 1.0 - 0.07 * smoothstep(0.56, 0.58, n) + 0.05 * (1.0 - smoothstep(0.36, 0.38, n));
 		float near = 1.0 - smoothstep(6.0, 16.0, -VERTEX.z);
 		c *= 1.0 - 0.16 * near * smoothstep(0.80, 0.84, vn(UV * 26.0));
+	}
+	if (autumn + snow + wet > 0.0) {
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		bool land = patches || painted || verge;
+		if (kind == 1) {          // each tree in its own colour, some still green
+			vec3 leaf = luck < 0.36 ? vec3(0.88, 0.60, 0.10) : luck < 0.62 ? vec3(0.84, 0.38, 0.08) : luck < 0.80 ? vec3(0.66, 0.18, 0.10) : c * vec3(1.35, 1.0, 0.7);
+			c = mix(c, leaf * (0.86 + 0.28 * fract(luck * 7.3)), autumn);
+			c = mix(c, vec3(0.70, 0.56, 0.50) * (0.9 + 0.25 * luck), smoothstep(0.0, 0.5, snow) * 0.96);
+		}
+		if (kind == 3) c = mix(c, vec3(0.62, 0.56, 0.28), autumn * 0.5);
+		if (land) {
+			float green = smoothstep(0.02, 0.10, c.g - max(c.r, c.b)) * (1.0 - lake);
+			c = mix(c, c * vec3(1.35, 0.98, 0.72), autumn * 0.6 * green);
+			float close = 1.0 - smoothstep(14.0, 30.0, -VERTEX.z);
+			float fallen = smoothstep(0.70, 0.73, vn(UV * 9.0)) * smoothstep(0.45, 0.60, vn(UV * 0.22 + 5.0)) * green * close;      // fallen leaves in drifts
+			c = mix(c, vn(UV * 5.0 + 40.0) > 0.5 ? vec3(0.80, 0.46, 0.10) : vec3(0.66, 0.30, 0.10), autumn * fallen);
+			float cover = smoothstep(0.30, 0.34, vn(UV * 0.35) * 0.55 + vn(UV * 2.3) * 0.25 + snow * 0.42) * (1.0 - lake);
+			c = mix(c, vec3(0.90, 0.94, 1.0) * (1.0 - 0.05 * smoothstep(0.52, 0.54, vn(UV * 0.4))), snow * cover);
+			c *= 1.0 - 0.18 * wet * (1.0 - lake);
+		} else if (asphalt) {
+			float drift = vn(UV * vec2(0.55, 0.5)) * 0.6 + vn(UV * 1.9 + 3.0) * 0.4;
+			c = mix(c, vec3(0.86, 0.90, 0.97), snow * 0.9 * smoothstep(0.62, 0.65, drift));      // swept and salted, but not everywhere
+			c *= 1.0 - 0.30 * wet;
+			float pool = smoothstep(0.63, 0.65, vn(UV * 0.28 + 11.0) * 0.7 + vn(UV * 1.1) * 0.3) * step(0.9, up) * wet;
+			vec2 q = UV * 1.7;                              // rings of the drops
+			vec2 cell = floor(q);
+			float beat2 = fract(TIME * 0.9 + hash(cell));
+			float ring = abs(length(fract(q) - 0.5 - (vec2(hash(cell + 7.0), hash(cell + 13.0)) - 0.5) * 0.4) - beat2 * 0.3);
+			float rings = (1.0 - smoothstep(0.012, 0.03, ring)) * (1.0 - beat2) * (1.0 - smoothstep(8.0, 20.0, -VERTEX.z));
+			c = mix(c, mix(vec3(0.20, 0.24, 0.34), haze_paint.rgb, 0.45), pool * 0.75) + vec3(0.25) * rings * wet * sun_light;
+		} else if (kind > 0) {
+			c = mix(c, vec3(0.92, 0.95, 1.0), snow * smoothstep(0.42, 0.50, up + (vn(local.xz * 2.0) - 0.5) * 0.4) * (kind == 3 ? 0.4 : 1.0));
+			if (kind == 3) c = mix(c, vec3(0.80, 0.82, 0.80), snow * 0.55);
+		}
 	}
 	if (leafy > 0.0) {
 		vec3 j = vec3(vn(local.xy * 3.4 + local.z), vn(local.zy * 3.4 + 7.0), vn(local.xz * 3.4 + 13.0)) - 0.5;

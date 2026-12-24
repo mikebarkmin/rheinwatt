@@ -103,6 +103,29 @@ func _run() -> void:
 	main.set_time("day")
 	main._load_settings()
 	_check(main.world.daylight.mode == "night", "the time of day is remembered")
+	for mode: String in Weather.MODES:
+		main.set_season(mode)
+		main._process(0.016)
+		if main.world.weather.mode != mode: failed += 1
+	main.set_season("christmas")
+	main._save_settings()
+	main.set_season("summer")
+	main._load_settings()
+	_check(main.world.weather.mode == "christmas", "the season too")
+	var of := func(month: int, day: int) -> String: return Weather.of_day(int(Time.get_unix_time_from_datetime_dict({year = 2026, month = month, day = day, hour = 12, minute = 0, second = 0})))
+	_check(of.call(12, 24) == "christmas" and of.call(1, 3) == "christmas" and of.call(10, 20) in ["autumn", "storm"] and of.call(7, 1) in ["summer", "rain"] and of.call(2, 5) in ["summer", "snow"], "the calendar knows the seasons")
+	var old_town := Streets.project(51.2262, 6.7737)
+	main.world.weather.update(0.0, Vector3(old_town.x, 35.0, old_town.y), Vector2.ZERO, true)
+	var hung: Array = main.world.weather._strings.values().filter(func(g: MeshInstance3D) -> bool: return g.mesh != null)
+	var free := true
+	for g: MeshInstance3D in hung:
+		for side: float in [-1.0, 1.0]:
+			var foot := g.transform * Vector3(side, 0, 0)
+			for s in net.inside(Rect2(Vector2(foot.x, foot.z), Vector2.ZERO).grow(3.0)):
+				if net.sride[s] == 1 and Geometry2D.get_closest_point_to_segment(Vector2(foot.x, foot.z), net.flat(net.sa[s]), net.flat(net.sb[s])).distance_to(Vector2(foot.x, foot.z)) < 1.5: free = false
+	_check(hung.size() > 10 and free, "%d garlands in the old town, no post in the way" % hung.size())
+	main.set_season("summer")
+	_check(main.world.weather._strings.is_empty(), "and none in summer")
 	main._leave()
 	var day: Daylight = main.world.daylight
 	var ahead := true

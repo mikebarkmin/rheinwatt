@@ -97,6 +97,12 @@ def main():
     save("city", noise(8, band(50, 260, 1.6)) * swell(8, 0.5, [1, 2, 3, 5]), 0.6)
     save("leaves", noise(7, band(1500, 5200)) * swell(7, 0.15, [1, 2, 3, 4, 7]), 0.4)
     save("water", noise(6, band(250, 1300)) * swell(6, 0.2, [2, 5, 7, 11]), 0.5)
+    # rain, from a generator of its own so that the other sounds stay as they are
+    keep = globals()["rng"]
+    globals()["rng"] = np.random.default_rng(21)
+    drops = scatter(6, globals()["rng"].random(900) * 6, lambda: ring([(globals()["rng"].uniform(1800, 5200), globals()["rng"].uniform(0.1, 1.0), 1)], 0.006, 0.04))
+    save("rain", noise(6, band(900, 6500)) + 0.5 * drops, 0.5)
+    globals()["rng"] = keep
     save("bird1", chirp([[3400, 4300, .09, 0], [4300, 3500, .08, 0], [3400, 4300, .09, 0], [4300, 3300, .12, 0]]), 0.4)
     save("bird2", chirp([[5200, 4700, .05, 0]] * 5 + [[4600, 5600, .22, 28]], 0.035), 0.35)
     save("bird3", chirp([[2300, 2700, .16, 0], [2900, 2200, .24, 9], [2600, 3000, .10, 0]], 0.07), 0.4)

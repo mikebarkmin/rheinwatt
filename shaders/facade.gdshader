@@ -9,6 +9,8 @@ varying vec2 camera_offset;
 global uniform vec3 sun_light;
 global uniform vec3 sun_dim;
 global uniform float lamps;
+global uniform float snow;
+global uniform float wet;
 uniform vec3 shade = vec3(0.56, 0.58, 0.82);
 varying flat vec2 size;      // of the wall, in metres
 varying flat vec4 info;     // random 0..1, storey height, 1 door + 2 shop front, height of the gable
@@ -562,6 +564,11 @@ void fragment() {
 			if (style < 10) edge = max(edge, 1.0 - smoothstep(line_w.y, line_w.y * 1.6, UV.y));
 			c = mix(c, INK, edge * 0.85);
 		}
+	}
+	if (face.y > 0.35 && style != 7 && style != 8) {
+		float bare = smoothstep(0.80, 0.84, hash(floor(at.xz * 0.35)) * 0.5 + 0.5 * hash(floor(at.xz * 0.8 + 5.0)));
+		c = mix(c, vec3(0.90, 0.94, 1.0), snow * (1.0 - 0.55 * bare));
+		c *= 1.0 - 0.22 * wet;
 	}
 	if (lamps > 0.0) {
 		float glow = smoothstep(1.1, 1.9, c.r);

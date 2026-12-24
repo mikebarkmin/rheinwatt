@@ -32,6 +32,7 @@ var stale := {}               # chunks to build again because the map has arrive
 var horizon: Horizon
 var air := Environment.new()
 var daylight := Daylight.new(air)
+var weather := Weather.new()
 var focus: Variant = null     # fly mode: the point (city metres, height) around which the land is loaded instead of the rider
 var town: CityMap             # the offline city map, while riding inside it
 var marks := {}               # landmark -> node
@@ -89,6 +90,7 @@ func _init() -> void:
 		# leaves right in front of the camera dissolve, so the rider stays in view
 		_dissolve(m)
 		m.set_shader_parameter("vertex_colors", true)     # tint of each tree
+		m.set_shader_parameter("kind", 1 if k < 2 else 2)
 		crown_mats.append(m)
 	_dissolve(trunk_mat)
 	trunk = Props.trunk()
@@ -100,6 +102,9 @@ func _init() -> void:
 	tuft_mat.set_shader_parameter("vertex_colors", true)
 	flower = Props.flower()
 	flower_mat.set_shader_parameter("vertex_colors", true)
+	tuft_mat.set_shader_parameter("kind", 3)
+	flower_mat.set_shader_parameter("kind", 4)
+	for m: ShaderMaterial in [rock_mat, post_mat, works_mat, deck_mat]: m.set_shader_parameter("kind", 5)
 	_wild.frequency = 0.02
 	meadow = Props.stalks(false)
 	corn = Props.stalks(true)
@@ -135,6 +140,7 @@ func _ready() -> void:
 	over.add_child(credit)
 	add_child(over)
 	add_child(daylight)
+	add_child(weather)
 	var e := air
 	e.background_mode = Environment.BG_SKY
 	e.sky = Sky.new()
@@ -190,6 +196,13 @@ func load_route(r: Route) -> void:
 
 
 ## With a horizon the haze follows the time of day; without one the fog closes earlier in the mist.
+func set_weather(mode: String) -> void:
+	weather.set_mode(mode)
+	daylight.gloom = weather.look.gloom
+	daylight.set_mode(daylight.mode)
+	set_haze()
+
+
 func set_haze() -> void:
 	air.fog_density = daylight.density() if horizon else 1.0
 	air.fog_depth_begin = 160.0 if daylight.look.air > 700.0 else 40.0

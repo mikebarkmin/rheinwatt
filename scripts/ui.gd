@@ -33,6 +33,7 @@ var progress_button := Button.new()
 var daily_line := _label("", 15, Color("ffd76a"))
 var race: Race
 var race_button := Button.new()
+var seasons := OptionButton.new()
 var quarry := ""                      # what the interval chases, and how far it is
 var explorer_button := Button.new()
 var accept_button: Button            # takes over what an FTP test has found
@@ -341,6 +342,16 @@ func _build_menu() -> void:
 	times.tooltip_text = "L goes to the next one during a ride."
 	when.add_child(times)
 	col.add_child(when)
+	var sky := HBoxContainer.new()
+	sky.add_theme_constant_override("separation", 14)
+	sky.add_child(_label("Season", 17))
+	for id: String in Weather.MODES:
+		seasons.add_item(Weather.MODES[id])
+		seasons.set_item_metadata(-1, id)
+	seasons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seasons.tooltip_text = "K goes to the next one during a ride. Rain and snow do not make you slower."
+	sky.add_child(seasons)
+	col.add_child(sky)
 	shaking.text = "Rough roads shake"
 	shaking.tooltip_text = "Stones and gravel shake the first-person view a little."
 	shaking.button_pressed = true
