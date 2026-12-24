@@ -16,8 +16,16 @@ func say(text: String) -> void:
 	if not _asked:
 		_asked = true
 		var list := DisplayServer.tts_get_voices_for_language("en")
-		if not list.is_empty(): _voice = list[0]
+		_voice = pick(list)
 	if _voice != "": DisplayServer.tts_speak(text, _voice, roundi(loud * 100.0), 1.0, 1.05)
+
+
+## A plain voice: speech programs also list whispering, robots and the like, as "name+variant".
+static func pick(list: PackedStringArray) -> String:
+	for wanted: String in ["english (america)", "english (great britain)", "en-us", "en-gb", "english"]:
+		for v in list: if not "+" in v and wanted in v.to_lower(): return v
+	for v in list: if not "+" in v: return v
+	return list[0] if not list.is_empty() else ""
 
 
 func quiet() -> void:

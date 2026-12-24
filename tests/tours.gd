@@ -215,6 +215,7 @@ func _run() -> void:
 	f.store_string("<workout_file><workout><SteadyState Duration='x'/>")
 	f.close()
 	_check(OwnWorkouts.bring("user://broken.zwo") == "", "a broken one is refused")
+	_check(Voice.pick(["English (America)+whisper", "English (Caribbean)", "English (America)"]) == "English (America)" and Voice.pick([]) == "" and Voice.pick(["a+b"]) == "a+b", "a plain voice is chosen")
 	# the plan
 	var plan := Plan.new()
 	plan.who = "test"
