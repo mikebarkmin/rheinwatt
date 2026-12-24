@@ -2,8 +2,8 @@ class_name Music extends Node
 ## Music that is played live, note by note, and follows the ride: the beat keeps to the cadence, the arrangement to the watts.
 ## Which instruments play and what they do depends on the level, see level_for; within a level every watt more makes it louder, brighter
 ## and gives the drums and guitars more weight, see _colour.
-## A genre has two files: music/rock.notes, its songs, written by tools/compose.py; and music/rock.kit, its instruments, made by
-## tools/make_music.py.
+## A genre has a file music/rock.notes, its songs, written by tools/compose.py; it names the files music/*.kit that hold its instruments,
+## made by tools/make_music.py. When two have the same, the first one counts.
 ##
 ## After something hard the music does not just stop: four bars of their own ring out, slow down and lead into the calm part.
 ## A song has parts of eight bars: verse (V), chorus (C), bridge (B), solo (S). Each is there for five efforts: 0 calm, 1 rolling, 2 pushing,
@@ -40,6 +40,7 @@ var building := false
 var on := false                     # whether it sounds
 var plan := {}                      # the genre
 var song := {}
+var number := 0                     # of the song
 var part := 0                       # of the song
 var bar := 0                        # of the part
 var step := 0                       # of the bar
@@ -68,6 +69,7 @@ var _fall := -1                     # how far the way down is, in steps
 var _way := []                      # its bars
 var _from := 88.0                   # the tempo it began with
 var _queue := []                    # songs still to come
+var _past := []                     # the last songs
 var _heard := {}                    # song -> how often
 var _shift := 0
 var _ready_notes := []             # [when, note], not yet given to the engine
@@ -85,12 +87,12 @@ var _asked := 88.0                  # the cadence without any delay
 
 static func genres() -> PackedStringArray:
 	var out := PackedStringArray()
-	for f in DirAccess.get_files_at(FOLDER): if f.get_extension() == "kit" and FileAccess.file_exists("%s/%s.notes" % [FOLDER, f.get_basename()]): out.append(f.get_basename())
+	for f in DirAccess.get_files_at(FOLDER): if f.get_extension() == "notes": out.append(f.get_basename())
 	return out
 
 
 static func name_of(id: String) -> String:
-	return id.capitalize()
+	return "Drum and Bass" if id == "drumbass" else id.capitalize()
 
 
 ## The level for a share of the FTP. It takes a little less to stay on a level than to get there.
@@ -187,10 +189,26 @@ func _open() -> void:
 	var f := FileAccess.open("%s/%s.notes" % [FOLDER, genre], FileAccess.READ)
 	plan = JSON.parse_string(f.get_line())
 	_raw = f.get_buffer(f.get_length() - f.get_position()).decompress(int(plan.size), FileAccess.COMPRESSION_DEFLATE)
-	f = FileAccess.open("%s/%s.kit" % [FOLDER, genre], FileAccess.READ)
+	var need := {}
+	for i: Dictionary in plan.instruments: need[i.sound] = true
+	var have := {}                          # which kit an instrument is from
+	for kit: String in plan.kits: _load(kit, need, have)
+	for family: String in _heights: _heights[family].sort()
+	_glue.gain = plan.get("gain", 0.0)
+	_queue.clear()
+	_past.clear()
+	_heard.clear()
+	_next_song()
+
+
+func _load(kit: String, need: Dictionary, have: Dictionary) -> void:
+	var f := FileAccess.open("%s/%s.kit" % [FOLDER, kit], FileAccess.READ)
 	var index: Dictionary = JSON.parse_string(f.get_line())
 	var from := f.get_position()
 	for what: String in index:
+		var instrument := what.get_slice("_", 0)
+		if not need.has(instrument) or have.get(instrument, kit) != kit: continue
+		have[instrument] = kit
 		var e: Array = index[what]             # rate, first byte, bytes, stereo
 		var s := AudioStreamWAV.new()
 		s.format = AudioStreamWAV.FORMAT_QOA
@@ -204,15 +222,11 @@ func _open() -> void:
 		var family := "%s %s" % [what.get_slice("_", 0), height.lstrip("0123456789")]
 		if not _heights.has(family): _heights[family] = []
 		if not height.to_int() in _heights[family]: _heights[family].append(height.to_int())
-	for family: String in _heights: _heights[family].sort()
-	_glue.gain = plan.get("gain", 0.0)
-	_queue.clear()
-	_heard.clear()
-	_next_song()
 
 
 func _begin(which: int) -> void:
-	song = plan.songs[posmod(which, plan.songs.size())]
+	number = posmod(which, plan.songs.size())
+	song = plan.songs[number]
 	_shift = 0
 	part = 0
 	bar = 0
@@ -232,9 +246,26 @@ func _next_song() -> void:
 	var which := coming()
 	_queue.pop_front()
 	_begin(which)
+	_past.append(which)
+	if _past.size() > 40: _past.pop_front()
 	var before: int = _heard.get(which, 0)
 	_heard[which] = before + 1
 	if before > 0: _shift = SHIFTS[(which + before) % SHIFTS.size()]
+
+
+## The rider wants this song, or the one before.
+func want(which: int) -> void:
+	if plan.is_empty(): return
+	coming()
+	_queue.erase(which)
+	_queue.push_front(which)
+	skip()
+
+
+func back() -> void:
+	if _past.size() < 2: return
+	_past.pop_back()                 # this one
+	want(_past.pop_back())
 
 
 ## The rider wants another song: it begins with the next beat. Gives back its name.
@@ -423,9 +454,9 @@ func notes() -> Array:
 		if other and level < 2: _since = 0
 		elif other: _go("C")
 		elif not down: _go("C" if level > 1 else "VB")
-		if level > 1: for what: String in ["crasha", "crash", "impact"]: if _kit.has(what): out.append(["drums", what, -3.0, 1.0, 0.0, "", 0.0, 0.0])
+		if level > 1: for what: String in plan.accent: out.append(["drums", what, -3.0, 1.0, 0.0, "", 0.0, 0.0])
 	elif step == 0 and _want != level and not building and _since >= (UP if _want > level else DOWN):
-		if _want > level: for what: String in ["crasha", "crash"]: if _kit.has(what): out.append(["drums", what, -4.0, 1.0, 0.0, "", 0.0, 0.0])
+		if _want > level: for what: String in plan.accent.slice(0, 1): out.append(["drums", what, -4.0, 1.0, 0.0, "", 0.0, 0.0])
 		_sink(_want)
 		level = _want
 		_since = 0

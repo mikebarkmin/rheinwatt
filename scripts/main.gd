@@ -54,6 +54,8 @@ var race := Race.new()
 var plan := Plan.new()
 var voice := Voice.new()
 var music := Music.new()
+var channel := ""                   # of the radio: a style of music, AUX or ""
+var other := Mpris.new()           # the player behind AUX
 var tasting := 0.0                 # seconds that the music still plays in the menu, after a change
 var music_step := -1               # of the workout
 var push := 0.0                    # share of the FTP, softened
@@ -147,10 +149,14 @@ func _ready() -> void:
 		voice.loud = v / 100.0)
 	add_child(voice)
 	add_child(music)
-	ui.genres.item_selected.connect(func(i: int) -> void:
-		set_music(ui.genres.get_item_metadata(i))
-		tasting = 16.0)
-	ui.loudness.value_changed.connect(func(v: float) -> void:
+	add_child(other)
+	ui.radio.tuned.connect(func(to: String) -> void: set_music(to, true))
+	ui.radio.wanted.connect(func(song: int) -> void: music.want(song))
+	ui.radio.pressed.connect(func(what: String) -> void:
+		if channel == Radio.AUX: other.call({next = "next", back = "back", play = "play_pause"}[what])
+		elif what == "next": music.skip()
+		elif what == "back": music.back())
+	ui.radio.loudness.value_changed.connect(func(v: float) -> void:
 		music.loud = v / 100.0
 		tasting = maxf(tasting, 6.0))
 	ui.language.item_selected.connect(func(i: int) -> void: set_language(ui.language.get_item_metadata(i)))
@@ -364,9 +370,24 @@ func set_season(mode: String) -> void:
 	UI.select(ui.seasons, world.weather.mode)
 
 
-func set_music(genre: String) -> void:
-	music.genre = genre
-	UI.select(ui.genres, music.genre)
+## Tunes the radio. By hand: another player starts when it is chosen and stops when something else is.
+func set_music(to: String, by_hand := false) -> void:
+	if to == Radio.AUX and not Mpris.possible() or to not in ui.radio.order: to = ""
+	if by_hand and channel == Radio.AUX and to != channel: other.pause()
+	if by_hand and to == Radio.AUX: other.play()
+	channel = to
+	music.genre = "" if to == Radio.AUX else to
+	tasting = 16.0
+
+
+func _show_music() -> void:
+	other.on = channel == Radio.AUX or ui.radio.visible
+	other.duck(channel == Radio.AUX and state == State.RIDE and voice.is_processing())
+	if ui.radio.visible: tasting = maxf(tasting, 1.0)
+	if channel == Radio.AUX: ui.radio.show_now(channel, other.title, other.artist, other.cover, -1, other.playing, other.called if other.id != "" else "")
+	elif channel == "": ui.radio.show_now("", "", "", null, -1, false)
+	else: ui.radio.show_now(channel, music.song.name, music.song.artist, ui.radio.cover(channel, music.number), music.number, music.on)
+	ui.station.text = "" if channel == "" else other.called if channel == Radio.AUX else ui.radio.stations[channel].station
 
 
 func set_time(mode: String) -> void:
@@ -632,6 +653,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if state == State.FLY and event.keycode != KEY_F11:
 		return
+	if event.pressed and not event.echo and event.keycode == KEY_T and not ui.page_open():
+		ui.radio.open(true)
+		return
 	if not event.pressed or state == State.MENU:
 		return
 	match event.keycode:
@@ -657,12 +681,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				cue_until = clock + 1.5
 		KEY_N:
 			if not event.echo:
-				if event.shift_pressed or music.genre == "":
-					var all := PackedStringArray([""]) + Music.genres()
-					set_music(all[(all.find(music.genre) + 1) % all.size()])
-					cue_text = Lang.t(Music.name_of(music.genre) if music.genre != "" else "No music")
-				else: cue_text = "%s: %s" % [Lang.t(Music.name_of(music.genre)), music.skip()]
-				cue_until = clock + 1.5
+				if event.shift_pressed or channel == "": ui.radio.step(1)
+				else: ui.radio.pressed.emit("next")
 		KEY_V:
 			if not event.echo:
 				next_view()
@@ -765,6 +785,7 @@ func _process(dt: float) -> void:
 	_next_notice()
 	_make_sound(dt)
 	_make_music(dt)
+	_show_music()
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
 	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
@@ -1401,7 +1422,7 @@ func _load_settings() -> void:
 	set_season(c.get_value("ride", "season", "clock"))
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
 	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
-	ui.loudness.value = c.get_value("ride", "music_volume", 60.0)
+	ui.radio.loudness.value = c.get_value("ride", "music_volume", 60.0)
 	set_music(c.get_value("ride", "music", "rock"))
 	tasting = 0.0
 	world.set_real(ui.real.button_pressed)
@@ -1431,8 +1452,8 @@ func _save_settings() -> void:
 	c.set_value("ride", "season", world.weather.mode)
 	c.set_value("ride", "volume", ui.volume.value)
 	c.set_value("ride", "shaking", ui.shaking.button_pressed)
-	c.set_value("ride", "music", music.genre)
-	c.set_value("ride", "music_volume", ui.loudness.value)
+	c.set_value("ride", "music", channel)
+	c.set_value("ride", "music_volume", ui.radio.loudness.value)
 	c.save(SETTINGS)
 
 

@@ -1,0 +1,71 @@
+{
+ "station": "Neon Nord",
+ "mhz": 99.7,
+ "colour": "ff3fa4",
+ "songs": [
+  [
+   "Lichterkette",
+   "Rücklicht 84"
+  ],
+  [
+   "Neon über Flingern",
+   "Neonspeiche"
+  ],
+  [
+   "Letzte Bahn nach Lörick",
+   "Vera Vorderlicht"
+  ],
+  [
+   "Rücklicht",
+   "Rücklicht 84"
+  ],
+  [
+   "Königsallee, drei Uhr",
+   "Mitternachtsritzel"
+  ],
+  [
+   "Spiegelhaus",
+   "Mitternachtsritzel"
+  ],
+  [
+   "Nebel über Büderich",
+   "Karbonkind"
+  ],
+  [
+   "Dynamo",
+   "Kommando Katzenauge"
+  ],
+  [
+   "Paradiesstrand",
+   "Karbonkind"
+  ],
+  [
+   "Kassettendeck",
+   "Neonspeiche"
+  ],
+  [
+   "Regen auf Asphalt",
+   "Vera Vorderlicht"
+  ],
+  [
+   "Landebahn 23",
+   "Rücklicht 84"
+  ],
+  [
+   "Mond über Lank",
+   "Vera Vorderlicht"
+  ],
+  [
+   "Tacho 88",
+   "Kommando Katzenauge"
+  ],
+  [
+   "Heimweg um halb zwei",
+   "Neonspeiche"
+  ],
+  [
+   "Sternenpflaster",
+   "Karbonkind"
+  ]
+ ]
+}

@@ -1,5 +1,5 @@
-"""Writes the music: python3 tools/compose.py [rock|techno]   ->  music/rock.notes, music/techno.notes  (needs numpy)
-The songs are in tools/songs_rock.py and tools/songs_techno.py; here is the band that knows how to play them.
+"""Writes the music: python3 tools/compose.py [rock|techno|synthwave|drumbass|funk]   ->  music/*.notes  (needs numpy)
+The songs are in tools/songs_*.py, with the radio station that plays them; here are the bands that know how to play them.
 
 A song has a key ("Em", "D", "A dorian"), a form of eight parts (V verse, C chorus, B bridge, S solo) of eight bars each, and
   V C B      its chords, | between bars, two chords in a bar with a space. Four bars are played twice
@@ -12,12 +12,13 @@ Each part is written for five efforts: calm, rolling, pushing, all out, and all 
 
 A .notes file is a line of JSON and then deflated notes of 8 bytes: when (1/3840 bar), how long (0: until it fades), instrument, MIDI note,
 loudness in half decibels, line (a new note on a line ends the last one). See scripts/music.gd."""
-import json, struct, sys, zlib
+import importlib, json, struct, sys, zlib
 from pathlib import Path
 import numpy as np
 
 STEP, BAR = 240, 3840
 ROOT = Path(__file__).resolve().parent.parent
+LEVELS = ROOT / "tools/song_levels.json"        # dB more or less for a song, measured, so that all are equally loud
 MODES = {"": (0, 2, 4, 5, 7, 9, 11), "m": (0, 2, 3, 5, 7, 8, 10), "dorian": (0, 2, 3, 5, 7, 9, 10), "mixolydian": (0, 2, 4, 5, 7, 9, 10), "phrygian": (0, 1, 3, 5, 7, 8, 10)}
 SHAPES = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10), "maj7": (0, 4, 7, 11), "sus4": (0, 5, 7), "sus2": (0, 2, 7), "5": (0, 7), "add9": (0, 4, 7, 14), "m9": (0, 3, 7, 10, 14)}
 LOUD = {"X": 0, "x": -4, "o": -11, "M": 0, "m": -4, "u": -8}
@@ -61,10 +62,11 @@ def tune(text):
 
 class Song:
     def __init__(self, spec, band):
-        self.s, self.band = spec, band; key = spec["key"].split(); k = key[0]; minor = k.endswith("m"); self.key = pitch(k.rstrip("m"))
+        groove = spec.get("groove", {}); self.s = spec; self.band = dict(band, **(band["grooves"][groove] if isinstance(groove, str) else groove)) if isinstance(band, dict) else band; key = spec["key"].split(); k = key[0]; minor = k.endswith("m"); self.key = pitch(k.rstrip("m"))
         self.scale = MODES[key[1] if len(key) > 1 else "m" if minor else ""]; self.swing = spec.get("swing", 0.0)
         self.chords = {p: chords(spec[p]) for p in "VCB"}; self.chords["S"] = self.chords[spec.get("solo_over", "B" if "B" not in spec["form"] else "C" if spec.get("solo_c") else "V")]
         self.rng = np.random.default_rng(sum(map(ord, spec["name"]))); self.notes = []
+        if isinstance(band, dict): self.s = dict(dict(voice=band["roles"]["voice"], soft=band["roles"]["soft"], chords=band["roles"]["chop"], low=40 + (self.key - 40) % 12), **spec)
 
     def note(self, degree): return self.s["tune"] + self.scale[degree % 7] + 12 * (degree // 7)
 
@@ -406,13 +408,13 @@ def techno_drums(self, part, level, count, last):
 
 
 def near_chords(self, ch, pattern, what, db, low=58, high=77, count=4, long=0):
-    """Chords in a rhythm, with as little movement as possible from one to the next."""
+    """Chords in a rhythm, with as little movement as possible from one to the next. long: 0 until they fade, -1 as the pattern says."""
     before, held = None, None
     for bar in range(8):
         for i, c, k in runs(pattern[16 * bar % len(pattern):][:16]):
             at = 16 * bar + i
             if ch[at] is not held: before = near(ch[at]["notes"], low, high, before, count); held = ch[at]
-            for j, n in enumerate(before): self.put(at, what, n, db + LOUD[c] + ACCENT[i] * .4, long, loose=.4)
+            for j, n in enumerate(before): self.put(at, what, n, db + LOUD[c] + ACCENT[i] * .4, long if long >= 0 else k * .85, loose=.4)
 
 
 def sequence(self, ch, text, what, db, line="", length=.9, up=0):
@@ -470,7 +472,7 @@ def techno_build(self):
     for at in range(0, 24, 4): beat(self, at, "kick", "X", -2)
     before = near(ch[0]["notes"], 57, 76, None, 4)
     for at in range(0, 30): 
-        if self.s["seq"][at % len(self.s["seq"])] != "-" or at >= 16: self.put(at, "stab", before[at % 4] + (12 if at >= 16 else 0), -10 + 8 * up(at), 0, loose=.4)
+        if self.s.get("seq", "0-")[at % len(self.s.get("seq", "0-"))] != "-" or at >= 16: self.put(at, "stab", before[at % len(before)] + (12 if at >= 16 else 0), -10 + 8 * up(at), 0, loose=.4)
     for n in before: self.put(0, "pad", n, -3, 30)
     return self.notes
 
@@ -498,6 +500,62 @@ TECHNO = {**{n: (b, n, "", d, 0) for n, b, d in (("kick", "kick", -3), ("hard", 
           "arp": ("tones", "pluck", "", -2, .2), "glass2": ("tones", "glass", "", -4, .2), **{n: ("lead", n, "", d, f) for n, d, f in (("super", -1, .16), ("pluck", 1, .2), ("glass", 1, .25), ("square", -2, .10))}, "lead2": ("lead", "super", "", -2, .16)}
 
 
+# ---- a band that is described in the file of its songs: synthwave, drum and bass, funk ----
+
+def strike(self, at, name, sign, db=0.0, loose=.5):
+    """One stroke; "kick" takes kicka, kickb ... by turns when there are several."""
+    table = self.band["instruments"]; many = [name + t for t in "abc" if name + t in table] or [name]
+    self.put(at, many[int(self.rng.integers(len(many)))], 0, LOUD[sign] + db + ACCENT[int(at) % 16] * .4, loose=loose)
+
+
+def rows(self, table, bars, part, count, db=0.0, first=0, stop=16):
+    """table: (name, pattern, dB, parts). A pattern has 16 or 32 signs for a bar, "one/two" by turns; parts "CS" only there, "+" not in the first verse."""
+    for bar in bars:
+        for name, pattern, loud, *where in table:
+            if where and not (part in where[0] or "+" in where[0] and (part != "V" or count)): continue
+            p = pattern.split("/"); p = p[bar % len(p)]; k = 16 / len(p)
+            for i, c in struck(p):
+                if first <= i * k < stop: strike(self, 16 * bar + i * k, name, c, loud + db)
+
+
+def modern_drums(self, part, level, count, last):
+    b = self.band; table = b["rest"] if part == "B" and level in (1, 2, 4) else b["drums"][level]
+    if level == 0: return rows(self, table, range(8), part, count)
+    rows(self, table, (0, 1, 2, 4, 5, 6), part, count); rows(self, table, (3,), part, count, stop=14 if b.get("small") else 16); rows(self, table, (7,), part, count, stop=8)
+    r = self.rng; soft = -4 if level == 1 else 0
+    strike(self, 0, b["accent"][0], "X", -4 if level == 1 else -1)
+    if b.get("small"): rows(self, [(n, "-" * 12 + p, -2 + soft) for n, p in b["small"][int(r.integers(len(b["small"])))].items()], (3,), part, count)
+    rows(self, [(n, "-" * len(p) + p, soft) for n, p in b["fills"][int(r.integers(len(b["fills"])))].items()], (7,), part, count)
+    if level > 1 or last: self.put(16 * 7 + 5, "back", 0, -5 if level > 1 else -9, 11, loose=0)
+
+
+def modern_part(self, part, level, count, last):
+    """Who plays when. The roles of the band (its file says which instrument): bass, sub (under the chorus), chop (chords in the rhythm s["stab"]),
+    hits (s["hits"], in choruses), arp (s["arp"]), seq (s["seq"], see sequence), pad, voice and soft (the tune), more (its second voice)."""
+    s, b = self.s, self.band; self.notes = []; ch = self.chords["B" if part == "S" else part]; hard = level >= 2; big = part in "CS"; rest = part == "B" and level in (1, 2, 4)
+    who = lambda role: s.get(role + "_by", b["roles"].get(role)); loud = lambda role: b.get("loud", {}).get(role, (0,) * 5)[level]; t = tune(s[{"V": "v", "C": "c"}.get(part, "b")]); soft, voice = s.get("soft", b["roles"]["soft"]), s.get("voice", b["roles"]["voice"])
+    modern_drums(self, part, level, count, last)
+    if level == 0:
+        play_pad(self, ch, s["pad"], loud("pad"), 52, 74, 4); bass_line(self, ch, "r-------------a-" if part == "V" else "r-------f-----a-", b["roles"]["calm_bass"], loud("bass"))
+        play_arp(self, ch, s["arp"], b["roles"]["calm_arp"], loud("arp") - (3 if part == "V" else 0), 57)
+        if part != "V" or count: play_tune(self, t, b["roles"]["calm"], loud("voice"), ch, short=1.0)
+        return self.notes
+    bass_line(self, ch, "r-------r-----a-" if rest else b["fast_bass"] if level == 3 and "fast_bass" in b else s.get("bass2", s["bass"]) if big else s["bass"], who("bass"), loud("bass") - (3 if rest else 0))
+    if big and hard and who("sub"): bass_line(self, ch, "r---------------", who("sub"), loud("sub"), "sub")
+    if big or count or hard: near_chords(self, ch, s["stab"] if not rest else "x-------x-------", who("chop"), loud("chop") - (0 if big else 2), 57, 76, 4 if len(ch[0]["notes"]) > 3 else 3)
+    if who("hits") and s.get("hits") and (big and (hard or count) or part == "B" and level == 3): near_chords(self, ch, s["hits"], who("hits"), loud("hits"), 60, 80, 3, -1)
+    if who("seq") and s.get("seq") and not rest: sequence(self, ch, s["seq"], who("seq"), loud("seq") - (2 if big else 0), "seq")
+    if who("arp") and (not big or level != 3): play_arp(self, ch, s["arp"], who("arp"), loud("arp") - (3 if big else 0), 57)
+    if part == "B" or big or count: play_pad(self, ch, s["pad"], loud("pad") + (4 if rest else 0), 55, 76, 4)
+    if last and big: play_pad(self, ch, s["pad"], loud("pad"), 67, 86, 3)
+    if part == "V":
+        if count or hard or b.get("early"): play_tune(self, t, soft, loud("voice") - 1, ch, short=.85)
+    else:
+        play_tune(self, t, voice if not rest else soft, loud("voice") + (1 if part == "S" else 0), ch, short=.93)
+        if hard and big and (count or last) and who("more"): play_tune(self, t, who("more"), loud("voice") - 5, ch, line="lead2", second=1 if s["tune"] < 63 else -1)
+    return self.notes
+
+
 # ---- writing it down ----
 
 def check(song, spec):
@@ -518,11 +576,12 @@ def check(song, spec):
 
 def write(genre, specs, band, instruments, parts, build, fall, head):
     names = list(instruments); pool, blob, songs, wrong, count = {}, [], [], [], 0
+    levels_of = json.loads(LEVELS.read_text()).get(genre, {}) if LEVELS.exists() else {}
     def bars(notes, many):
-        rows = [[] for _ in range(many)]
+        rows = [[] for _ in range(many)]; more = levels_of.get(spec["name"], 0)
         for t, k, what, n, db, line in notes:
             b = int(t // BAR)
-            if b < many: rows[b].append((int(t - b * BAR), min(int(k), 65535), names.index(what), n, int(round(max(min(2 * (db + instruments[what][3]), 60), -120))), lines.setdefault(line, len(lines)) if line else 0))
+            if b < many: rows[b].append((int(t - b * BAR), min(int(k), 65535), names.index(what), n, int(round(max(min(2 * (db + more + instruments[what][3]), 60), -120))), lines.setdefault(line, len(lines)) if line else 0))
         ids = []
         for r in rows:
             d = b"".join(struct.pack("<HHBBbB", *e) for e in sorted(r))
@@ -535,15 +594,20 @@ def write(genre, specs, band, instruments, parts, build, fall, head):
             c = seen.get(p, 0); seen[p] = c + 1; levels = []
             for level in range(5): got = parts(song, p, level, c, i == len(spec["form"]) - 1); count += len(got); levels.append(bars(got, 8))
             out.append(dict(kind=p, levels=levels))
-        songs.append(dict(name=spec["name"], parts=out, build=bars(build(song), 2), fall=bars(fall(song), 4), **({"echo": spec["echo"]} if "echo" in spec else {})))
+        songs.append(dict(name=spec["name"], artist=spec["artist"], parts=out, build=bars(build(song), 2), fall=bars(fall(song), 4), **({"echo": spec["echo"]} if "echo" in spec else {})))
     raw = b"".join(blob); at = np.cumsum([0] + [len(b) // 8 for b in blob]).tolist()
     top = dict(head, instruments=[dict(name=n, bus=b, sound=s, take=t, fade=f) for n, (b, s, t, _, f) in instruments.items()], songs=songs, bars=at, size=len(raw))
     (ROOT / "music").mkdir(exist_ok=True); (ROOT / f"music/{genre}.notes").write_bytes(json.dumps(top, ensure_ascii=False, separators=(",", ":")).encode() + b"\n" + zlib.compress(raw, 9))
+    about = dict({k: head[k] for k in ("station", "mhz", "colour")}, songs=[[s["name"], s["artist"]] for s in specs])
+    (ROOT / f"music/{genre}.json").write_text(json.dumps(about, ensure_ascii=False, indent=1) + "\n")          # for the radio
     print(genre, len(songs), "songs,", count, "notes,", (ROOT / f"music/{genre}.notes").stat().st_size // 1000, "KB")
     for w in wrong: print("  listen again:", w)
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(ROOT / "tools")); want = sys.argv[1:] or ["rock", "techno"]
-    if "rock" in want: from songs_rock import SONGS; write("rock", SONGS, "rock", ROCK, rock_part, rock_build, rock_fall, dict(legs_below=72, filter=[9000, 13000, 17000, 18000]))
-    if "techno" in want: from songs_techno import SONGS; write("techno", SONGS, "techno", TECHNO, techno_part, techno_build, techno_fall, dict(legs_below=72, gain=2.0, filter=[4500, 9000, 14000, 18000]))
+    sys.path.insert(0, str(ROOT / "tools")); want = sys.argv[1:] or ["rock", "techno", "synthwave", "drumbass", "funk"]
+    for genre in want:
+        m = importlib.import_module("songs_" + genre); head = dict(m.STATION, legs_below=72)
+        if genre == "rock": write(genre, m.SONGS, genre, ROCK, rock_part, rock_build, rock_fall, dict(head, kits=["rock"], accent=["crasha"], filter=[9000, 13000, 17000, 18000]))
+        elif genre == "techno": write(genre, m.SONGS, genre, TECHNO, techno_part, techno_build, techno_fall, dict(head, kits=["techno"], accent=["crash", "impact"], gain=2.0, filter=[4500, 9000, 14000, 18000]))
+        else: write(genre, m.SONGS, m.BAND, m.BAND["instruments"], modern_part, techno_build, techno_fall, dict(head, **{k: m.BAND[k] for k in ("kits", "accent", "gain", "filter")}))

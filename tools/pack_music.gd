@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var from := OS.get_cmdline_user_args()[0]
-	for genre: String in ["rock", "techno"]:
+	for genre: String in ["rock", "techno", "synthwave", "drumbass", "funk"]:
 		var f := FileAccess.open("%s/%s.pcm" % [from, genre], FileAccess.READ)
 		if f == null: continue
 		var index: Dictionary = JSON.parse_string(f.get_line())

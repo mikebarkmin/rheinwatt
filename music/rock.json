@@ -1,0 +1,71 @@
+{
+ "station": "Deichfunk",
+ "mhz": 89.4,
+ "colour": "e8432e",
+ "songs": [
+  [
+   "Rheinkniebrücke",
+   "Kopfsteinkinder"
+  ],
+  [
+   "Luegallee",
+   "Die Altbierspeichen"
+  ],
+  [
+   "Morgen am Deich",
+   "Fräulein Umwerfer"
+  ],
+  [
+   "Hafenlicht",
+   "Kapelle Kranzgeflecht"
+  ],
+  [
+   "Belsenplatz",
+   "Die Altbierspeichen"
+  ],
+  [
+   "Hansaallee",
+   "Drei Gänge Höher"
+  ],
+  [
+   "Fleher Brücke",
+   "Kapelle Kranzgeflecht"
+  ],
+  [
+   "Rückenwind",
+   "Fräulein Umwerfer"
+  ],
+  [
+   "Bilker Allee",
+   "Bodo Bremszug"
+  ],
+  [
+   "Seestern",
+   "Kopfsteinkinder"
+  ],
+  [
+   "Gegenwind",
+   "Drei Gänge Höher"
+  ],
+  [
+   "Sonnenaufgang",
+   "Kopfsteinkinder"
+  ],
+  [
+   "Kettenblitz",
+   "Bodo Bremszug"
+  ],
+  [
+   "Grafenberg",
+   "Kapelle Kranzgeflecht"
+  ],
+  [
+   "Lörick im Licht",
+   "Fräulein Umwerfer"
+  ],
+  [
+   "Zielgerade",
+   "Drei Gänge Höher"
+  ]
+ ]
+}

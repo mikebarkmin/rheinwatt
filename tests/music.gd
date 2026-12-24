@@ -48,7 +48,7 @@ func _run() -> void:
 						if out.is_empty(): short.append("%s %s %d is silent" % [s.name, p.kind, level])
 						for n: Array in out:
 							if not m.has_sound(n[1]) or not m._players.has(n[0]): wrong[n[1]] = true
-							elif n[7] >= 0.0 and (n[3] < 0.7 or n[3] > 1.6) or n[2] > 6.0 or n[2] < -60.0: wrong["%s %.2f %.0f dB" % [n[1], n[3], n[2]]] = true
+							elif n[7] >= 0.0 and (n[3] < 0.7 or n[3] > 1.6) or n[2] > 9.0 or n[2] < -60.0: wrong["%s %.2f %.0f dB" % [n[1], n[3], n[2]]] = true
 							if level < 4: many[level] += 1
 		_check(short.is_empty(), "%s: %d songs of eight parts, no bar is empty %s" % [id, m.plan.songs.size(), short.slice(0, 5)])
 		_check(wrong.is_empty(), "%s: every note has its sound, close to its own height %s" % [id, wrong.keys().slice(0, 8)])

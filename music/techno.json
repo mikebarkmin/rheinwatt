@@ -1,0 +1,71 @@
+{
+ "station": "Halle Neun",
+ "mhz": 95.2,
+ "colour": "19c3d6",
+ "songs": [
+  [
+   "Medienhafen",
+   "Nabenkollektiv"
+  ],
+  [
+   "Messehallen",
+   "Schaltwerk Nord"
+  ],
+  [
+   "Nachtschicht",
+   "Lydia Laktat"
+  ],
+  [
+   "Rheinturm",
+   "Ohm Umlauf"
+  ],
+  [
+   "Reisholz",
+   "Nabenkollektiv"
+  ],
+  [
+   "Ratinger Tor",
+   "Frau Drehmoment"
+  ],
+  [
+   "Autobahn",
+   "Ohm Umlauf"
+  ],
+  [
+   "Rheinwelle",
+   "Professor Freilauf"
+  ],
+  [
+   "Derendorf",
+   "Lydia Laktat"
+  ],
+  [
+   "Morgengrauen",
+   "Frau Drehmoment"
+  ],
+  [
+   "Unterführung",
+   "Nabenkollektiv"
+  ],
+  [
+   "Lichtzeitpegel",
+   "Ohm Umlauf"
+  ],
+  [
+   "Nebelhorn",
+   "Professor Freilauf"
+  ],
+  [
+   "Kiesgrube",
+   "Lydia Laktat"
+  ],
+  [
+   "Rheinkilometer 744",
+   "Frau Drehmoment"
+  ],
+  [
+   "Königsetappe",
+   "Schaltwerk Nord"
+  ]
+ ]
+}

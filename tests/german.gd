@@ -28,7 +28,7 @@ func _texts(n: Node, out: Array) -> void:
 func _look(where: String, n: Node) -> void:
 	var all := []
 	_texts(n, all)
-	for x in ["Mika, Liv und Sam"]: all.erase(x)
+	for x in ["Mika, Liv und Sam", "Drum and Bass"]: all.erase(x)
 	var wrong := {}
 	for raw: String in all:
 		var t := String(TranslationServer.translate(raw)) if raw != "" else ""

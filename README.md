@@ -88,7 +88,8 @@ The server can take a minute; until then the land is plain. The switch is off by
 | F | Call a cyclist; when they are there: follow or leave |
 | S | Start or cancel a sprint while somebody is there |
 | M | Sound off and on |
-| N / Shift+N | Next track / next style of music |
+| T | Radio |
+| N / Shift+N | Next track / next station |
 | L | Next time of day |
 | F3 | Fly mode, see below |
 | F11 | Full screen |
@@ -160,13 +161,16 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
   Not with simulated power, and not in races.
 - **Spoken cues** says intervals, climbs and pauses. The sentences are put together from recordings, so nothing is needed from your system or from the internet. The language can be chosen beside the switch.
 - **Language** is at the top of the menu: English or German, at first the one of your system. The spoken cues go along, but have their own choice as well.
-- **Music:** rock or techno, played live by the game. Watts and cadence drive it. The cadence sets the tempo: one beat is one turn of the
-  pedals (one leg below 72 rpm, unless it is calm). The watts, as a share of your FTP, set how wild it is: four levels from calm (piano, bass, a quiet beat) to
-  all out, and within them it gets louder and brighter with every watt. In a workout the prescribed watts and cadence lead and you follow the
-  music; steps without a cadence get 84 rpm when easy up to 92 when hard. Everywhere else it follows your own legs. Before a hard interval
-  or a race the music builds up, and the chorus begins with it. After it the music winds down over four bars, or two in
-  a short recovery. It gets quieter while the cues are spoken.
-  Each style has twelve songs with verse, chorus, bridge and solo. They come in any order, and in another key when they return.
+- **Radio** (T): five stations play music that follows your ride: rock, techno, synthwave, drum and bass, and funk, with sixteen songs each. Every
+  song has a title, an invented artist and a cover; click a cover to hear that song. The arrows tune and change the volume, N is the next track.
+  Watts and cadence drive the music. The cadence sets the tempo: one beat is one turn of the pedals (one leg below 72 rpm, unless it is calm).
+  The watts, as a share of your FTP, set how wild it is: four levels from calm to all out, and within them it gets louder and brighter with every
+  watt. In a workout the prescribed watts and cadence lead and you follow the music; steps without a cadence get 84 rpm when easy up to 92
+  when hard. Before a hard interval or a race the music builds up, and the chorus begins with it. After it the music winds down over four bars,
+  or two in a short recovery. It gets quieter while the cues are spoken.
+- **Your own player:** on Linux the station *Player* (AUX) shows and controls Spotify or any other player that speaks MPRIS: title, artist, cover,
+  play, back and next. It starts when you tune to it and pauses when you tune away. Such music does not follow your ride. Covers come from the
+  address the player names, for Spotify from its own server.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
 - **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.
@@ -333,8 +337,10 @@ To check both sensors without the game, use one of these commands.
 | `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
-| `scripts/music.gd` | The music, note by note. A genre needs `music/*.notes` and `music/*.kit`, and its name in `translations/de.po` |
-| `tools/compose.py`, `tools/songs_rock.py`, `tools/songs_techno.py` | The songs and the band that plays them. `python3 tools/compose.py` writes `music/*.notes` (needs numpy) |
+| `scripts/music.gd` | The music, note by note. A style needs `music/*.notes`, `music/*.json`, the kits it names, a sheet of covers and a line in `scripts/radio.gd` |
+| `scripts/radio.gd`, `scripts/mpris.gd` | The radio, and the control of another music player |
+| `tools/compose.py`, `tools/songs_*.py` | The songs and the bands that play them. `python3 tools/compose.py` writes `music/*.notes` (needs numpy); `tools/song_levels.json` makes all equally loud |
+| `tools/make_covers.py` | Draws the covers, `music/covers/*.webp` (needs cairo and Pillow) |
 | `tools/make_music.py`, `tools/pack_music.gd` | The instruments, `music/*.kit`: recorded ones from the free sound font *MS Basic* of MuseScore (licence in `music/LICENSE.md`) with amplifiers and effects, and computed synthesizers |
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |

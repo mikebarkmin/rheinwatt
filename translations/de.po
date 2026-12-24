@@ -2412,17 +2412,62 @@ msgstr "„%s“ ist nicht auf der Karte von Düsseldorf, Meerbusch und Ratingen
 msgid "Music"
 msgstr "Musik"
 
-msgid "No music"
-msgstr "Keine Musik"
-
 msgid "Rock"
 msgstr "Rock"
 
 msgid "Techno"
 msgstr "Techno"
 
-msgid "The beat follows your cadence, the arrangement your effort and the workout.\nDuring a ride N goes to the next track and Shift+N to the next style."
-msgstr "Der Takt folgt deiner Trittfrequenz, das Arrangement deiner Anstrengung und dem Training.\nBeim Fahren springt N zum nächsten Stück und Umschalt+N zur nächsten Musikrichtung."
-
 msgid "How loud the music is beside the other sounds"
 msgstr "Wie laut die Musik neben den anderen Geräuschen ist"
+
+msgid "Drum and Bass"
+msgstr "Drum and Bass"
+
+msgid "Rock from the left bank of the Rhine"
+msgstr "Rock vom linken Rheinufer"
+
+msgid "Techno from the harbour"
+msgstr "Techno aus dem Hafen"
+
+msgid "Synthwave for the night"
+msgstr "Synthwave für die Nacht"
+
+msgid "Drum and bass from under the city"
+msgstr "Drum and Bass aus dem Untergrund"
+
+msgid "Funk, soul and round pedalling"
+msgstr "Funk, Soul und runder Tritt"
+
+msgid "Spotify or another music player on this computer"
+msgstr "Spotify oder ein anderer Musikspieler auf diesem Rechner"
+
+msgid "Previous track"
+msgstr "Voriges Stück"
+
+msgid "Play or pause"
+msgstr "Abspielen oder anhalten"
+
+msgid "Next track  (N)"
+msgstr "Nächstes Stück  (N)"
+
+msgid "%s   %.1f MHz"
+msgstr "%s   %.1f MHz"
+
+msgid "It plays at its own tempo and does not follow your ride."
+msgstr "Er spielt in seinem eigenen Tempo und folgt deiner Fahrt nicht."
+
+msgid "Start Spotify or another music player and it shows up here."
+msgstr "Starte Spotify oder einen anderen Musikspieler, dann erscheint er hier."
+
+msgid "AUX"
+msgstr "AUX"
+
+msgid "Player"
+msgstr "Player"
+
+msgid "Radio  (T)"
+msgstr "Radio  (T)"
+
+msgid "Music that follows your ride: the beat your cadence, the arrangement your watts, or both the workout.\nDuring a ride T opens the radio, N goes to the next track and Shift+N to the next station."
+msgstr "Musik, die deiner Fahrt folgt: der Takt deiner Trittfrequenz, das Arrangement deinen Watt, oder beides dem Training.\nBeim Fahren öffnet T das Radio, N springt zum nächsten Stück und Umschalt+N zum nächsten Sender."

@@ -103,8 +103,9 @@ var slider_awake := 0.0
 var slider_wanted := false
 var start_button: Button
 var volume := HSlider.new()
-var genres := OptionButton.new()       # of the music, or none
-var loudness := HSlider.new()          # of the music
+var radio := Radio.new()
+var radio_button: Button
+var station := _label("", 15, Color("b9c4ff"))        # what the radio is tuned to
 var times := OptionButton.new()
 var workouts := OptionButton.new()
 var workout: Workout                        # the one going on, or null
@@ -150,6 +151,8 @@ func _init() -> void:
 	rescue.add_theme_stylebox_override("panel", _box(Color("171c44")))
 	rescue.theme = menu.theme
 	add_child(rescue)
+	radio.theme = menu.theme
+	add_child(radio)
 	files.access = FileDialog.ACCESS_FILESYSTEM
 	files.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	files.use_native_dialog = true
@@ -424,20 +427,13 @@ func _build_menu() -> void:
 	var band := HBoxContainer.new()
 	band.add_theme_constant_override("separation", 14)
 	band.add_child(_label("Music", 17))
-	genres.add_item("No music")
-	genres.set_item_metadata(0, "")
-	for id in Music.genres():
-		genres.add_item(Music.name_of(id))
-		genres.set_item_metadata(-1, id)
-	genres.tooltip_text = "The beat follows your cadence, the arrangement your effort and the workout.\nDuring a ride N goes to the next track and Shift+N to the next style."
-	band.add_child(genres)
-	loudness.max_value = 100
-	loudness.step = 5
-	loudness.value = 60
-	loudness.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loudness.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	loudness.tooltip_text = "How loud the music is beside the other sounds"
-	band.add_child(loudness)
+	radio_button = _button("Radio  (T)", func() -> void: radio.open(not radio.visible))
+	radio_button.tooltip_text = "Music that follows your ride: the beat your cadence, the arrangement your watts, or both the workout.\nDuring a ride T opens the radio, N goes to the next track and Shift+N to the next station."
+	band.add_child(radio_button)
+	station.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	station.clip_text = true
+	station.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	band.add_child(station)
 	col.add_child(band)
 	var helps := HFlowContainer.new()
 	for id in Voice.recorded():
@@ -650,6 +646,11 @@ func _build_ride() -> void:
 	left.add_child(cue_box)
 	_build_meeting()
 
+	radio.card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	radio.card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	radio.card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	radio.card.position += Vector2(-20, -152)
+	ride.add_child(radio.card)
 	var bottom := VBoxContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN

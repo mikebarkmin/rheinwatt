@@ -1,5 +1,6 @@
 """Makes the instruments of the music: python3 tools/make_music.py SOUNDFONT [FOLDER]   (needs numpy, scipy and fluidsynth)
-Writes FOLDER/rock.pcm and techno.pcm; tools/pack_music.gd makes music/rock.kit and techno.kit of them, a fifth of the size:
+Writes FOLDER/*.pcm, one for each kit, or only the one named as third argument; tools/pack_music.gd makes music/*.kit of them, a fifth of
+the size. synthwave, drumbass and funk hold only what rock and techno do not have: their songs borrow the rest.
 
     godot --headless --path . -s tools/pack_music.gd -- FOLDER
 
@@ -327,16 +328,70 @@ def synths():
         f = hz(note)
         t = time(.9); x = saw(f, len(t), sweep(420, 5200, 8, 1.4), 4, 16, note); save(f"stab_{note}", trim(room(np.tanh(1.2 * norm(shelf(x, 2000, 5))) * np.exp(-t * 4.2)[:, None], .30, 1.4), 1.5, .5), -5, 32000)
         t = time(4.0); x = saw(f, len(t), lambda g, u: 1 / (1 + (g / (950 + 450 * np.sin(2 * np.pi * .23 * u + note))) ** 3), 5, 13, note); save(f"pad_{note}", room(norm(x) * np.minimum(t / .22, 1)[:, None], .35, 1.8)[:int(4.0 * SR)] * np.minimum((4.0 - t) / .6, 1)[:, None], -6, 32000)
+    def plucked(note):
+        f = hz(note)
+        t = time(.9); x = saw(f, len(t), sweep(480, 6800, 15, 1.4), 3, 10, note); save(f"pluck_{note}", trim(room(norm(shelf(x, 2500, 5)) * np.exp(-t * 5)[:, None], .30, 1.2), 1.4, .5), -4, 32000)
     def tune(note):
         f = hz(note)
         t = time(2.4); shake = 1; x = saw(f, len(t), sweep(2600, 9500, 2.5, .2), 7, 19, note) + .35 * saw(f / 2, len(t), sweep(1800, 5000, 3), 3, 9, note); save(f"super_{note}", trim(room(norm(shelf(x, 2500, 6)) * np.minimum(t / .004, 1)[:, None], .22, 1.3), 2.4, .25), -4, 32000)
-        t = time(.9); x = saw(f, len(t), sweep(480, 6800, 15, 1.4), 3, 10, note); save(f"pluck_{note}", trim(room(norm(shelf(x, 2500, 5)) * np.exp(-t * 5)[:, None], .30, 1.2), 1.4, .5), -4, 32000)
+        plucked(note)
         t = time(1.6); x = np.sin(2 * np.pi * f * t + 2.6 * np.exp(-t * 4.5) * np.sin(2 * np.pi * 3.5 * f * t)) + .3 * np.sin(4 * np.pi * f * t + np.exp(-t * 9) * np.sin(2 * np.pi * 7 * f * t)) * np.exp(-t * 6); save(f"glass_{note}", trim(room(x * np.minimum(t / .002, 1) * np.exp(-t * 2.8), .35, 1.6), 2.0, .7), -5, 32000)
         t = time(2.2); sq = lambda g, u: sweep(1500, 4200, 5, .8)(g, u); s = np.cumsum(f * 2 ** (np.clip((t - .25) / .3, 0, 1) * 18 / 1200 * np.sin(2 * np.pi * 5.2 * t))) / SR * 2 * np.pi; x = sum(np.sin(h * s) / h * sq(h * f, t) for h in range(1, min(int(13000 / f), 40), 2)); save(f"square_{note}", trim(room(x * np.minimum(t / .003, 1), .22, 1.0), 2.1, .25), -4, 32000)
-    together([lambda n=n: low(n) for n in range(28, 50, 3)] + [lambda n=n: acid(n) for n in range(40, 80, 3)] + [lambda n=n: chord(n) for n in range(48, 85, 3)] + [lambda n=n: tune(n) for n in range(57, 91, 3)])
+    together([lambda n=n: low(n) for n in range(28, 50, 3)] + [lambda n=n: acid(n) for n in range(40, 80, 3)] + [lambda n=n: chord(n) for n in range(48, 85, 3)] + [lambda n=n: plucked(n) for n in range(39, 57, 3)] + [lambda n=n: tune(n) for n in range(57, 91, 3)])
+
+
+# ---- the other channels: only what the two big kits do not have ----
+
+def neon():
+    """The eighties: a snare in a big room that is shut at once, electric toms, warm synthesizers."""
+    tr = recorded(128, 25, [(38, 118, .4, .5)]); t = time(.5); body = norm(skin(178, 330, 70, 13, .5)) + .8 * norm(cut(noise(len(t)), 1200, 9000) * np.exp(-t * 14))
+    big = room(squeeze(add(norm(mono(tr[0])), .8 * norm(body)), -14, 4), 1.4, 2.2, 7500)[:int(.42 * SR)]; big *= (np.arange(len(big)) < .30 * SR)[:, None] * 1.0 + (np.arange(len(big)) >= .30 * SR)[:, None] * np.exp(-(np.arange(len(big)) / SR - .30) * 60)[:, None]
+    save("gate", squeeze(big, -10, 4), 1)
+    for name, f, p in (("etomh", 210, -.4), ("etomm", 150, 0), ("etoml", 100, .4)): x = skin(f, f * 2.6, 22, 7, .6) + .16 * cut(noise(int(.6 * SR)), 800, 5000) * np.exp(-time(.6) * 30); save(name, trim(room(pan(np.tanh(1.6 * norm(x)), p), .4, .9), .9, .3), 0)
+    def voices(note):
+        f = hz(note)
+        if note <= 52: t = time(.9); x = mono(saw(f, len(t), sweep(300, 2600, 9, 1.0), 2, 12, note)) + .7 * np.sin(2 * np.pi * f * t); save(f"sbass_{note}", trim(np.tanh(1.9 * norm(x)) * np.exp(-t * 1.2), .85, .08), 0, 32000)
+        if note >= 45: t = time(3.4); x = saw(f, len(t), sweep(900, 3600, 1.2, .5, 3, .07), 5, 12, note); save(f"brass_{note}", trim(room(norm(shelf(x, 2000, 3)) * np.minimum(t / .03, 1)[:, None], .3, 1.6), 3.4, .5), -5, 32000)
+        if note >= 57:
+            t = time(2.6); s = 2 * np.pi * np.cumsum(f * 2 ** ((np.clip((t - .3) / .4, 0, 1) * 22 * np.sin(2 * np.pi * 5 * t) - 60 * np.exp(-t * 22)) / 1200)) / SR; x = sum((np.sin(h * s) + .8 * np.sin(h * s * 1.004 + h)) / h * sweep(2000, 6500, 2.2, .7)(h * f, t) for h in range(1, min(int(13000 / f), 50)))
+            save(f"hero_{note}", trim(room(np.tanh(1.5 * norm(x)) * np.minimum(t / .006, 1), .28, 1.5), 2.6, .25), -4, 32000)
+    together([lambda n=n: voices(n) for n in range(28, 91, 3)])
+
+
+def breaks():
+    """Drum and bass: short dry drums that can be played very fast, and a bass that growls."""
+    a, b, c = recorded(128, 16, [(36, 122, .5, .6), (38, 122, .5, .6)]), recorded(128, 8, [(40, 124, .5, .6), (38, 60, .4, .5)]), recorded(128, 0, [(42, 118, .3, .4), (51, 116, 1.0, 1.1), (46, 116, .5, .6)])
+    k = squeeze(norm(mono(a[0])) + .7 * norm(np.pad(skin(58, 190, 60, 16, .3), (0, max(len(a[0]) - int(.3 * SR), 0)))[:len(a[0])]), -10, 4); save("bkick", trim(shelf(k, 3000, 5), .26, .08), 2)
+    x = add(norm(mono(a[1])), .9 * norm(mono(b[0]))); t = np.arange(len(x)) / SR; x = add(x, .5 * skin(205, 300, 90, 22, .3)); x = np.tanh(2.2 * norm(shelf(bell(bell(x, 200, 4), 500, -5), 4000, 7)))
+    save("bsnare", trim(room(squeeze(x, -10, 4), .16, .35), .30, .12), 1); save("bghost", trim(cut(mono(b[1]), 250), .16, .06), -11)
+    save("bhat", pan(trim(shelf(cut(mono(c[0]), 900), 7000, 4), .09, .04), .25), -10); save("bride", pan(trim(cut(mono(c[1]), 700), .8, .4), -.3), -12); save("bopen", pan(trim(shelf(cut(mono(c[2]), 800), 7000, 3), .22, .1), .25), -8)
+    def growl(note):
+        f = hz(note); t = time(1.8); move = 500 + 900 * np.abs(np.sin(2 * np.pi * 1.45 * t)) ; x = mono(saw(f, len(t), lambda g, u: np.exp(-((np.log(g) - np.log(move)) / .5) ** 2) + .25 / (1 + (g / 300) ** 2), 3, 28, 4)); x = np.tanh(4 * norm(x)); x = cut(x, 110, 4500)
+        save(f"growl_{note}", trim(.8 * norm(x) + .9 * np.sin(2 * np.pi * f * t), 1.8, .1), 0, 32000)
+        t = time(1.4); save(f"deep_{note}", trim(np.tanh(1.7 * (np.sin(2 * np.pi * f * t) + .25 * np.sin(4 * np.pi * f * t))) * np.minimum(t / .004, 1), 1.4, .1), 0, 32000)
+    together([lambda n=n: growl(n) for n in range(28, 50, 3)])
+
+
+def soul():
+    """Funk: slapped bass, a clavinet, chopped guitar, horns and a saxophone."""
+    want = {"slap": (36, range(28, 56, 3), 120, .9), "clav": (7, range(43, 80, 3), 112, .7), "horn": (61, range(48, 86, 3), 118, 2.6), "sax": (66, range(48, 82, 3), 116, 2.6), "gtr": (28, range(52, 84, 3), 118, .4)}
+    with ThreadPoolExecutor() as ex: got = {k: ex.submit(recorded, 0, p, [(n, v, h, h + .2) for n in notes]) for k, (p, notes, v, h) in want.items()}
+    for k, (p, notes, v, h) in want.items():
+        for n, x in zip(notes, got[k].result()):
+            if k == "slap": x = trim(cut(norm(squeeze(shelf(norm(mono(x)), 1800, 5), -12, 4, .004, .12)), 35, 5500), .9, .1); db = 0
+            elif k == "clav": m = norm(mono(x)); t = np.arange(len(m)) / SR; wah = bell(m, 1100, 9, 1.4); x = trim(room(np.tanh(1.8 * norm(wah)), .10, .4), .8, .15); db = -5
+            elif k == "horn": x = trim(room(shelf(norm(squeeze(x, -14, 2.5)), 2500, 4), .18, .8), 2.6, .3); db = -4
+            elif k == "sax": x = trim(room(shelf(norm(squeeze(mono(x), -14, 3)), 2500, 3), .22, 1.1), 2.6, .3); db = -4
+            else: m = norm(mono(x)); x = trim(room(shelf(bell(m, 1800, 5), 3000, 4), .08, .3), .35, .12); db = -5
+            save(f"{k}_{n}", x, db, 32000)
+    t = recorded(128, 0, [(54, 116, .3, .4)]); save("tamb", pan(trim(cut(mono(t[0]), 1500), .25, .1), -.4), -10)
 
 
 if __name__ == "__main__":
     if not os.path.exists(FONT): sys.exit(__doc__)
-    if "techno" not in sys.argv[3:4]: drums(); guitars(); basses(); keys(("piano", "organ", "strings")); pack("rock")
-    if "rock" not in sys.argv[3:4]: machines(); synths(); keys(("piano", "strings", "choir", "tines")); pack("techno")
+    want = sys.argv[3:4] or ["rock", "techno", "synthwave", "drumbass", "funk"]
+    if "rock" in want: drums(); guitars(); basses(); keys(("piano", "organ", "strings")); pack("rock")
+    if "techno" in want: machines(); synths(); keys(("piano", "strings", "choir", "tines")); pack("techno")
+    if "synthwave" in want: neon(); pack("synthwave")
+    if "drumbass" in want: breaks(); pack("drumbass")
+    if "funk" in want: soul(); pack("funk")
