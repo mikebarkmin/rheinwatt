@@ -227,6 +227,13 @@ static func _nearer(node: Node3D, by: float) -> void:
 			n.visibility_range_begin *= by
 
 
+## Keeps the line about the map clear of a panel at the left.
+func shift_credit(left: float, shown := true) -> void:
+	var over: CanvasLayer = credit.get_parent()
+	over.offset.x = left / 2.0
+	over.visible = shown
+
+
 ## With a horizon the haze follows the time of day; without one the fog closes earlier in the mist.
 func set_weather(mode: String) -> void:
 	weather.set_mode(mode)

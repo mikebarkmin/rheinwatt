@@ -71,8 +71,8 @@ func _ready() -> void:
 	col.add_child(key)
 	var help := Label.new()
 	help.text = HELP
-	help.add_theme_font_size_override("font_size", 12)
-	help.modulate.a = 0.8
+	help.add_theme_font_size_override("font_size", 14)
+	help.modulate.a = 0.85
 	col.add_child(help)
 	goto.custom_minimum_size = Vector2(460, 40)
 	goto.visible = false
@@ -112,6 +112,11 @@ func start(from: Vector3, dir: Vector3) -> void:
 	_over.visible = true
 	_worst = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## For a picture without texts.
+func show_display(on: bool) -> void:
+	_over.visible = on and active
 
 
 func stop() -> void:

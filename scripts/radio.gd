@@ -158,7 +158,10 @@ func _init() -> void:
 
 func open(yes: bool) -> void:
 	visible = yes
-	if yes: reset_size()
+	if not yes: return
+	reset_size()
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	if get_parent().menu.visible: position.x += UI.MENU_WIDE / 2.0       # beside the menu, not on it
 
 
 func tune(to: String) -> void:

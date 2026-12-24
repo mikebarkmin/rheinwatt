@@ -22,12 +22,16 @@ signal race_wanted
 signal length_picked(km: int)
 signal effort_picked(id: String)
 signal look_wanted
+signal end_pressed
+signal save_wanted
 signal turn_wanted(way: int)
 
 const NAVY := Color(0.10, 0.11, 0.27, 0.92)
 const GLASS := Color(0.10, 0.11, 0.27, 0.78)      # on the ride, the street shows through
 const AWAKE := 3.0                               # seconds the buttons stay after the mouse was moved
 const RED := Color("ff3b4e")
+const SOFT := Color("b9c4ff")
+const MENU_WIDE := 484.0
 var sensor_menu := preload("res://scripts/sensor_menu.gd").new()
 var wardrobe := preload("res://scripts/wardrobe.gd").new()
 var outfit_button := Button.new()
@@ -37,6 +41,17 @@ var ride_page := preload("res://scripts/ride_page.gd").new()
 var plan_page := preload("res://scripts/plan_page.gd").new()
 var workout_page := preload("res://scripts/workout_page.gd").new()
 var own_button := Button.new()
+var first_steps := FirstSteps.new()
+var curtain := ColorRect.new()         # while a route is loading
+var tabs: Array[ScrollContainer] = []
+var tab_buttons: Array[Button] = []
+var again_button := Button.new()       # the last ride once more
+var fly_button: Button
+var graphics_pick := OptionButton.new()
+var full := CheckButton.new()
+var large := CheckButton.new()
+var first_button := Button.new()
+var pictures_button := Button.new()
 var look_button: Button
 var progress_button := Button.new()
 var daily_line := _label("", 15, Color("ffd76a"))
@@ -45,8 +60,8 @@ var race_button := Button.new()
 var seasons := OptionButton.new()
 var lengths := OptionButton.new()
 var efforts := OptionButton.new()
-var ride_plan := HBoxContainer.new()
-var length_box := HBoxContainer.new()
+var ride_plan := VBoxContainer.new()
+var length_box: HBoxContainer
 var auto_rest := CheckButton.new()
 var spoken := CheckButton.new()
 var language := OptionButton.new()     # of everything that can be read
@@ -118,14 +133,23 @@ var progress := _label("", 14)
 var sensor_status := _label("", 14)
 var place := _label("", 14)
 var place_box: PanelContainer
+var left_box := VBoxContainer.new()
 var cue := _label("", 17)
 var cue_box: PanelContainer
 var slider := HSlider.new()
 var slider_box: PanelContainer
 var profile_box: PanelContainer
-var dialog_title := _label("", 38)
-var dialog_text := _label("", 18)
+var dialog_title := _label("", 36)
+var dialog_text := _label("", 17)
+var facts := GridContainer.new()
+var gold := _label("", 18, Color("ffd76a"))
+var picture := TextureRect.new()
+var picture_text := _label("", 14, SOFT)
+var picture_side: Control
 var resume_button: Button
+var end_button: Button
+var menu_button: Button
+var save_button: Button
 var files := FileDialog.new()
 
 
@@ -135,9 +159,12 @@ func _init() -> void:
 		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		page.theme = _theme()
 		add_child(page)
+	_build_curtain()
 	_build_menu()
 	_build_ride()
 	_build_dialog()
+	first_steps.theme = menu.theme
+	add_child(first_steps)
 	sensor_menu.theme = menu.theme
 	add_child(sensor_menu)
 	wardrobe.theme = menu.theme
@@ -186,19 +213,38 @@ func _theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = bold
 	t.default_font_size = 17
+	var focus := _box(Color.TRANSPARENT, 0.12)
+	focus.draw_center = false
+	focus.set_border_width_all(3)
+	focus.border_color = Color("8fd0ff")
 	for type in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", type, _box(Color("2a3170"), 0.12))
 		t.set_stylebox("hover", type, _box(Color("3b459a"), 0.12))
 		t.set_stylebox("pressed", type, _box(Color("1c2150"), 0.12))
 		t.set_stylebox("disabled", type, _box(Color("23264a"), 0.12))
-		var focus := _box(Color.TRANSPARENT, 0.12)
-		focus.draw_center = false
-		focus.set_border_width_all(2)
-		focus.border_color = Color("8fd0ff")
 		t.set_stylebox("focus", type, focus)
 	var line := _box(Color("1c2150"))
 	line.set_content_margin_all(8)
 	t.set_stylebox("normal", "LineEdit", line)
+	for type in ["LineEdit", "CheckButton", "HSlider"]:
+		var frame: StyleBoxFlat = focus.duplicate()
+		frame.skew = Vector2.ZERO
+		if type == "CheckButton": frame.set_expand_margin_all(-2.0)
+		t.set_stylebox("focus", type, frame)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var flat := _box(Color("2a3170") if "hover" in state else Color(0.16, 0.19, 0.44, 0.45))
+		flat.set_content_margin_all(7)
+		flat.content_margin_left = 12
+		t.set_stylebox(state, "CheckButton", flat)
+	t.set_font_size("font_size", "TooltipLabel", 16)
+	var frame := _box(Color("171c44"))              # of the small windows
+	frame.set_border_width_all(2)
+	frame.border_color = Color("5a64b8")
+	frame.set_expand_margin_all(4)
+	frame.expand_margin_top = 34
+	for state in ["embedded_border", "embedded_unfocused_border"]: t.set_stylebox(state, "Window", frame)
+	t.set_constant("title_height", "Window", 32)
+	t.set_font_size("title_font_size", "Window", 18)
 	return t
 
 
@@ -231,222 +277,339 @@ static func _panel(style: StyleBox) -> PanelContainer:
 
 func _build_menu() -> void:
 	var style := _box(NAVY)
-	style.set_content_margin_all(30)
+	style.set_content_margin_all(24)
+	style.content_margin_bottom = 20
 	var panel := _panel(style)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	panel.custom_minimum_size.x = 470
+	panel.custom_minimum_size.x = MENU_WIDE
 	menu.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
 	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 10)
 	panel.add_child(frame)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_child(scroll)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(col)
 	var top := HBoxContainer.new()
-	var name := _label("RHEINWATT", 36)
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(name)
-	for id: String in Lang.ALL:
-		language.add_item(Lang.ALL[id])
-		language.set_item_metadata(-1, id)
-	language.tooltip_text = "Language"
-	language.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(language)
-	col.add_child(top)
-	var account := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	top.add_child(_label("RHEINWATT", 34))
 	riders.clip_text = true
+	riders.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	riders.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	account.add_child(riders)
-	rider_name.placeholder_text = "New rider"
-	rider_name.max_length = 24
-	rider_name.custom_minimum_size.x = 130
-	account.add_child(rider_name)
-	add_rider.text = "Add"
-	account.add_child(add_rider)
-	col.add_child(account)
-	var pages := HBoxContainer.new()
-	progress_button.text = "Progress"
-	progress_button.tooltip_text = "What to ride today, your weeks and your best power"
-	explorer_button.text = "Explorer map"
-	explorer_button.tooltip_text = "The streets you have ridden and the landmarks you have been to"
-	for b: Button in [progress_button, explorer_button]:
+	riders.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	riders.tooltip_text = "Who is riding"
+	top.add_child(riders)
+	frame.add_child(top)
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	frame.add_child(strip)
+	var one := ButtonGroup.new()
+	for name: String in ["Ride", "Rider and bike", "Settings"]:
+		var b := Button.new()
+		b.text = name
+		b.toggle_mode = true
+		b.button_group = one
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pages.add_child(b)
-	col.add_child(pages)
+		b.add_theme_stylebox_override("normal", _tab(Color.TRANSPARENT))
+		b.add_theme_stylebox_override("hover", _tab(Color("5a64b8")))
+		for state in ["pressed", "hover_pressed"]: b.add_theme_stylebox_override(state, _tab(RED))
+		b.add_theme_color_override("font_color", Color("b9c4ff"))
+		var i := tab_buttons.size()
+		b.pressed.connect(func() -> void: show_tab(i))
+		strip.add_child(b)
+		tab_buttons.append(b)
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		frame.add_child(scroll)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 9)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(col)
+		tabs.append(scroll)
+		[_build_ride_tab, _build_rider_tab, _build_settings_tab][i].call(col)
+	again_button.clip_text = true
+	again_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	again_button.custom_minimum_size.x = 210
+	again_button.add_theme_font_size_override("font_size", 14)
+	again_button.tooltip_text = "The route, length, effort and workout of your last ride"
+	again_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	again_button.visible = false
+	var go := HBoxContainer.new()
+	go.add_theme_constant_override("separation", 10)
+	go.add_child(again_button)
+	start_button = _button("RIDE", func(): start_pressed.emit(), true)
+	start_button.custom_minimum_size.y = 54
+	start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.add_child(start_button)
+	frame.add_child(go)
+	_build_zones()
+	show_tab(0)
+
+
+## Covers the street until all of it is there.
+func _build_curtain() -> void:
+	curtain.color = Color("171c44")
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := _label("Loading the map …", 24, SOFT)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.offset_left = MENU_WIDE
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.theme = menu.theme
+	curtain.add_child(text)
+	curtain.hide()
+	add_child(curtain)
+	move_child(curtain, 0)
+
+
+## The curtain falls at once and rises softly.
+func show_loading(on: bool) -> void:
+	if on:
+		curtain.modulate.a = 1.0
+		curtain.show()
+	elif curtain.visible:
+		start_button.text = "RIDE"
+		var t := create_tween()
+		t.tween_property(curtain, "modulate:a", 0.0, 0.35)
+		t.tween_callback(curtain.hide)
+
+
+static func _tab(line: Color) -> StyleBoxFlat:
+	var b := _box(Color.TRANSPARENT, 0.0, line if line.a > 0.0 else Color("2a3170"))
+	b.set_content_margin_all(7)
+	b.border_width_bottom = 4
+	return b
+
+
+## Which part of the menu shows: 0 ride, 1 rider and bike, 2 settings.
+func show_tab(i: int) -> void:
+	for k in tabs.size():
+		tabs[k].visible = k == i
+		tab_buttons[k].set_pressed_no_signal(k == i)
+
+
+## A line of the menu: what it is about, and behind it what one can choose. The names all take the same room.
+func _line(col: Control, text: String, what: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var name := _label(text, 17)
+	name.custom_minimum_size.x = 116
+	row.add_child(name)
+	for c: Control in what:
+		if c is OptionButton:
+			c.clip_text = true
+			c.fit_to_longest_item = false
+			c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(c)
+	col.add_child(row)
+	return row
+
+
+## A number with a large minus and plus: the small arrows are hard to hit with sweaty hands.
+static func stepper(field: SpinBox, step: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for icon in ["up", "down", "updown", "up_hover", "down_hover", "up_pressed", "down_pressed", "up_disabled", "down_disabled"]:
+		field.add_theme_icon_override(icon, PlaceholderTexture2D.new())
+	field.add_theme_constant_override("buttons_width", 0)
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.select_all_on_focus = true
+	field.custom_minimum_size.x = 100
+	field.custom_arrow_step = step
+	for way: float in [-1.0, 1.0]:
+		var b := Button.new()
+		b.text = "−" if way < 0.0 else "+"
+		b.custom_minimum_size.x = 46
+		b.pressed.connect(func() -> void: field.value += way * step)
+		row.add_child(b)
+		if way < 0.0: row.add_child(field)
+	return row
+
+
+static func _note(text: String) -> Label:
+	var l := _label(text, 15, SOFT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _build_ride_tab(col: VBoxContainer) -> void:
 	daily_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(daily_line)
-	col.add_child(_heading("ROUTE"))
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	routes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	routes.clip_text = true
+	routes.fit_to_longest_item = false
+	routes.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	routes.tooltip_text = "Where to ride: free through the city, a tour, or a track of your own"
 	routes.item_selected.connect(func(i): route_picked.emit(routes.get_item_metadata(i)))
 	row.add_child(routes)
-	row.add_child(_button("Open GPX", files.popup_centered))
+	var gpx := _button("Open GPX", files.popup_centered)
+	gpx.tooltip_text = "Ride a track from your bike computer or from the web. You can also drop the file on this window."
+	row.add_child(gpx)
 	col.add_child(row)
-	menu_profile.custom_minimum_size.y = 62
+	menu_profile.custom_minimum_size.y = 46
 	col.add_child(menu_profile)
 	start_at.placeholder_text = "Start: a street, a district or a map link"
 	start_at.tooltip_text = "For example Luegallee, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
-	start_at.custom_minimum_size.y = 62
+	start_at.custom_minimum_size.y = 46
 	start_at.visible = false
 	start_at.text_submitted.connect(func(t): place_entered.emit(t))
 	col.add_child(start_at)
 	route_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	route_info.custom_minimum_size.y = 44
-	ride_plan.add_theme_constant_override("separation", 14)
-	length_box.add_theme_constant_override("separation", 8)
-	length_box.add_child(_label("Length", 17))
+	route_info.custom_minimum_size.y = 46
+	col.add_child(route_info)
+	ride_plan.add_theme_constant_override("separation", 9)
 	lengths.tooltip_text = "How far the tour goes. It always ends where it began."
 	lengths.item_selected.connect(func(i: int) -> void: length_picked.emit(lengths.get_item_id(i)))
-	length_box.add_child(lengths)
-	ride_plan.add_child(length_box)
-	ride_plan.add_child(_label("Effort", 17))
+	length_box = _line(ride_plan, "Length", [lengths])
 	efforts.add_item("As I like")
 	efforts.set_item_metadata(0, "")
 	for id: String in Tours.EFFORTS:
 		efforts.add_item(Tours.EFFORTS[id][0])
 		efforts.set_item_metadata(-1, id)
 		efforts.set_item_tooltip(-1, Tours.EFFORTS[id][1])
-	efforts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	efforts.tooltip_text = "Spreads targets from your FTP over the route, hard pieces where the road goes up or runs straight."
 	efforts.item_selected.connect(func(i: int) -> void: effort_picked.emit(efforts.get_item_metadata(i)))
-	ride_plan.add_child(efforts)
+	_line(ride_plan, "Effort", [efforts])
 	col.add_child(ride_plan)
-	col.add_child(route_info)
+	fill_workouts()
+	workouts.tooltip_text = "Targets follow your FTP. The game shows and says them; on a bike with a lever you set the resistance yourself."
+	own_button.text = "Own"
+	own_button.tooltip_text = "Make your own workouts, or bring .zwo files along"
+	_line(col, "Workout", [workouts, own_button])
 	real.text = "Real surroundings (OpenStreetMap)"
 	real.tooltip_text = "Downloads buildings, woods, water and roads along the route.\nThis sends the route's position to the public server overpass-api.de."
 	real.toggled.connect(func(on): real_toggled.emit(on))
 	col.add_child(real)
-	col.add_child(_heading("SENSORS"))
-	col.add_child(sensor_menu.summary)
-	var training := HBoxContainer.new()
-	training.add_child(_button("Training zones", _edit_zones))
-	var above := _button("Fly over the map", func(): fly_pressed.emit())
-	above.tooltip_text = "F3, also during a ride: free camera with coordinates and the rideable streets in colour"
-	training.add_child(above)
-	training.add_spacer(false)
-	training.add_child(_label("FTP", 17))
+	sensor_menu.summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line(col, "Sensors", [sensor_menu.summary])
+	var pages := HBoxContainer.new()
+	pages.add_theme_constant_override("separation", 8)
+	progress_button.text = "Progress"
+	progress_button.tooltip_text = "What to ride today, your weeks and your best power"
+	explorer_button.text = "Explorer map"
+	explorer_button.tooltip_text = "The streets you have ridden and the landmarks you have been to"
+	fly_button = _button("Fly  (F3)", func(): fly_pressed.emit())
+	fly_button.tooltip_text = "Look at the map from the air, also during a ride: free camera with coordinates and the rideable streets in colour"
+	for b: Button in [progress_button, explorer_button, fly_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pages.add_child(b)
+	col.add_child(pages)
+
+
+func _build_rider_tab(col: VBoxContainer) -> void:
+	weight.min_value = 30
+	weight.max_value = 200
+	weight.value = 75
+	weight.suffix = "kg"
+	weight.tooltip_text = "Your weight decides how fast you climb."
+	_line(col, "Weight", [stepper(weight, 1.0)])
 	ftp.min_value = 30
 	ftp.max_value = 600
 	ftp.value = 200
 	ftp.suffix = "W"
 	ftp.tooltip_text = "Functional threshold power sets the pace and sprint targets for this rider."
-	training.add_child(ftp)
-	col.add_child(training)
-	_build_zones()
-	var plan := HBoxContainer.new()
-	plan.add_theme_constant_override("separation", 14)
-	plan.add_child(_label("Workout", 17))
-	fill_workouts()
-	workouts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	workouts.clip_text = true
-	workouts.tooltip_text = "Targets follow your FTP. A trainer with automatic resistance is set to them."
-	plan.add_child(workouts)
-	own_button.text = "Own"
-	own_button.tooltip_text = "Make your own workouts, or bring .zwo files along"
-	plan.add_child(own_button)
-	col.add_child(plan)
-	col.move_child(plan, ride_plan.get_index() + 1)
-	col.add_child(_heading("BIKE AND RIDER"))
+	var zones_button := _button("Training zones", _edit_zones)
+	zones_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zones_button.tooltip_text = "The colours of power and pulse, and a limit for your pulse"
+	_line(col, "FTP", [stepper(ftp, 5.0)])
+	col.add_child(_note("The power you can hold for about an hour. All targets follow it. The workout “FTP test, ramp” finds yours."))
+	_line(col, "Zones", [zones_button])
 	for id: String in BikeKit.BIKES:
 		bikes.add_item(BikeKit.BIKES[id].name)
 		bikes.set_item_metadata(-1, id)
 	bikes.item_selected.connect(func(i): bike_picked.emit(bikes.get_item_metadata(i)))
-	var both := HBoxContainer.new()
-	bikes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bikes.clip_text = true
-	both.add_child(bikes)
-	outfit_button.text = "Outfit"
-	outfit_button.tooltip_text = "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape, bottles and neon lights, and their colours"
-	both.add_child(outfit_button)
-	col.add_child(both)
-	var w := HBoxContainer.new()
+	_line(col, "Bike", [bikes])
 	for id: String in RiderKit.RIDERS:
 		figures.add_item(RiderKit.RIDERS[id].name)
 		figures.set_item_metadata(-1, id)
 	figures.item_selected.connect(func(i): figure_picked.emit(figures.get_item_metadata(i)))
-	w.add_theme_constant_override("separation", 14)
-	w.add_child(figures)
-	w.add_child(_label("Weight", 17))
-	weight.min_value = 30
-	weight.max_value = 200
-	weight.value = 75
-	weight.suffix = "kg"
-	weight.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	w.add_child(weight)
-	col.add_child(w)
-	col.add_child(_heading("SOUND AND VIEW"))
-	var heard := HBoxContainer.new()
-	heard.add_theme_constant_override("separation", 14)
-	heard.add_child(_label("Sound", 17))
+	outfit_button.text = "Outfit"
+	outfit_button.tooltip_text = "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape, bottles and neon lights, and their colours"
+	_line(col, "Figure", [figures, outfit_button])
+	col.add_child(_heading("SOMEBODY ELSE"))
+	rider_name.placeholder_text = "Name of a new rider"
+	rider_name.max_length = 24
+	rider_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_rider.text = "Add"
+	var account := HBoxContainer.new()
+	account.add_theme_constant_override("separation", 10)
+	account.add_child(rider_name)
+	account.add_child(add_rider)
+	col.add_child(account)
+	col.add_child(_note("Every rider has their own sensors, FTP, bike, outfit and rides."))
+
+
+func _build_settings_tab(col: VBoxContainer) -> void:
+	for id: String in Lang.ALL:
+		language.add_item(Lang.ALL[id])
+		language.set_item_metadata(-1, id)
+	language.tooltip_text = "Language"
+	_line(col, "Language", [language])
+	col.add_child(_heading("PICTURE"))
+	for id: String in Daylight.MODES:
+		times.add_item(Daylight.MODES[id])
+		times.set_item_metadata(-1, id)
+	times.tooltip_text = "L goes to the next one during a ride."
+	_line(col, "Time of day", [times])
+	for id: String in Weather.MODES:
+		seasons.add_item(Weather.MODES[id])
+		seasons.set_item_metadata(-1, id)
+	seasons.tooltip_text = "K goes to the next one during a ride. Rain and snow do not make you slower."
+	_line(col, "Season", [seasons])
+	for id: String in Graphics.LEVELS:
+		graphics_pick.add_item(Graphics.LEVELS[id])
+		graphics_pick.set_item_metadata(-1, id)
+	graphics_pick.tooltip_text = "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
+	_line(col, "Graphics", [graphics_pick])
+	full.text = "Full screen  (F11)"
+	large.text = "Large numbers while riding"
+	large.tooltip_text = "Power, cadence and pulse half as large again, for a screen that stands further away"
+	shaking.text = "Rough roads shake"
+	shaking.tooltip_text = "Stones and gravel shake the first-person view a little."
+	for b: CheckButton in [full, large, shaking]: col.add_child(b)
+	shaking.button_pressed = true
+	large.toggled.connect(func(yes: bool) -> void: size_tiles(1.5 if yes else 1.0))
+	col.add_child(_heading("SOUND"))
 	volume.max_value = 100
 	volume.step = 5
 	volume.value = 70
 	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	volume.custom_minimum_size.y = 34
 	volume.tooltip_text = "M switches the sound off and on during a ride."
-	heard.add_child(volume)
+	_line(col, "Sound", [volume])
+	radio_button = _button("Radio  (T)", func() -> void: radio.open(not radio.visible))
+	radio_button.tooltip_text = "Music that follows your ride: the beat your cadence, the arrangement your watts, or both the workout.\nDuring a ride T opens the radio, N goes to the next track and Shift+N to the next station."
+	station.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	station.clip_text = true
+	station.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line(col, "Music", [radio_button, station])
 	spoken.text = "Spoken cues"
 	spoken.tooltip_text = "Says intervals, climbs and pauses aloud."
+	for id in Voice.recorded():
+		tongue.add_item(Voice.LANGUAGES[id])
+		tongue.set_item_metadata(-1, id)
+	tongue.tooltip_text = "The language of the spoken cues"
+	col.add_child(spoken)
+	_line(col, "Voice", [tongue])
+	col.add_child(_heading("ON THE WAY"))
 	auto_rest.text = "Pause when I stop"
 	auto_rest.tooltip_text = "Clock and workout wait while nobody pedals. Rolling downhill still counts as riding.\nNot with simulated power, and not in a race."
 	drink.text = "Drink reminder"
 	drink.tooltip_text = "Every 15 minutes"
 	for b: CheckButton in [spoken, auto_rest, drink]: b.button_pressed = true
-	var when := HBoxContainer.new()
-	when.add_theme_constant_override("separation", 14)
-	when.add_child(_label("Time of day", 17))
-	for id: String in Daylight.MODES:
-		times.add_item(Daylight.MODES[id])
-		times.set_item_metadata(-1, id)
-	times.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	times.tooltip_text = "L goes to the next one during a ride."
-	when.add_child(times)
-	col.add_child(when)
-	var sky := HBoxContainer.new()
-	sky.add_theme_constant_override("separation", 14)
-	sky.add_child(_label("Season", 17))
-	for id: String in Weather.MODES:
-		seasons.add_item(Weather.MODES[id])
-		seasons.set_item_metadata(-1, id)
-	seasons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seasons.tooltip_text = "K goes to the next one during a ride. Rain and snow do not make you slower."
-	sky.add_child(seasons)
-	col.add_child(sky)
-	shaking.text = "Rough roads shake"
-	shaking.tooltip_text = "Stones and gravel shake the first-person view a little."
-	shaking.button_pressed = true
-	heard.add_child(shaking)
-	col.add_child(heard)
-	var band := HBoxContainer.new()
-	band.add_theme_constant_override("separation", 14)
-	band.add_child(_label("Music", 17))
-	radio_button = _button("Radio  (T)", func() -> void: radio.open(not radio.visible))
-	radio_button.tooltip_text = "Music that follows your ride: the beat your cadence, the arrangement your watts, or both the workout.\nDuring a ride T opens the radio, N goes to the next track and Shift+N to the next station."
-	band.add_child(radio_button)
-	station.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	station.clip_text = true
-	station.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	band.add_child(station)
-	col.add_child(band)
-	var helps := HFlowContainer.new()
-	for id in Voice.recorded():
-		tongue.add_item(Voice.LANGUAGES[id])
-		tongue.set_item_metadata(-1, id)
-	tongue.tooltip_text = "The language of the spoken cues"
-	for b: Control in [spoken, tongue, auto_rest, drink]: helps.add_child(b)
-	col.add_child(helps)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(gap)
-	start_button = _button("RIDE", func(): start_pressed.emit(), true)
-	frame.add_child(start_button)
+	for b: CheckButton in [auto_rest, drink]: col.add_child(b)
+	var more := HBoxContainer.new()
+	more.add_theme_constant_override("separation", 8)
+	first_button.text = "First steps"
+	first_button.tooltip_text = "Language, weight, FTP and sensors, one after the other"
+	pictures_button.text = "My pictures"
+	pictures_button.tooltip_text = "Opens the folder with the pictures of your rides and those taken with F12"
+	for b: Button in [first_button, pictures_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		more.add_child(b)
+	col.add_child(more)
 
 
 ## The built-in workouts and the rider's own.
@@ -473,9 +636,14 @@ func choose_workout(id: String) -> void:
 	select(workouts, id)
 
 
+## Nothing of the world can be seen.
+func covered() -> bool:
+	return [progress_page, ride_page, plan_page, workout_page].any(func(p: Node) -> bool: return p.visible)
+
+
 ## A page that covers everything is open.
 func page_open() -> bool:
-	return [progress_page, explorer_page, ride_page, plan_page, workout_page, sensor_menu, wardrobe].any(func(p: Node) -> bool: return p.visible)
+	return [first_steps, progress_page, explorer_page, ride_page, plan_page, workout_page, sensor_menu, wardrobe].any(func(p: Node) -> bool: return p.visible)
 
 
 func _build_zones() -> void:
@@ -517,7 +685,7 @@ func _build_zones() -> void:
 	pulse_limit.max_value = 230
 	pulse_limit.suffix = "bpm"
 	pulse_limit.tooltip_text = "0 is off. Your own choice: ask a doctor if you have a reason to be careful."
-	limit.add_child(pulse_limit)
+	limit.add_child(stepper(pulse_limit, 5.0))
 	limit.add_child(_label("(0 is off)", 16))
 	col.add_child(limit)
 	col.add_child(zone_error)
@@ -555,6 +723,18 @@ static func zones_of(watts: float) -> Array:
 
 func _heading(text: String) -> Label:
 	return _label(text, 14, Color("8fd0ff"))
+
+
+## The numbers at the top left, larger or smaller.
+func size_tiles(by: float) -> void:
+	for key: String in tiles:
+		var value: Label = tiles[key][0]
+		value.add_theme_font_size_override("font_size", roundi(24 * by))
+		(value.get_parent().get_child(1) as Label).add_theme_font_size_override("font_size", roundi(13 * by))
+		value.get_parent().get_parent().custom_minimum_size.x = 80.0 * by
+	place_box.position.y = 26.0 + 46.0 * by
+	left_box.position.y = 58.0 + 46.0 * by
+	meeting_place.offset_left = 20.0 + 440.0 * by
 
 
 func _build_ride() -> void:
@@ -600,7 +780,7 @@ func _build_ride() -> void:
 	place_box.visible = false
 	place_box.add_child(place)
 	ride.add_child(place_box)
-	var left := VBoxContainer.new()
+	var left := left_box
 	left.position = Vector2(20, 104)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ride.add_child(left)
@@ -905,43 +1085,94 @@ func _build_dialog() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dialog.add_child(dim)
 	var style := _box(NAVY, 0.0, RED)
-	style.set_content_margin_all(34)
+	style.set_content_margin_all(30)
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dialog.add_child(centre)
 	var panel := _panel(style)
-	panel.custom_minimum_size.x = 440
 	centre.add_child(panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override("separation", 14)
 	panel.add_child(col)
 	col.add_child(dialog_title)
-	col.add_child(dialog_text)
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 28)
+	col.add_child(both)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 540
+	left.add_theme_constant_override("separation", 12)
+	both.add_child(left)
+	facts.columns = 4
+	facts.add_theme_constant_override("h_separation", 26)
+	facts.add_theme_constant_override("v_separation", 8)
+	left.add_child(facts)
+	for l: Label in [gold, dialog_text]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		left.add_child(l)
+	var right := VBoxContainer.new()
+	both.add_child(right)
+	picture.custom_minimum_size = Vector2(496, 279)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	right.add_child(picture)
+	right.add_child(picture_text)
+	picture_side = right
 	accept_button = _button("", func(): ftp_accepted.emit(), true)
 	accept_button.visible = false
 	col.add_child(accept_button)
-	look_button = _button("Look at this ride", func(): look_wanted.emit())
-	col.add_child(look_button)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	resume_button = _button("Resume", func(): resume_pressed.emit(), true)
-	col.add_child(resume_button)
-	col.add_child(_button("Ride again from the start", func(): restart_pressed.emit()))
-	col.add_child(_button("Back to menu", func(): menu_pressed.emit()))
+	resume_button.custom_minimum_size.x = 180
+	menu_button = _button("Back to menu", func(): menu_pressed.emit())
+	end_button = _button("End the ride", func(): end_pressed.emit())
+	end_button.tooltip_text = "Saves the ride and shows how it was"
+	look_button = _button("Look at this ride", func(): look_wanted.emit())
+	save_button = _button("Try to save again", func(): save_wanted.emit(), true)
+	save_button.visible = false
+	for b: Button in [resume_button, save_button, end_button, look_button, _button("Ride again from the start", func(): restart_pressed.emit()), menu_button]:
+		b.custom_minimum_size.y = 46
+		row.add_child(b)
+	col.add_child(row)
+
+
+## What a ride was like: [[what, how much], …], what was special about it, and a picture.
+func show_facts(all: Array, special: Array, seen: Texture2D, seen_text: String) -> void:
+	for c in facts.get_children():
+		facts.remove_child(c)
+		c.queue_free()
+	for f: Array in all:
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", -2)
+		cell.custom_minimum_size.x = 112
+		cell.add_child(_label(f[1], 28))
+		cell.add_child(_label(f[0], 14, SOFT))
+		facts.add_child(cell)
+	gold.text = "\n".join(special)
+	gold.visible = not special.is_empty()
+	picture.texture = seen
+	picture_side.visible = seen != null
+	picture_text.text = seen_text
 
 
 # --- content
 
 func show_page(page: String) -> void:
 	menu.visible = page == "menu"
+	if page != "menu": first_steps.hide()
 	ride.visible = page in ["ride", "pause", "finish"]
 	if page == "ride":
 		awake = 2.0 * AWAKE                      # so they are seen once
 	dialog.visible = page in ["pause", "finish"]
 	resume_button.visible = page == "pause"
+	end_button.visible = page == "pause"
 	look_button.visible = page == "finish"
 	if page == "menu":
 		start_button.grab_focus()
 	elif page == "pause":
 		resume_button.grab_focus()
+	elif page == "finish":
+		menu_button.grab_focus()
 
 
 func add_route(path: String, label: String) -> void:
@@ -966,7 +1197,7 @@ func show_route(r: Route) -> void:
 func set_roam(r: Roam) -> void:
 	menu_profile.visible = r == null
 	start_at.visible = r != null
-	real.disabled = r != null
+	real.visible = r == null
 	map.visible = r == null
 	streets.visible = r != null
 	ride_plan.visible = r == null
@@ -1042,7 +1273,7 @@ func show_lengths(all: Array, now: int) -> void:
 	for km: int in all: lengths.add_item(Lang.t("%d km", km), km)
 	if not all.is_empty(): lengths.select(all.find(now))
 	length_box.visible = not all.is_empty()
-	real.visible = all.is_empty()                 # tours lie in the city map in any case
+	real.visible = all.is_empty() and not start_at.visible      # tours and free roam lie in the city map in any case
 
 
 func show_error(text: String) -> void:

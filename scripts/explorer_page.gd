@@ -209,7 +209,7 @@ func close() -> void:
 	closed.emit()
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if visible and e.pressed and e.keycode == KEY_ESCAPE:
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()

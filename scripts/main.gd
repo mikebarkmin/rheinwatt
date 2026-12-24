@@ -72,6 +72,17 @@ var hunted: Life.Mover             # the tram that is chased
 var notices := []                 # [text, seconds, sound] that wait for their turn
 var records_at := 0
 var seen_before := {}
+var graphics := Graphics.new()
+var album := Album.new()
+var by_hand := patient_window()
+var album_seen := 0
+var saved_ride := {}               # the last one, in short
+var patient := false               # routes load bit by bit behind a curtain, so that the window stays alive
+var loading := false
+var busy := false                  # about to load
+var eager := false                 # the ride begins as soon as the route is there
+var fresh_route := false           # nobody has ridden on it yet
+var last := {}                     # the rider's last ride, to do it once more
 var efforts := {}                 # window -> [best before this ride, best of this ride, second of it, told]
 
 
@@ -80,13 +91,29 @@ func _ready() -> void:
 	life.loaded = world.chunks
 	ui.progress_page.polar = polar
 	ui.race = race
+	graphics.world = world
 	for n in [polar, race, sensors, world, rider, group, cam, ui, fly, sound, ghost, life]:
 		add_child(n)
 	cam.near = 0.03
 	cam.far = 8000              # the Rheinturm shows from all over the city
 	cam.make_current()
-	ui.route_picked.connect(load_route)
-	ui.place_entered.connect(load_roam)
+	add_child(graphics)
+	add_child(album)
+	graphics.stepped_down.connect(func(to: String) -> void:
+		tell(Lang.t("The picture was jerky   graphics are now: %s", Graphics.LEVELS[to].to_lower() if Lang.current() == "en" else Lang.t(Graphics.LEVELS[to])), 5.0)
+		_save_settings())
+	ui.graphics_pick.item_selected.connect(func(i: int) -> void: graphics.set_mode(ui.graphics_pick.get_item_metadata(i)))
+	ui.route_picked.connect(choose_route)
+	ui.place_entered.connect(choose_place)
+	ui.again_button.pressed.connect(ride_again)
+	ui.full.toggled.connect(set_full_screen)
+	ui.first_button.pressed.connect(open_first_steps.bind(true))
+	ui.first_steps.language_picked.connect(func(id: String) -> void:
+		set_language(id)
+		ui.first_steps.show_step(0))
+	ui.first_steps.sensors_wanted.connect(ui.sensor_menu.open)
+	ui.first_steps.closed.connect(_leave_first_steps)
+	ui.sensor_menu.changed.connect(func() -> void: ui.first_steps.tell(sensors))
 	ui.steered.connect(steer)
 	ui.turned_back.connect(turn_back)
 	ui.choose_pace.pressed.connect(group.cycle)
@@ -98,11 +125,15 @@ func _ready() -> void:
 	ui.wardrobe.changed.connect(set_outfit)
 	ui.wardrobe.closed.connect(_leave_wardrobe)
 	ui.real_toggled.connect(world.set_real)
-	ui.start_pressed.connect(start_ride)
-	ui.restart_pressed.connect(start_ride)
+	ui.start_pressed.connect(_start_wanted)
+	ui.restart_pressed.connect(_restart_wanted)
 	ui.resume_pressed.connect(resume)
 	ui.pause_pressed.connect(toggle_pause)
-	ui.menu_pressed.connect(to_menu)
+	ui.end_pressed.connect(end_ride)
+	ui.pictures_button.pressed.connect(func() -> void:
+		DirAccess.make_dir_recursive_absolute(Album.FOLDER)
+		OS.shell_open(ProjectSettings.globalize_path(Album.FOLDER)))
+	ui.menu_pressed.connect(_patiently.bind(to_menu))
 	ui.view_pressed.connect(next_view)
 	ui.fly_pressed.connect(toggle_fly)
 	fly.left.connect(toggle_fly)
@@ -141,7 +172,7 @@ func _ready() -> void:
 		ui.progress_page.refresh(0))
 	ui.progress_page.closed.connect(ui.progress_button.grab_focus)
 	ui.explorer_page.closed.connect(ui.explorer_button.grab_focus)
-	ui.explorer_page.go.connect(load_roam)
+	ui.explorer_page.go.connect(choose_place)
 	group.greeted.connect(_group_sound)
 	ui.seasons.item_selected.connect(func(i: int) -> void: set_season(ui.seasons.get_item_metadata(i)))
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
@@ -189,17 +220,130 @@ func _ready() -> void:
 	ui.sensor_menu.setup(sensors)
 	ui.sensor_menu.changed.connect(_save_settings)
 	ui.zones_changed.connect(_save_settings)
-	ui.length_picked.connect(set_length)
+	ui.length_picked.connect(func(km: int) -> void:
+		tour_km = km
+		choose_route(route_path))
 	ui.effort_picked.connect(set_effort)
 	ui.workouts.item_selected.connect(func(_i: int) -> void: set_effort("" if ui.workouts.get_selected_metadata() != "" else effort))
 	ui.turn_wanted.connect(turn_workout)
 	ui.rescue.confirmed.connect(_go_on)
 	ui.rescue.canceled.connect(_only_save)
+	var first := not FileAccess.file_exists(SETTINGS) and not FileAccess.file_exists(SETTINGS + ".bak")
+	patient = DisplayServer.get_name() != "headless"
 	_load_settings()
-	if route == null:
-		load_route("res://routes/rolling_hills.gpx")
+	if route == null and Streets.shared():
+		tour_km = 10
+		load_route(Tours.PATH + "home")
+	if route == null: load_route("res://routes/rolling_hills.gpx")
+	patient = false
 	ui.show_page("menu")
 	_look_for_left_over()
+	get_window().min_size = Vector2i(800, 500)
+	get_window().files_dropped.connect(func(files: PackedStringArray) -> void:
+		if state == State.MENU and files[0].get_extension().to_lower() == "gpx": choose_route(files[0]))
+	if first and by_hand: open_first_steps()
+
+
+## Somebody is there who can answer: not a test, and not one of the tools that take pictures.
+static func patient_window() -> bool:
+	return DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty()
+
+
+func open_first_steps(again := false) -> void:
+	ui.first_steps.tell(sensors)
+	ui.first_steps.open(ui.weight.value, ui.ftp.value if again else 0.0)
+
+
+func _leave_first_steps() -> void:
+	ui.weight.value = ui.first_steps.weight.value
+	ui.ftp.value = ui.first_steps.ftp.value
+	if ui.zones.power == UI.DEFAULT_ZONES.power: ui.zones.power = UI.zones_of(ui.ftp.value)
+	_save_settings()
+	_tell_route()
+	ui.show_tab(0)
+	if ui.start_button.is_visible_in_tree(): ui.start_button.grab_focus()
+
+
+## Does something that loads a route, without standing still: the land comes in while the pictures go on.
+func _patiently(what: Callable) -> void:
+	ui.show_loading(true)
+	busy = true
+	for i in 2: await get_tree().process_frame          # so that the curtain is seen
+	patient = true
+	what.call()
+	patient = false
+	busy = false
+	if loading: return
+	ui.show_loading(false)
+	if eager: start_ride()
+
+
+func choose_route(path: String) -> void:
+	await _patiently(load_route.bind(path))
+	_offer_again()
+
+
+func choose_place(from: String) -> void:
+	await _patiently(load_roam.bind(from))
+
+
+## The button: rides at once, or as soon as the land is there.
+func _start_wanted() -> void:
+	if not loading and not busy and route is Roam and ui.start_at.text != roam_from: await _patiently(load_roam.bind(ui.start_at.text))
+	if loading or busy:
+		eager = true
+		ui.start_button.text = "One moment…"
+	else: start_ride()
+
+
+func _restart_wanted() -> void:
+	if route is not Roam or fresh_route:
+		start_ride()
+		return
+	_save_ride()
+	eager = true
+	await _patiently(load_roam.bind(roam_from))
+
+
+func _load_on() -> void:
+	if not world.hurry(shown_distance, 30.0): return
+	loading = false
+	snap_camera = true
+	ui.show_loading(false)
+	if eager: start_ride()
+
+
+## What the next ride would be, or the last one was.
+func _choice() -> Dictionary:
+	return {route = route_path, from = roam_from if route is Roam else "", km = tour_km if route_path.begins_with(Tours.PATH) else 0, effort = effort if route is not Roam else "", workout = ui.workouts.get_selected_metadata()}
+
+
+func _offer_again() -> void:
+	var there: bool = not last.is_empty() and last != _choice() and (last.route == ROAM or last.route.begins_with(Tours.PATH) or FileAccess.file_exists(last.route))
+	ui.again_button.visible = there
+	if not there: return
+	var parts := []
+	for i in ui.routes.item_count: if ui.routes.get_item_metadata(i) == last.route: parts.append(Lang.t(ui.routes.get_item_text(i)).get_slice(": ", 0 if last.route == ROAM else 1))
+	if parts.is_empty(): parts.append(last.route.get_file().get_basename())
+	if last.from != "" and last.from.length() < 30: parts.append(last.from)
+	if last.km > 0: parts.append(Lang.t("%d km", last.km))
+	if last.effort != "": parts.append(Lang.t(Tours.EFFORTS[last.effort][0]))
+	elif last.workout != "" and not Workout.entry(last.workout).is_empty(): parts.append(Lang.t(Workout.entry(last.workout)[0]))
+	ui.again_button.text = Lang.t("Like last time") + "\n" + ", ".join(parts)
+
+
+func ride_again() -> void:
+	tour_km = last.km if last.km > 0 else tour_km
+	ui.choose_workout(last.workout)
+	set_effort(last.effort)
+	roam_from = last.from
+	await choose_route(last.route)
+	_start_wanted()
+
+
+func set_full_screen(on: bool) -> void:
+	get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
+	ui.full.set_pressed_no_signal(on)
 
 
 ## A tour in another length, the closest one there is.
@@ -225,6 +369,7 @@ func set_effort(id: String) -> void:
 	if effort != "": UI.select(ui.workouts, "")
 	UI.select(ui.efforts, effort)
 	_tell_route()
+	_offer_again()
 
 
 ## Distance, climbing and time of the chosen route.
@@ -335,8 +480,13 @@ func _take_route(r: Route, path: String) -> void:
 		ui.show_route(r)
 	engine.reset()
 	shown_distance = 0.0
+	if patient: ui.show_loading(true)
 	world.load_route(r)
-	world.finish_loading(0.0)
+	fresh_route = true
+	loading = patient
+	if not patient:
+		world.finish_loading(0.0)
+		ui.show_loading(false)
 	snap_camera = true
 
 
@@ -487,14 +637,20 @@ func start_ride() -> void:
 	race.stop()
 	_end_chase()
 	_save_ride()
-	if route is Roam and state != State.MENU:
+	loading = false
+	eager = false
+	if route is Roam and state != State.MENU and not fresh_route:
 		load_roam(roam_from)      # back to the start with an open choice of ways
+	last = _choice()
 	_save_settings()
+	fresh_route = false
 	calibration.reset()
 	engine.reset()
 	engine.mass = ui.weight.value + rider.kit.mass
 	engine.air = rider.kit.get("air", 1.0)
 	recorder = Recorder.new()
+	album.reset()
+	album_seen = 0
 	ghost.load_best(route, profiles[profile_index].name, rider)
 	stretches.reset(profiles[profile_index].name)
 	if effort != "" and route is not Roam: workout = Workout.over(route, effort, int(ui.ftp.value), engine.mass)
@@ -557,10 +713,65 @@ func finish() -> void:
 	if before > 0.0 and recorder.seconds < before:
 		title = Lang.t("New best!   %s faster", UI.gap(before - recorder.seconds))
 		sound.play("best", 0.8)
-	_show_result(title, _save_ride())
+	var saved := _save_ride()
+	_keep_picture()
+	_show_result(title, saved)
 	if before > 0.0 and recorder.seconds >= before:
 		ui.dialog_text.text += Lang.t("\nYour best on this route  %s   (%s ahead)", [UI.clock(before), UI.gap(recorder.seconds - before)])
 	ui.show_page("finish")
+
+
+## From the pause: the ride is over although the route is not.
+func end_ride() -> void:
+	if state != State.PAUSE: return
+	state = State.FINISH
+	var saved := _save_ride()
+	_keep_picture()
+	_show_result("Ride ended", saved)
+	ui.show_page("finish")
+
+
+## Where a picture is worth it: at a landmark, best at a new one, by the river, and once in any case.
+func _look_around(dt: float) -> void:
+	var score := 1.0
+	var text := ""
+	var at := Vector3.ZERO
+	if world.town:
+		var seen: int = explorer.passed.size()
+		if seen > album_seen:
+			var id: String = explorer.passed.keys()[-1]
+			var p := Explorer.spot(id) - route.origin
+			at = Vector3(p.x, rider.position.y, p.y) - rider.position
+			text = Lang.t(Explorer.STAMPS.get(id, ""))
+			score = 4.0
+		album_seen = seen
+		if score < 2.0 and life.river > 0.6:
+			score = 3.0
+			text = Lang.t("By the Rhine")
+	if text == "" and world.town:
+		var where := world.place_at(shown_distance)
+		text = ", ".join([where[2], where[0]].filter(func(t: String) -> bool: return t != ""))
+	album.step(dt, score, text, rider.global_transform, at, view == "first")
+
+
+func _keep_picture() -> void:
+	if album.best and recorder.file != "": album.save(album.best, recorder.file.get_basename())
+
+
+## A picture of what is seen now, without the display.
+func take_picture() -> void:
+	var shown := ui.visible
+	ui.visible = false
+	fly.show_display(false)
+	for i in 2: await RenderingServer.frame_post_draw
+	var picture := get_viewport().get_texture().get_image()
+	ui.visible = shown
+	fly.show_display(state == State.FLY)
+	if picture == null or picture.is_empty(): return
+	album.save(picture, "picture " + Time.get_datetime_string_from_system().replace(":", "-"))
+	sound.play("beep", 0.4)
+	cue_text = "Picture saved   (F12)"
+	cue_until = clock + 2.0
 
 
 func to_menu() -> void:
@@ -574,10 +785,12 @@ func to_menu() -> void:
 		load_roam(roam_from)
 	engine.reset()
 	shown_distance = 0.0
-	world.finish_loading(0.0)
+	if patient: loading = true
+	else: world.finish_loading(0.0)
 	state = State.MENU
 	snap_camera = true
 	ui.show_page("menu")
+	_offer_again()
 
 
 func _save_ride() -> String:
@@ -586,6 +799,7 @@ func _save_ride() -> String:
 		var ride := Logbook.digest(recorder.points, recorder.began, ui.ftp.value, recorder.real, workout.id if workout.elapsed > 0.7 * workout.total or workout.result > 0 else "")
 		ride.merge({file = recorder.file, route = route.name if route is not Roam else "Free roam", did = workout.id, ease = workout.ease, turned = workout.turned, went = workout.went(), ratings = workout.ratings})
 		logbook.add(ride)
+		saved_ride = ride
 		explorer.save()
 	recorder = Recorder.new() if path != "" and state != State.FINISH else recorder
 	return path
@@ -593,25 +807,30 @@ func _save_ride() -> String:
 
 func _show_result(title: String, saved: String) -> void:
 	ui.dialog_title.text = title
-	var lines := [Lang.t("%.2f km in %s", [(minf(engine.distance, route.length) + recorder.base) / 1000.0, UI.clock(recorder.seconds)]),
-		Lang.t("Average  %.1f km/h   ·   %d W", [(engine.distance + recorder.base) / maxf(recorder.seconds, 0.1) * 3.6, roundi(recorder.mean_power())])]
+	var short: Dictionary = saved_ride if saved != "" else Logbook.digest(recorder.points, recorder.began, ui.ftp.value, recorder.real)
+	var facts := [["Distance", Lang.t("%.2f km", (minf(engine.distance, route.length) + recorder.base) / 1000.0)], ["Time", UI.clock(recorder.seconds)],
+		["Average speed", Lang.t("%.1f km/h", (engine.distance + recorder.base) / maxf(recorder.seconds, 0.1) * 3.6)], ["Average power", Lang.t("%d W", roundi(recorder.mean_power()))],
+		["Work", Lang.t("%d kJ", roundi(recorder.work / 1000.0))], ["Climbing", Lang.t("%d m", roundi(short.climb))]]
+	if recorder.mean_heart() > 0: facts.append(["Average pulse", Lang.t("%d bpm", roundi(recorder.mean_heart()))])
+	if short.load > 0.0: facts.append(["Load", str(roundi(short.load))])
+	var special := []
+	var lines := []
+	if explorer.fresh > 50.0 or explorer.fresh_stamps > 0:
+		special.append(Lang.t("New streets  %.1f km%s", [explorer.fresh / 1000.0, Lang.t("   ·   new landmarks  %d", explorer.fresh_stamps) if explorer.fresh_stamps > 0 else ""]))
+	for w: int in efforts:
+		if recorder.real and efforts[w][0] > 0.0 and efforts[w][1] > efforts[w][0]:
+			special.append(Lang.t("Record over %s   %d W   (+%d)", [Logbook.WINDOWS[w], roundi(efforts[w][1]), maxi(roundi(efforts[w][1] - efforts[w][0]), 1)]))
+	if race.result != "": special.append(Lang.t("Race") + "   " + race.result.replace("  ·  ", "   ·   "))
 	if group.met > 0:
 		lines.append(Lang.t("Met other riders  once" if group.met == 1 else "Met other riders  %d times", [] if group.met == 1 else [group.met]) + (Lang.t("   ·   sprints won  %d of %d", [group.won, group.sprints]) if group.sprints > 0 else ""))
-	if recorder.mean_heart() > 0:
-		lines.append(Lang.t("Average heart rate  %d bpm", roundi(recorder.mean_heart())))
 	if stretches.done > 0:
 		lines.append(Lang.t("Timed stretches  %d", stretches.done))
-	if explorer.fresh > 50.0 or explorer.fresh_stamps > 0:
-		lines.append(Lang.t("New streets  %.1f km%s", [explorer.fresh / 1000.0, Lang.t("   ·   new landmarks  %d", explorer.fresh_stamps) if explorer.fresh_stamps > 0 else ""]))
-	for w: int in efforts:
-		if efforts[w][0] > 0.0 and efforts[w][1] > efforts[w][0]:
-			lines.append(Lang.t("Record over %s   %d W   (+%d)", [Logbook.WINDOWS[w], roundi(efforts[w][1]), maxi(roundi(efforts[w][1] - efforts[w][0]), 1)]))
 	ui.accept_button.visible = workout.result > 0 and recorder.real
 	if workout.result > 0:
-		lines.append(Lang.t("FTP test   %d W%s   (now %d W)", [workout.result, "" if recorder.real else " with simulated power, so it does not count", roundi(ui.ftp.value)]))
+		special.append(Lang.t("FTP test   %d W%s   (now %d W)", [workout.result, "" if recorder.real else " with simulated power, so it does not count", roundi(ui.ftp.value)]))
 		ui.accept_button.text = Lang.t("Use %d W as my FTP", workout.result)
-	if race.result != "":
-		lines.append(Lang.t("Race") + "   " + race.result.replace("  ·  ", "   ·   "))
+	if workout.id != "" and workout.elapsed > 1.0:
+		lines.append(Lang.t("%s   ·   %d %% on target%s", [workout.label, roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"]))
 	if not workout.ratings.is_empty():
 		var by := [0, 0, 0]
 		for r: Dictionary in workout.ratings: by[r.grade] += 1
@@ -620,11 +839,12 @@ func _show_result(title: String, saved: String) -> void:
 		lines.append(Lang.t("Intervals") + "   " + ", ".join(words))
 	_refresh_daily()
 	lines.append(daily.line())
-	if workout.id != "" and workout.elapsed > 1.0:
-		lines.append(Lang.t("%s   ·   %d %% on target%s", [workout.label, roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"]))
+	if not recorder.real: lines.append(Lang.t("Simulated power: it counts as time and distance only."))
 	if saved != "":
-		lines.append(Lang.t("Saved as %s, and as FIT for Strava and others", saved.get_file()))
+		lines.append(Lang.t("Saved, also as FIT for Strava and others"))
 	ui.dialog_text.text = "\n".join(lines)
+	var seen := album.best if state == State.FINISH else null
+	ui.show_facts(facts, special, ImageTexture.create_from_image(seen) if seen else null, album.caption)
 
 
 func next_view() -> void:
@@ -658,7 +878,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.page_open():
 		toggle_fly()
 		return
-	if state == State.FLY and event.keycode != KEY_F11:
+	if event.pressed and not event.echo and event.keycode == KEY_F12:
+		take_picture()
+		return
+	if event.pressed and not event.echo and event.keycode == KEY_F11:
+		set_full_screen(get_window().mode != Window.MODE_FULLSCREEN)
+		return
+	if state == State.FLY:
 		return
 	if event.pressed and not event.echo and event.keycode == KEY_T and not ui.page_open():
 		ui.radio.open(true)
@@ -722,9 +948,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_B:
 			if not event.echo:
 				turn_back()
-		KEY_F11:
-			var full := get_window().mode == Window.MODE_FULLSCREEN
-			get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+
+
+## A game controller: A and B choose and go back, as everywhere; the rest is for the ride.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is not InputEventJoypadButton or not event.pressed or state not in [State.RIDE, State.PAUSE] or ui.radio.visible: return
+	if event.button_index in [JOY_BUTTON_START, JOY_BUTTON_B]:
+		toggle_pause()
+		return
+	if state != State.RIDE: return
+	match event.button_index:
+		JOY_BUTTON_LEFT_SHOULDER: steer(-1)
+		JOY_BUTTON_RIGHT_SHOULDER: steer(1)
+		JOY_BUTTON_X: next_view()
+		JOY_BUTTON_Y: _follow()
+		JOY_BUTTON_BACK: ui.radio.open(true)
+		JOY_BUTTON_DPAD_UP: if not group.following: ui.slider.value += 10
+		JOY_BUTTON_DPAD_DOWN: if not group.following: ui.slider.value -= 10
+		JOY_BUTTON_DPAD_LEFT: turn_workout(-1)
+		JOY_BUTTON_DPAD_RIGHT: turn_workout(1)
 
 
 func _physics_process(dt: float) -> void:
@@ -781,7 +1023,11 @@ func _process(dt: float) -> void:
 	if state == State.FLY:
 		fly.move(dt)
 		world.focus = fly.pos
-	world.update(shown_distance, cam.position)
+	if loading: _load_on()
+	else: world.update(shown_distance, cam.position)
+	if state == State.RIDE:
+		if by_hand: graphics.watch(dt)
+		_look_around(dt)
 	_place_rider(dt)
 	if state == State.FLY:
 		fly.world_state = Lang.t("%d of %d pieces of land loading", [world.jobs.size(), world.chunks.size() + world.jobs.size()]) if not world.jobs.is_empty() else "land complete"
@@ -789,6 +1035,7 @@ func _process(dt: float) -> void:
 		world.clear_leaves(1.0)
 	else:
 		_place_camera(dt)
+	world.shift_credit(UI.MENU_WIDE if (ui.menu.visible or ui.wardrobe.visible) and ui.visible else 100.0 if ui.ride.visible and ui.visible else 0.0, not ui.covered())
 	_next_notice()
 	_make_sound(dt)
 	_make_music(dt)
@@ -1390,6 +1637,8 @@ func _apply_profile(index: int) -> void:
 	var figure: String = data.get("figure", "woman")
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
+	last = data.get("last", {})
+	_offer_again()
 
 
 func _store_profile() -> void:
@@ -1397,7 +1646,7 @@ func _store_profile() -> void:
 		"name": profiles[profile_index].name, "devices": sensors.devices.duplicate(true),
 		"sources": sensors.sources.duplicate(),
 		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who, "outfit": rider.outfit,
-		"sim_power": sensors.sim_power, "pulse_limit": ui.pulse_limit.value,
+		"sim_power": sensors.sim_power, "pulse_limit": ui.pulse_limit.value, "last": last,
 	}
 
 
@@ -1432,15 +1681,19 @@ func _load_settings() -> void:
 	set_season(c.get_value("ride", "season", "clock"))
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
 	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
+	ui.large.button_pressed = c.get_value("ride", "large", false)
+	UI.select(ui.graphics_pick, c.get_value("ride", "graphics", "auto"))
+	graphics.set_mode(ui.graphics_pick.get_selected_metadata(), c.get_value("ride", "graphics_found", "high"))
+	if c.get_value("ride", "full", false) and by_hand: set_full_screen(true)
 	ui.radio.loudness.value = c.get_value("ride", "music_volume", 60.0)
 	ui.radio.host.button_pressed = c.get_value("ride", "host", true)
 	set_music(c.get_value("ride", "music", "rock"))
 	tasting = 0.0
 	world.set_real(ui.real.button_pressed)
-	var last: String = c.get_value("ride", "route", "")
+	var before: String = c.get_value("ride", "route", "")
 	roam_from = c.get_value("ride", "roam_from", "")
-	if last == ROAM and Streets.shared() or last.begins_with(Tours.PATH) and Streets.shared() and Tours.all().has(last.trim_prefix(Tours.PATH)) or last != "" and FileAccess.file_exists(last):
-		load_route(last)
+	if before == ROAM and Streets.shared() or before.begins_with(Tours.PATH) and Streets.shared() and Tours.all().has(before.trim_prefix(Tours.PATH)) or before != "" and FileAccess.file_exists(before):
+		load_route(before)
 
 
 func _save_settings() -> void:
@@ -1463,6 +1716,10 @@ func _save_settings() -> void:
 	c.set_value("ride", "season", world.weather.mode)
 	c.set_value("ride", "volume", ui.volume.value)
 	c.set_value("ride", "shaking", ui.shaking.button_pressed)
+	c.set_value("ride", "large", ui.large.button_pressed)
+	c.set_value("ride", "graphics", graphics.mode)
+	c.set_value("ride", "graphics_found", graphics.found)
+	c.set_value("ride", "full", get_window().mode == Window.MODE_FULLSCREEN)
 	c.set_value("ride", "music", channel)
 	c.set_value("ride", "host", ui.radio.host.button_pressed)
 	c.set_value("ride", "music_volume", ui.radio.loudness.value)
