@@ -42,6 +42,11 @@ func _init(measured: Variant) -> void:
 		_spots = f.get_buffer(f.get_length() - f.get_position())
 
 
+## From how many metres on its houses show.
+func set_near(metres: float) -> void:
+	_block_mat.set_shader_parameter("near", metres)
+
+
 func stop() -> void:
 	for k in _jobs:
 		WorkerThreadPool.wait_for_task_completion(_jobs[k][0])
