@@ -95,6 +95,11 @@ static func project(lat: float, lon: float) -> Vector2:
 	return Vector2(deg_to_rad(lon - LON) * 6371000.0 * cos(deg_to_rad(LAT)), -deg_to_rad(lat - LAT) * 6371000.0)
 
 
+## And back: [lat, lon] of a point in city metres.
+static func place_of(p: Vector2) -> Vector2:
+	return Vector2(LAT - rad_to_deg(p.y / 6371000.0), LON + rad_to_deg(p.x / (6371000.0 * cos(deg_to_rad(LAT)))))
+
+
 const LAND := Rect2(-12720, -13410, 28230, 20370)      # as in tools/build_streets.py: streets end where they leave it
 
 ## What runs along beside a bridge at p (heading `dir`) on one side (1 right, -1 left): [segment, metres to its middle],

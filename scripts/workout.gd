@@ -1,5 +1,7 @@
 class_name Workout extends RefCounted
-## Interval training from the rider's FTP. A step: name, seconds, share of the FTP at its beginning and end.
+## Interval training from the rider's FTP. A step: name, seconds, share of the FTP at its beginning and end, and then maybe
+## {rpm = [lowest, highest]} or {pulse = 2 (the zone)}. Tours have steps that end at a place instead: {end = metres}, see tours.gd.
+## Own workouts are .zwo files in user://workouts, see own_workouts.gd.
 
 const LIST := {
 	"easy": ["Easy spin · 30 min", "Loosens the legs, 55 to 65 %", [["Warm up", 300, .45, .60], ["Easy", 1200, .62, .62], ["Cool down", 300, .58, .42]]],
@@ -9,6 +11,11 @@ const LIST := {
 	"vo2": ["Hard 5 × 3 · 40 min", "Five times three minutes at 115 %", [["Warm up", 600, .45, .80], [5, ["Hard", 180, 1.15, 1.15], ["Easy", 150, .45, .45]], ["Cool down", 150, .55, .42]]],
 	"short": ["Short 30/30 · 32 min", "Two rounds of ten times 30 seconds hard, 30 easy", [["Warm up", 480, .45, .80], [10, ["Go", 30, 1.25, 1.25], ["Easy", 30, .50, .50]], ["Easy", 240, .50, .50], [10, ["Go", 30, 1.25, 1.25], ["Easy", 30, .50, .50]]]],
 	"climber": ["Pyramid · 38 min", "Up to 110 % and down again", [["Warm up", 480, .45, .75], ["1 minute", 60, 1.10, 1.10], ["Easy", 60, .5, .5], ["2 minutes", 120, 1.05, 1.05], ["Easy", 90, .5, .5], ["4 minutes", 240, 1.0, 1.0], ["Easy", 150, .5, .5], ["4 minutes", 240, 1.0, 1.0], ["Easy", 150, .5, .5], ["2 minutes", 120, 1.05, 1.05], ["Easy", 90, .5, .5], ["1 minute", 60, 1.10, 1.10], ["Cool down", 420, .55, .42]]],
+	"long": ["Long ride · 90 min", "Endurance with three pieces of ten minutes at 78 %", [["Warm up", 600, .45, .65], ["Steady", 1080, .68, .68], [3, ["A little more", 600, .78, .78], ["Steady", 420, .65, .65]], ["Cool down", 660, .62, .42]]],
+	"longer": ["Very long ride · 120 min", "Two hours at 62 to 72 %", [["Warm up", 600, .45, .62], [4, ["Steady", 1080, .66, .66], ["A little more", 420, .72, .72]], ["Cool down", 600, .60, .42]]],
+	"pulse": ["Endurance by pulse · 60 min", "The power follows your heart: pulse zone 2 for fifty minutes", [["Warm up", 420, .45, .60], ["By pulse", 2880, .64, .64, {pulse = 2}], ["Cool down", 300, .55, .42]]],
+	"force": ["Strong legs 5 × 5 · 50 min", "Five times five minutes at 82 % with only 55 to 65 rpm", [["Warm up", 600, .45, .75], [5, ["Heavy gear", 300, .82, .82, {rpm = [55, 65]}], ["Easy, spin", 150, .50, .50, {rpm = [85, 100]}]], ["Cool down", 150, .50, .42]]],
+	"spin": ["Quick legs 8 × 1 · 35 min", "Eight times a minute at 105 to 120 rpm, with little power", [["Warm up", 540, .45, .65], [8, ["Fast", 60, .62, .62, {rpm = [105, 120]}], ["Easy", 105, .55, .55, {rpm = [80, 95]}]], ["Cool down", 240, .55, .42]]],
 	"ramp": ["FTP test, ramp · 25 min", "Every minute a little harder until you can no more", []],
 	"twenty": ["FTP test, 20 minutes · 45 min", "Twenty minutes as hard as you can hold evenly", [["Warm up", 600, .45, .75], ["Opener", 60, 1.05, 1.05], ["Easy", 240, .50, .50], ["All you have", 1200, 0.0, 0.0], ["Cool down", 600, .50, .40]]],
 }
@@ -18,8 +25,11 @@ const OF_MINUTE := 0.75            # FTP from the best minute of the ramp
 const OF_TWENTY := 0.95            # and from the mean of the twenty minutes
 
 var id := ""
+var label := ""                      # its name, without the minutes
+var ease := 1.0                     # the rider's own turn at the targets, 0.7 ... 1.3
+var by_place := false                # steps end at a place, not after a time
 var ftp := 200
-var steps := []                    # [name, seconds, from, to, "2/3" or ""]
+var steps := []                    # [name, seconds, from, to, "2/3" or "", extras]
 var index := 0
 var gone := 0.0                    # seconds in this step
 var elapsed := 0.0
@@ -33,29 +43,61 @@ var _second := 0.0
 var _below := 0.0
 var _watts := PackedFloat32Array()      # of the test, 10 a second
 var _gap := 0.0
+var turned := 0                     # how often the rider asked for more (+) or less (-)
+var zones := [110, 130, 150, 170]   # first pulse of the zones 2 to 5
+var _by_pulse := 1.0
+var _beat := 0.0
+var _pulse := 0.0
+var _rpm := 0.0
+var _wait := 0.0
+var _metres := 0.0
 var hit := 0.0                     # seconds within the target
 
 
 func _init(which := "", watts := 200) -> void:
-	id = which if LIST.has(which) else ""
+	var plan := entry(which)
+	id = which if not plan.is_empty() else ""
 	ftp = watts
 	if id == "":
 		return
+	label = plan[0].get_slice(" · ", 0)
 	if id == "ramp":
-		steps.append(["Warm up", 300, .45, .50, ""])
-		for k in 28: steps.append(["Step %d" % (k + 1), 60, .52 + RAMP * k, .52 + RAMP * k, ""])
-		steps.append(["Cool down", 300, .45, .35, ""])
+		steps.append(["Warm up", 300, .45, .50, "", {}])
+		for k in 28: steps.append(["Step %d" % (k + 1), 60, .52 + RAMP * k, .52 + RAMP * k, "", {}])
+		steps.append(["Cool down", 300, .45, .35, "", {}])
 		total = 1500.0
 		return
-	for s: Array in LIST[id][2]:
+	for s: Array in plan[2]:
 		if s[0] is int:
 			for k: int in s[0]:
 				for one: Array in s.slice(1):
-					steps.append(one + (["%d/%d" % [k + 1, s[0]]] if one == s[1] else [""]))
+					steps.append(one.slice(0, 4) + ["%d/%d" % [k + 1, s[0]] if one == s[1] else "", one[4] if one.size() > 4 else {}])
 		else:
-			steps.append(s + [""])
+			steps.append(s.slice(0, 4) + ["", s[4] if s.size() > 4 else {}])
 	for s: Array in steps:
 		total += s[1]
+
+
+## A workout that is spread over a route: steps from Tours.lay().
+static func over(route: Route, effort: String, watts: int, mass: float) -> Workout:
+	var w := Workout.new("", watts)
+	w.id = "tour-" + effort
+	w.label = Tours.EFFORTS[effort][0] + " ride"
+	w.by_place = true
+	w.steps = Tours.lay(route, effort, watts, mass)
+	for s: Array in w.steps: w.total += s[1]
+	return w
+
+
+## [name · minutes, description, steps] of a built-in workout or one of the rider's own, [] if there is none.
+static func entry(which: String) -> Array:
+	return LIST.get(which, []) if not which.begins_with(OwnWorkouts.PREFIX) else OwnWorkouts.entry(which)
+
+
+static func name_of(which: String) -> String:
+	if which.begins_with("tour-"): return Tours.EFFORTS[which.substr(5)][0] + " ride"
+	var e := entry(which)
+	return e[0].get_slice(" · ", 0) if not e.is_empty() else ""
 
 
 func active() -> bool:
@@ -66,7 +108,51 @@ func target() -> int:
 	if not active():
 		return 0
 	var s: Array = steps[index]
-	return roundi(ftp * lerpf(s[2], s[3], gone / s[1]) / 5.0) * 5     # in steps of 5 W, so a trainer is not asked every second
+	return roundi(_turned(index) * ftp * lerpf(s[2], s[3], gone / s[1]) / 5.0) * 5     # in steps of 5 W, so a trainer is not asked every second
+
+
+## Share of the planned power. Tests cannot be made easier, nor warming up harder.
+func _turned(i: int) -> float:
+	if id in ["ramp", "twenty"]: return 1.0
+	return clampf(ease * (_by_pulse if steps[i][5].has("pulse") and i == index else 1.0), 0.5, 1.3)
+
+
+## Easier (-1) or harder (1) by 3 %. Returns false when that is not possible.
+func turn(way: int) -> bool:
+	if not active() or id in ["ramp", "twenty"]: return false
+	var now := clampf(ease + way * 0.03, 0.7, 1.3)
+	if is_equal_approx(now, ease): return false
+	ease = now
+	turned += way
+	_held.clear()                      # rate the step from here on
+	_second = 0.0
+	return true
+
+
+## The first and last pulse of the zone that this step asks for, or ZERO.
+func pulse_goal() -> Vector2i:
+	if not active() or not steps[index][5].has("pulse"): return Vector2i.ZERO
+	var z: int = steps[index][5].pulse
+	return Vector2i(zones[z - 2], zones[z - 1] - 1)
+
+
+## Lets the power follow the pulse, slowly: the heart takes a minute or two to answer.
+func _follow_pulse(dt: float, pulse: float) -> void:
+	var goal := pulse_goal()
+	if goal == Vector2i.ZERO or pulse <= 0.0 or gone < 90.0: return
+	_beat = pulse if _beat <= 0.0 else lerpf(_beat, pulse, 1.0 - exp(-dt / 8.0))
+	_wait -= dt
+	if _wait > 0.0: return
+	var off := goal.x + 2.0 - _beat if _beat < goal.x + 2.0 else goal.y - 2.0 - _beat if _beat > goal.y - 2.0 else 0.0
+	if off != 0.0:
+		_by_pulse = clampf(_by_pulse + clampf(off * 0.006, -0.05, 0.03), 0.72, 1.25)
+		_wait = 40.0
+
+
+## What the cadence should be now, or ZERO.
+func rpm_goal() -> Vector2i:
+	if not active() or not steps[index][5].has("rpm"): return Vector2i.ZERO
+	return Vector2i(steps[index][5].rpm[0], steps[index][5].rpm[1])
 
 
 func left() -> float:
@@ -74,9 +160,12 @@ func left() -> float:
 
 
 ## Returns "step" when a new one begins, "tick" for each of the last three seconds, "end" after the last, else "".
-func step(dt: float, power: float, cadence := 0.0) -> String:
+func step(dt: float, power: float, cadence := 0.0, pulse := 0.0, metres := 0.0) -> String:
 	if not active():
 		return ""
+	_follow_pulse(dt, pulse)
+	_rpm = lerpf(_rpm, cadence, 1.0 - exp(-dt / 1.5))
+	_pulse = pulse
 	_second += dt
 	if _second >= 1.0:
 		_second -= 1.0
@@ -92,7 +181,12 @@ func step(dt: float, power: float, cadence := 0.0) -> String:
 			_below = _below + dt if gone > 5.0 and power < 0.88 * target() else 0.0
 			if _below > GIVEN_UP: return stop_test()
 	var before := ceili(left())
-	gone += dt
+	if by_place:
+		var from: float = steps[index - 1][5].end if index > 0 else 0.0
+		gone = maxf(gone, clampf((metres - from) / maxf(steps[index][5].end - from, 1.0), 0.0, 1.0) * steps[index][1])
+		_metres = steps[index][5].end - metres
+	else:
+		gone += dt
 	elapsed += dt
 	if left() <= 0.0:
 		_rate()
@@ -113,6 +207,13 @@ func hard(i: int) -> bool:
 	return i < steps.size() and not id in ["ramp", "twenty"] and steps[i][2] == steps[i][3] and steps[i][2] >= 0.85 and steps[i][1] >= 30
 
 
+## Mean share of the asked power in the hard steps, 0 if there were none.
+func went() -> float:
+	var sum := 0.0
+	for r: Dictionary in ratings: sum += r.watts / maxf(r.target, 1.0) / ratings.size()
+	return sum
+
+
 const WORDS := ["uneven", "steady", "very steady"]
 
 ## How the step went: {watts, off (mean distance from the target, a share), cadence, sway (rpm), grade 0 ... 2}.
@@ -120,7 +221,7 @@ func _rate() -> void:
 	if hard(index) and _held.size() >= 40:
 		var first := 10                       # the first five seconds are for changing the resistance
 		var n := (_held.size() - first) / 2
-		var goal := float(ftp * steps[index][2])
+		var goal := float(ftp * steps[index][2] * _turned(index))
 		var r := {watts = 0.0, off = 0.0, cadence = 0.0, sway = 0.0, grade = 0, target = roundi(goal)}
 		for i in n:
 			r.watts += _held[first + i * 2] / n
@@ -168,11 +269,16 @@ func note(power: float) -> String:
 		return "%s   ·   mean so far %d W" % [time, roundi(sum / maxf(_watts.size(), 1))]
 	var off := power - target()
 	var hint := "on target" if absf(off) <= maxf(0.06 * target(), 8.0) else "%d W more" % roundi(-off) if off < 0.0 else "%d W less" % roundi(off)
-	var next := roundi(ftp * steps[index + 1][2] / 5.0) * 5 if index + 1 < steps.size() else 0
+	var next := roundi(ftp * steps[index + 1][2] * _turned(index + 1) / 5.0) * 5 if index + 1 < steps.size() else 0
 	var after: String = "then %s  %d W" % [steps[index + 1][0].to_lower(), next] if index + 1 < steps.size() else "last one"
 	if advice.is_valid():
 		var now: String = advice.call(target())
 		var then: String = advice.call(next) if next > 0 else ""
 		if now != "": hint += ", " + now
 		if then != "": after += ", " + then
+	var rpm := rpm_goal()
+	if rpm != Vector2i.ZERO: hint = "%d to %d rpm" % [rpm.x, rpm.y] + ("" if _rpm < 20.0 else "   on target" if _rpm >= rpm.x - 2 and _rpm <= rpm.y + 2 else "   faster" if _rpm < rpm.x else "   slower") + ("" if hint.begins_with("on target") else ", " + hint)
+	var pulse := pulse_goal()
+	if pulse != Vector2i.ZERO: hint = "pulse %d to %d" % [pulse.x, pulse.y] + ("" if _pulse > 0.0 else " (no heart rate sensor)")
+	if by_place: return "%s   ·   %s   ·   %s" % ["%.1f km" % (_metres / 1000.0) if _metres > 950.0 else "%d m" % (ceili(maxf(_metres, 0.0) / 10.0) * 10), hint, after]
 	return "%d:%02d   ·   %s   ·   %s" % [ceili(left()) / 60, ceili(left()) % 60, hint, after]

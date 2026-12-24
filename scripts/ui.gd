@@ -19,6 +19,10 @@ signal turned_back
 signal zones_changed
 signal ftp_accepted
 signal race_wanted
+signal length_picked(km: int)
+signal effort_picked(id: String)
+signal look_wanted
+signal turn_wanted(way: int)
 
 const NAVY := Color(0.10, 0.11, 0.27, 0.92)
 const GLASS := Color(0.10, 0.11, 0.27, 0.78)      # on the ride, the street shows through
@@ -29,11 +33,26 @@ var wardrobe := preload("res://scripts/wardrobe.gd").new()
 var outfit_button := Button.new()
 var progress_page := preload("res://scripts/progress_page.gd").new()
 var explorer_page := preload("res://scripts/explorer_page.gd").new()
+var ride_page := preload("res://scripts/ride_page.gd").new()
+var plan_page := preload("res://scripts/plan_page.gd").new()
+var workout_page := preload("res://scripts/workout_page.gd").new()
+var own_button := Button.new()
+var look_button: Button
 var progress_button := Button.new()
 var daily_line := _label("", 15, Color("ffd76a"))
 var race: Race
 var race_button := Button.new()
 var seasons := OptionButton.new()
+var lengths := OptionButton.new()
+var efforts := OptionButton.new()
+var ride_plan := HBoxContainer.new()
+var length_box := HBoxContainer.new()
+var auto_rest := CheckButton.new()
+var spoken := CheckButton.new()
+var drink := CheckButton.new()
+var pulse_limit := SpinBox.new()
+var rescue := ConfirmationDialog.new()
+var turn_keys := HBoxContainer.new()
 var quarry := ""                      # what the interval chases, and how far it is
 var explorer_button := Button.new()
 var accept_button: Button            # takes over what an FTP test has found
@@ -118,9 +137,15 @@ func _init() -> void:
 	add_child(sensor_menu)
 	wardrobe.theme = menu.theme
 	add_child(wardrobe)
-	for page: Control in [progress_page, explorer_page]:
+	for page: Control in [progress_page, explorer_page, ride_page, plan_page, workout_page]:
 		page.theme = menu.theme
 		add_child(page)
+	rescue.title = "Unfinished ride"
+	rescue.ok_button_text = "Go on riding"
+	rescue.cancel_button_text = "Only save it"
+	rescue.add_theme_stylebox_override("panel", _box(Color("171c44")))
+	rescue.theme = menu.theme
+	add_child(rescue)
 	files.access = FileDialog.ACCESS_FILESYSTEM
 	files.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	files.use_native_dialog = true
@@ -257,6 +282,25 @@ func _build_menu() -> void:
 	col.add_child(start_at)
 	route_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	route_info.custom_minimum_size.y = 44
+	ride_plan.add_theme_constant_override("separation", 14)
+	length_box.add_theme_constant_override("separation", 8)
+	length_box.add_child(_label("Length", 17))
+	lengths.tooltip_text = "How far the tour goes. It always ends where it began."
+	lengths.item_selected.connect(func(i: int) -> void: length_picked.emit(lengths.get_item_id(i)))
+	length_box.add_child(lengths)
+	ride_plan.add_child(length_box)
+	ride_plan.add_child(_label("Effort", 17))
+	efforts.add_item("As I like")
+	efforts.set_item_metadata(0, "")
+	for id: String in Tours.EFFORTS:
+		efforts.add_item(Tours.EFFORTS[id][0])
+		efforts.set_item_metadata(-1, id)
+		efforts.set_item_tooltip(-1, Tours.EFFORTS[id][1])
+	efforts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	efforts.tooltip_text = "Spreads targets from your FTP over the route, hard pieces where the road goes up or runs straight."
+	efforts.item_selected.connect(func(i: int) -> void: effort_picked.emit(efforts.get_item_metadata(i)))
+	ride_plan.add_child(efforts)
+	col.add_child(ride_plan)
 	col.add_child(route_info)
 	real.text = "Real surroundings (OpenStreetMap)"
 	real.tooltip_text = "Downloads buildings, woods, water and roads along the route.\nThis sends the route's position to the public server overpass-api.de."
@@ -282,17 +326,16 @@ func _build_menu() -> void:
 	var plan := HBoxContainer.new()
 	plan.add_theme_constant_override("separation", 14)
 	plan.add_child(_label("Workout", 17))
-	workouts.add_item("None, just ride")
-	workouts.set_item_metadata(0, "")
-	for id: String in Workout.LIST:
-		workouts.add_item(Workout.LIST[id][0])
-		workouts.set_item_metadata(-1, id)
-		workouts.set_item_tooltip(-1, Workout.LIST[id][1])
+	fill_workouts()
 	workouts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	workouts.clip_text = true
 	workouts.tooltip_text = "Targets follow your FTP. A trainer with automatic resistance is set to them."
 	plan.add_child(workouts)
+	own_button.text = "Own"
+	own_button.tooltip_text = "Make your own workouts, or bring .zwo files along"
+	plan.add_child(own_button)
 	col.add_child(plan)
+	col.move_child(plan, ride_plan.get_index() + 1)
 	col.add_child(_heading("BIKE AND RIDER"))
 	for id: String in BikeKit.BIKES:
 		bikes.add_item(BikeKit.BIKES[id].name)
@@ -332,6 +375,13 @@ func _build_menu() -> void:
 	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	volume.tooltip_text = "M switches the sound off and on during a ride."
 	heard.add_child(volume)
+	spoken.text = "Spoken cues"
+	spoken.tooltip_text = "Says intervals, climbs and pauses aloud, with the voice of your computer."
+	auto_rest.text = "Pause when I stop"
+	auto_rest.tooltip_text = "Clock and workout wait while nobody pedals. Rolling downhill still counts as riding.\nNot with simulated power, and not in a race."
+	drink.text = "Drink reminder"
+	drink.tooltip_text = "Every 15 minutes"
+	for b: CheckButton in [spoken, auto_rest, drink]: b.button_pressed = true
 	var when := HBoxContainer.new()
 	when.add_theme_constant_override("separation", 14)
 	when.add_child(_label("Time of day", 17))
@@ -357,11 +407,33 @@ func _build_menu() -> void:
 	shaking.button_pressed = true
 	heard.add_child(shaking)
 	col.add_child(heard)
+	var helps := HFlowContainer.new()
+	for b: CheckButton in [spoken, auto_rest, drink]: helps.add_child(b)
+	col.add_child(helps)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(gap)
 	start_button = _button("RIDE", func(): start_pressed.emit(), true)
 	frame.add_child(start_button)
+
+
+## The built-in workouts and the rider's own.
+func fill_workouts(pick := "") -> void:
+	workouts.clear()
+	workouts.add_item("None, just ride")
+	workouts.set_item_metadata(0, "")
+	for id: String in Array(OwnWorkouts.ids()) + Workout.LIST.keys():
+		var e := Workout.entry(id)
+		if e.is_empty(): continue
+		workouts.add_item(e[0])
+		workouts.set_item_metadata(-1, id)
+		workouts.set_item_tooltip(-1, e[1])
+	select(workouts, pick)
+
+
+## A page that covers everything is open.
+func page_open() -> bool:
+	return [progress_page, explorer_page, ride_page, plan_page, workout_page, sensor_menu, wardrobe].any(func(p: Node) -> bool: return p.visible)
 
 
 func _build_zones() -> void:
@@ -397,6 +469,15 @@ func _build_zones() -> void:
 		for i in 4: zone_fields.power[i].text = str(new[i]))
 	own.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(own)
+	var limit := HBoxContainer.new()
+	limit.add_theme_constant_override("separation", 12)
+	limit.add_child(_label("Tell me when my pulse goes above", 16))
+	pulse_limit.max_value = 230
+	pulse_limit.suffix = "bpm"
+	pulse_limit.tooltip_text = "0 is off. Your own choice: ask a doctor if you have a reason to be careful."
+	limit.add_child(pulse_limit)
+	limit.add_child(_label("(0 is off)", 16))
+	col.add_child(limit)
 	col.add_child(zone_error)
 
 
@@ -564,6 +645,13 @@ func _build_ride() -> void:
 	race_button.text = "Race  (E)"
 	race_button.tooltip_text = "4 km against eight others"
 	race_button.pressed.connect(func(): race_wanted.emit())
+	for way: int in [-1, 1]:
+		var b := _button("Easier  (-)" if way < 0 else "Harder  (+)", func() -> void: turn_wanted.emit(way))
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 15)
+		turn_keys.add_child(b)
+	turn_keys.visible = false
+	buttons.add_child(turn_keys)
 	for button in [choose_pace, follow, sprint, race_button]:
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 15)
@@ -651,6 +739,8 @@ func show_pace(group, mode: String, can_sprint: bool) -> void:
 	pace_info.visible = false                    # the card says it
 	slider_wanted = mode == "Sim ERG" and not group.following and workout == null
 	race_button.text = "Stop the race  (E)" if race.on else "Race  (E)"
+	turn_keys.visible = workout != null and not workout.id in ["ramp", "twenty"]
+	race_button.visible = not turn_keys.visible
 	race_button.disabled = workout != null or group.racing or group.following
 	if race.on:
 		follow.disabled = true
@@ -783,6 +873,8 @@ func _build_dialog() -> void:
 	accept_button = _button("", func(): ftp_accepted.emit(), true)
 	accept_button.visible = false
 	col.add_child(accept_button)
+	look_button = _button("Look at this ride", func(): look_wanted.emit())
+	col.add_child(look_button)
 	resume_button = _button("Resume", func(): resume_pressed.emit(), true)
 	col.add_child(resume_button)
 	col.add_child(_button("Ride again from the start", func(): restart_pressed.emit()))
@@ -798,6 +890,7 @@ func show_page(page: String) -> void:
 		awake = 2.0 * AWAKE                      # so they are seen once
 	dialog.visible = page in ["pause", "finish"]
 	resume_button.visible = page == "pause"
+	look_button.visible = page == "finish"
 	if page == "menu":
 		start_button.grab_focus()
 	elif page == "pause":
@@ -829,6 +922,7 @@ func set_roam(r: Roam) -> void:
 	real.disabled = r != null
 	map.visible = r == null
 	streets.visible = r != null
+	ride_plan.visible = r == null
 	roam_keys.visible = r != null
 	turns_box.visible = false
 	turns.set_meta("shown", "")
@@ -893,6 +987,15 @@ func set_turns(j: Dictionary, far: float) -> void:
 			style.set_content_margin_all(2)
 			b.add_theme_stylebox_override(state, style)
 		turns.add_child(b)
+
+
+## The lengths of a tour; none for other routes.
+func show_lengths(all: Array, now: int) -> void:
+	lengths.clear()
+	for km: int in all: lengths.add_item("%d km" % km, km)
+	if not all.is_empty(): lengths.select(all.find(now))
+	length_box.visible = not all.is_empty()
+	real.visible = all.is_empty()                 # tours lie in the city map in any case
 
 
 func show_error(text: String) -> void:

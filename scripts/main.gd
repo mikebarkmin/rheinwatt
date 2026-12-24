@@ -5,6 +5,7 @@ enum State {MENU, RIDE, PAUSE, FINISH, FLY}
 const VIEWS := ["third", "first", "side", "overview"]
 const ROAM := "roam"               # stands for a file name in the list of routes
 const SETTINGS := "user://settings.cfg"
+const REST_AFTER := 4.0              # seconds without pedalling until the ride pauses
 const MY_RIDES := "res://my_rides/"          # written by tools/polar_rides.py; private, not in git
 
 var profile_index := 0
@@ -49,6 +50,15 @@ var explorer := Explorer.new()
 var polar := Polar.new()
 var daily := Daily.new()
 var race := Race.new()
+var plan := Plan.new()
+var voice := Voice.new()
+var tour_km := 20
+var effort := ""                   # how hard to ride the route, see Tours.EFFORTS; "": as the rider likes
+var resting := false               # nobody pedals: clock and workout wait
+var still := 0.0
+var drinks := 0
+var too_high := 0.0                # seconds with the pulse above the rider's limit
+var unfinished := {}
 var chase := Chase.new()
 var hunted: Life.Mover             # the tram that is chased
 var notices := []                 # [text, seconds, sound] that wait for their turn
@@ -97,9 +107,27 @@ func _ready() -> void:
 		if polar.due(): _sync_polar())
 	polar.changed.connect(ui.progress_page.flow_news)
 	ui.progress_page.sync_wanted.connect(_sync_polar)
+	ui.progress_page.plan = plan
+	ui.progress_page.plan_wanted.connect(func() -> void: ui.plan_page.open(plan, logbook))
+	ui.progress_page.rides_wanted.connect(func() -> void: ui.ride_page.open(logbook, ui.zones))
+	ui.plan_page.changed.connect(_refresh_daily)
+	ui.plan_page.closed.connect(func() -> void:
+		if ui.progress_page.visible:
+			ui.progress_page.refresh(-1)
+			ui.progress_page.done.grab_focus())
+	ui.ride_page.closed.connect(func() -> void: (ui.look_button if state == State.FINISH else ui.progress_page.done).grab_focus())
+	ui.look_wanted.connect(func() -> void: ui.ride_page.open(logbook, ui.zones))
+	ui.own_button.pressed.connect(func() -> void: ui.workout_page.open(ui.workouts.get_selected_metadata(), ui.ftp.value))
+	ui.workout_page.closed.connect(ui.own_button.grab_focus)
+	ui.workout_page.saved.connect(func(id: String) -> void:
+		ui.fill_workouts(id)
+		if id != "": set_effort(""))
 	ui.explorer_button.visible = Streets.shared() != null
 	ui.explorer_button.pressed.connect(func() -> void: ui.explorer_page.open(explorer, _city_place() if world.town else Vector2.ZERO))
-	ui.progress_page.picked.connect(func(id: String) -> void: UI.select(ui.workouts, id))
+	ui.progress_page.picked.connect(func(id: String) -> void:
+		set_effort("")
+		UI.select(ui.workouts, id)
+		_tell_route())
 	ui.progress_page.take_old.connect(func() -> void:
 		logbook.take(_older(), ui.ftp.value, explorer)
 		ui.progress_page.refresh(0))
@@ -109,10 +137,14 @@ func _ready() -> void:
 	group.greeted.connect(_group_sound)
 	ui.seasons.item_selected.connect(func(i: int) -> void: set_season(ui.seasons.get_item_metadata(i)))
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
-	ui.volume.value_changed.connect(func(v: float) -> void: sound.volume = v / 100.0)
+	ui.volume.value_changed.connect(func(v: float) -> void:
+		sound.volume = v / 100.0
+		voice.loud = v / 100.0)
+	ui.spoken.toggled.connect(func(yes: bool) -> void: voice.on = yes)
 	ui.power_changed.connect(func(w): sensors.sim_power = w)
 	if Streets.shared():
 		ui.add_route(ROAM, "Free roam: Düsseldorf, Meerbusch, Ratingen")
+		for id: String in Tours.all(): ui.add_route(Tours.PATH + id, "Tour: " + Tours.all()[id].name)
 	for folder in ["res://routes/", "res://", MY_RIDES]:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
@@ -126,10 +158,46 @@ func _ready() -> void:
 	ui.sensor_menu.setup(sensors)
 	ui.sensor_menu.changed.connect(_save_settings)
 	ui.zones_changed.connect(_save_settings)
+	ui.length_picked.connect(set_length)
+	ui.effort_picked.connect(set_effort)
+	ui.workouts.item_selected.connect(func(_i: int) -> void: set_effort("" if ui.workouts.get_selected_metadata() != "" else effort))
+	ui.turn_wanted.connect(turn_workout)
+	ui.rescue.confirmed.connect(_go_on)
+	ui.rescue.canceled.connect(_only_save)
 	_load_settings()
 	if route == null:
 		load_route("res://routes/rolling_hills.gpx")
 	ui.show_page("menu")
+	_look_for_left_over()
+
+
+## A tour in another length, the closest one there is.
+func set_length(km: int) -> void:
+	tour_km = km
+	if route_path.begins_with(Tours.PATH): load_route(route_path)
+
+
+func set_effort(id: String) -> void:
+	effort = id if Tours.EFFORTS.has(id) else ""
+	if effort != "": UI.select(ui.workouts, "")
+	UI.select(ui.efforts, effort)
+	_tell_route()
+
+
+## Distance, climbing and time of the chosen route.
+func _tell_route() -> void:
+	if route == null or route is Roam: return
+	var mass: float = ui.weight.value + rider.kit.mass
+	var time := 0.0
+	if effort != "": for s: Array in Tours.lay(route, effort, ui.ftp.value, mass): time += s[1]
+	else: time = Tours.seconds(route, 0.0, route.length, ui.ftp.value * 0.65, mass)
+	var id := route_path.trim_prefix(Tours.PATH)
+	ui.route_info.text = "%.1f km   ·   %d m climbing   ·   about %d min" % [route.length / 1000.0, roundi(route.ascent), roundi(time / 60.0)]
+	if route_path.begins_with(Tours.PATH): ui.route_info.text += "\n" + Tours.all()[id].text
+	var chosen := Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
+	if effort == "" and chosen.active() and chosen.total > time * 1.05: ui.route_info.text += "\nShorter than the workout, which takes %d min" % roundi(chosen.total / 60.0)
+	if effort != "": ui.route_info.text += "\n" + Tours.EFFORTS[effort][1]
+	if route.warning != "": ui.route_info.text += "\n" + route.warning
 
 
 ## Free roam from a street, district, map link or "lat, lon".
@@ -147,6 +215,7 @@ func load_roam(from: String) -> void:
 	ui.set_roam(null)
 	world.real = true
 	_take_route(Roam.new(net, node, net.found), ROAM)
+	ui.show_lengths([], 0)
 	var where := world.place_at(0.0)
 	if ui.route_info.text.find("not on the map") < 0:
 		ui.route_info.text = "Start: %s\nPress Enter after typing another place." % ", ".join([where[2], where[0], where[1]].filter(func(t): return t != ""))
@@ -186,6 +255,18 @@ func load_route(path: String) -> void:
 	if path == ROAM:
 		load_roam(roam_from)
 		return
+	if path.begins_with(Tours.PATH):
+		var id := path.trim_prefix(Tours.PATH)
+		if Streets.shared() == null or not Tours.all().has(id): return
+		var km := Tours.closest(id, tour_km)
+		var t := Tours.load_tour(id, km)
+		if t == null: return
+		ui.set_roam(null)
+		world.real = true
+		_take_route(t, path)
+		ui.show_lengths(Tours.lengths(id), km)
+		_tell_route()
+		return
 	var r := Route.new()
 	var problem := r.load_gpx(path)
 	if problem != "":
@@ -196,6 +277,8 @@ func load_route(path: String) -> void:
 	ui.set_roam(null)
 	world.real = ui.real.button_pressed
 	_take_route(r, path)
+	ui.show_lengths([], 0)
+	_tell_route()
 
 
 func _take_route(r: Route, path: String) -> void:
@@ -350,7 +433,13 @@ func start_ride() -> void:
 	recorder = Recorder.new()
 	ghost.load_best(route, profiles[profile_index].name, rider)
 	stretches.reset(profiles[profile_index].name)
-	workout = Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
+	if effort != "" and route is not Roam: workout = Workout.over(route, effort, int(ui.ftp.value), engine.mass)
+	else: workout = Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
+	workout.zones = ui.zones.heart
+	resting = false
+	still = 0.0
+	drinks = 0
+	too_high = 0.0
 	group.quiet = workout.active()
 	workout.advice = _lever
 	_refresh_daily()
@@ -372,6 +461,11 @@ func start_ride() -> void:
 	state = State.RIDE
 	snap_camera = true
 	ui.show_page("ride")
+	if workout.active():
+		var learnt := 1.0 if workout.id in ["ramp", "twenty"] else logbook.level(workout.id, ui.ftp.value)
+		workout.ease = learnt
+		if absf(learnt - 1.0) > 0.005: tell("%s at %d %%   because of how the last one went" % [workout.label, roundi(learnt * 100.0)], 6.0)
+		_announce()
 
 
 func toggle_pause() -> void:
@@ -386,6 +480,7 @@ func toggle_pause() -> void:
 
 
 func resume() -> void:
+	still = 0.0
 	state = State.RIDE
 	ui.show_page("ride")
 
@@ -424,7 +519,9 @@ func to_menu() -> void:
 func _save_ride() -> String:
 	var path := recorder.save()
 	if path != "":
-		logbook.add(Logbook.digest(recorder.points, recorder.began, ui.ftp.value, recorder.real, workout.id if workout.elapsed > 0.7 * workout.total or workout.result > 0 else ""))
+		var ride := Logbook.digest(recorder.points, recorder.began, ui.ftp.value, recorder.real, workout.id if workout.elapsed > 0.7 * workout.total or workout.result > 0 else "")
+		ride.merge({file = recorder.file, route = route.name if route is not Roam else "Free roam", did = workout.id, ease = workout.ease, turned = workout.turned, went = workout.went(), ratings = workout.ratings})
+		logbook.add(ride)
 		explorer.save()
 	recorder = Recorder.new() if path != "" and state != State.FINISH else recorder
 	return path
@@ -432,8 +529,8 @@ func _save_ride() -> String:
 
 func _show_result(title: String, saved: String) -> void:
 	ui.dialog_title.text = title
-	var lines := ["%.2f km in %s" % [minf(engine.distance, route.length) / 1000.0, UI.clock(recorder.seconds)],
-		"Average  %.1f km/h   ·   %d W" % [engine.distance / maxf(recorder.seconds, 0.1) * 3.6, roundi(recorder.mean_power())]]
+	var lines := ["%.2f km in %s" % [(minf(engine.distance, route.length) + recorder.base) / 1000.0, UI.clock(recorder.seconds)],
+		"Average  %.1f km/h   ·   %d W" % [(engine.distance + recorder.base) / maxf(recorder.seconds, 0.1) * 3.6, roundi(recorder.mean_power())]]
 	if group.met > 0:
 		lines.append("Met other riders  %d time%s" % [group.met, "" if group.met == 1 else "s"] + ("   ·   sprints won  %d of %d" % [group.won, group.sprints] if group.sprints > 0 else ""))
 	if recorder.mean_heart() > 0:
@@ -460,7 +557,7 @@ func _show_result(title: String, saved: String) -> void:
 	_refresh_daily()
 	lines.append(daily.line())
 	if workout.id != "" and workout.elapsed > 1.0:
-		lines.append("%s   ·   %d %% on target%s" % [Workout.LIST[workout.id][0].get_slice(" · ", 0), roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"])
+		lines.append("%s   ·   %d %% on target%s" % [workout.label, roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"])
 	if saved != "":
 		lines.append("Saved as %s, and as FIT for Strava and others" % saved.get_file())
 	ui.dialog_text.text = "\n".join(lines)
@@ -494,7 +591,7 @@ func toggle_fly() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible and not ui.wardrobe.visible and not ui.progress_page.visible and not ui.explorer_page.visible:
+	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.page_open():
 		toggle_fly()
 		return
 	if state == State.FLY and event.keycode != KEY_F11:
@@ -543,6 +640,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_E:
 			if not event.echo:
 				_race()
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			turn_workout(1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			turn_workout(-1)
 		KEY_LEFT:
 			steer(-1)
 		KEY_RIGHT:
@@ -563,6 +664,12 @@ func _physics_process(dt: float) -> void:
 		group.racing = false
 		group.result = "Power signal lost"
 		group.result_time = 5.0
+	_watch_rest(dt)
+	if resting:                       # rolls out, and then everything waits
+		engine.limit = 0.0
+		if engine.speed > 0.0: engine.step(0.0, 0.0, dt)
+		_ahead()
+		return
 	calibration.observe(sensors)
 	surface = _surface_at(engine.distance)
 	engine.crr = RideEngine.CRR + RideEngine.ROUGH[surface] * float(rider.kit.get("rough", 1.0))
@@ -570,6 +677,8 @@ func _physics_process(dt: float) -> void:
 	engine.shelter = maxf(group.shelter(), race.shelter(engine.distance))
 	engine.step(sensors.power, route.grade_at(engine.distance), dt)
 	recorder.add(dt, engine, route, sensors)
+	if recorder.due(): recorder.keep_safe(_about())
+	_care(dt)
 	_train(dt)
 	_time_stretches()
 	_explore()
@@ -580,6 +689,10 @@ func _physics_process(dt: float) -> void:
 	group.step(route, engine, dt)
 	if group.racing and not group.lining_up and count > ceili(group.countdown):
 		sound.play("beep" if group.countdown > 0.0 else "go", 0.7)
+	_ahead()
+
+
+func _ahead() -> void:
 	if route is Roam:
 		route.plan(engine.distance)
 		route.changed = INF       # only longer, nothing to build again
@@ -630,23 +743,27 @@ func _train(dt: float) -> void:
 		return
 	var was := workout.index
 	var rated := workout.ratings.size()
-	var event := workout.step(dt, sensors.power, sensors.cadence)
+	var event := workout.step(dt, sensors.power, sensors.cadence, sensors.heart if not sensors.is_lost("hr") else 0.0, engine.distance)
 	if workout.index != was:
 		_end_chase()
 	if workout.ratings.size() > rated:
 		var r: Dictionary = workout.ratings[-1]
 		tell("%s   %d W for %d   %d rpm ±%d" % [Workout.WORDS[r.grade].capitalize(), roundi(r.watts), r.target, roundi(r.cadence), roundi(r.sway)], 5.0)
+		voice.say(Workout.WORDS[r.grade].capitalize())
 	if workout.index != was and workout.active() and workout.hard(workout.index):
 		_begin_chase()
 	_hunt(dt)
 	match event:
 		"tick": sound.play("beep", 0.6)
-		"step": sound.play("go", 0.7)
+		"step":
+			sound.play("go", 0.7)
+			_announce()
 		"end":
 			sound.play("best", 0.8)
 			sensors.set_erg(0)
 			group.quiet = false
 			tell("Workout done   ride on as you like", 8.0)
+			voice.say("Workout done. Well ridden.")
 	if workout.result > 0 and not workout.told:
 		workout.told = true
 		tell("Test done   %d W%s" % [workout.result, "   pause to take it over as your FTP" if recorder.real else " with simulated power"], 12.0, "best")
@@ -750,6 +867,8 @@ func _refresh_daily() -> void:
 	daily.save()
 	daily.open(profiles[profile_index].name, Logbook.day_of(int(Time.get_unix_time_from_system())), Streets.shared() != null)
 	ui.daily_line.text = daily.line()
+	var o := plan.at(Logbook.day_of(int(Time.get_unix_time_from_system())))
+	if plan.on: ui.daily_line.text += "\nPlan:  %s" % (Workout.entry(o.workout)[0] if not o.is_empty() else "a day off")
 
 
 func _count(what: String, amount: float) -> void:
@@ -918,7 +1037,7 @@ func _update_display() -> void:
 		notes.append("Resistance  %d / 11" % sensors.resistance)
 	ui.sensor_status.visible = not notes.is_empty()
 	ui.sensor_status.text = "\n".join(notes)
-	ui.progress.text = "%.2f%s km   ·   %s" % [engine.distance / 1000.0, "" if route is Roam else " / %.1f" % (route.length / 1000.0), UI.clock(recorder.seconds)]
+	ui.progress.text = "%.2f%s km   ·   %s" % [(engine.distance + recorder.base) / 1000.0, "" if route is Roam else " / %.1f" % (route.length / 1000.0), UI.clock(recorder.seconds)]
 	if ghost.is_there():
 		var off := recorder.seconds - ghost.time_at(engine.distance)
 		ui.progress.text += "   ·   your best  %s %s" % [UI.gap(absf(off)), "ahead" if off > 0.0 else "behind"]
@@ -938,9 +1057,137 @@ func _update_display() -> void:
 	_update_cue()
 
 
+## Easier or harder, + and -.
+func turn_workout(way: int) -> void:
+	if state != State.RIDE or not workout.turn(way): return
+	sensors.set_erg(workout.target())
+	cue_text = "%d %% of the plan   %d W   (+ / -)" % [roundi(workout.ease * 100.0), workout.target()]
+	cue_until = clock + 2.5
+	tile_wait = 0.0
+
+
+func _announce() -> void:
+	var s: Array = workout.steps[workout.index]
+	var text: String = s[0]
+	if workout.target() > 0: text += ". %d watts" % workout.target()
+	text += ", for %s." % (Voice.time(s[1]) if not workout.by_place else "%.1f kilometres" % ((s[5].end - engine.distance) / 1000.0))
+	if workout.rpm_goal() != Vector2i.ZERO: text += " %d to %d R P M." % [workout.rpm_goal().x, workout.rpm_goal().y]
+	if workout.pulse_goal() != Vector2i.ZERO: text += " Pulse %d to %d." % [workout.pulse_goal().x, workout.pulse_goal().y]
+	var lever := _lever(workout.target()) if workout.target() > 0 else ""
+	voice.say(text + (" Resistance %s." % lever if lever != "" else ""))
+
+
+## Whoever stops pedalling to drink or to open the door does not lose the average. Rolling downhill is riding.
+func _watch_rest(dt: float) -> void:
+	var idle: bool = sensors.power <= 0.0 and sensors.cadence <= 0.0 and sensors.sources.power != "sim"
+	if not idle or not ui.auto_rest.button_pressed or race.on or group.racing:
+		if resting: voice.say("Going on")
+		resting = false
+		still = 0.0
+		return
+	if not resting and route.grade_at(engine.distance) < -0.015 and engine.speed > 3.0: return
+	still += dt
+	if not resting and still >= REST_AFTER:
+		resting = true
+		calibration.reset()
+		voice.say("Paused")
+		recorder.keep_safe(_about())
+
+
+## Drinking, and a pulse above the rider's own limit.
+func _care(dt: float) -> void:
+	var due := int(recorder.seconds / 900.0)
+	if due > drinks:
+		drinks = due
+		if ui.drink.button_pressed:
+			tell("%d minutes   time for a drink" % (due * 15), 7.0, "hello")
+			voice.say("Time for a drink")
+	var limit := int(ui.pulse_limit.value)
+	too_high = too_high + dt if limit > 0 and sensors.heart > limit and not sensors.is_lost("hr") else minf(too_high, 0.0)
+	if too_high > 6.0:
+		too_high = -60.0
+		tell("Pulse %d   above your limit of %d   ease off" % [roundi(sensors.heart), limit], 8.0, "go")
+		voice.say("Pulse %d. Ease off." % roundi(sensors.heart))
+	elif too_high < 0.0: too_high = minf(too_high + dt, 0.0)
+
+
+## All that is needed to go on with this ride after a crash.
+func _about() -> Dictionary:
+	var ll := route.lat_lon(engine.distance)
+	return {rider = profiles[profile_index].name, route = route_path, km = tour_km, effort = effort, distance = engine.distance, place = "%.6f, %.6f" % [ll.x, ll.y], metres = recorder.metres(),
+		ftp = ui.ftp.value, plan = workout.id, index = workout.index, gone = workout.gone, elapsed = workout.elapsed, hit = workout.hit, ease = workout.ease, turned = workout.turned, drinks = drinks}
+
+
+func _look_for_left_over() -> void:
+	unfinished = Recorder.left_over()
+	if unfinished.is_empty(): return
+	if unfinished.seconds < 60.0 or not profiles.any(func(p: Dictionary) -> bool: return p.name == unfinished.rider):
+		_only_save()
+		return
+	ui.rescue.dialog_text = "The last ride of %s ended without being saved:\n%.1f km in %s.\n\nDo you want to go on with it?" % [unfinished.rider, unfinished.metres / 1000.0, UI.clock(unfinished.seconds)]
+	ui.rescue.popup_centered()
+
+
+## Saves the ride that was cut off, for whoever rode it.
+func _only_save() -> void:
+	if unfinished.is_empty(): return
+	var r := Recorder.take_up(unfinished)
+	var path := r.save()
+	if path != "":
+		var book := Logbook.new()
+		book.open(str(unfinished.rider))
+		var ride := Logbook.digest(r.points, r.began, unfinished.get("ftp", 200.0), r.real)
+		ride.merge({file = r.file, route = "Cut off"})
+		book.add(ride)
+		if book.who == logbook.who: logbook.open(logbook.who)
+		ui.show_error("Your last ride was cut off. It is saved: %.1f km." % (unfinished.metres / 1000.0))
+	Recorder.forget()
+	unfinished = {}
+
+
+func _go_on() -> void:
+	var u := unfinished
+	unfinished = {}
+	for i in profiles.size(): if profiles[i].name == u.rider and i != profile_index: _switch_profile(i)
+	var old := Recorder.take_up(u)
+	tour_km = u.km
+	effort = u.effort if Tours.EFFORTS.has(u.effort) else ""
+	UI.select(ui.efforts, effort)
+	UI.select(ui.workouts, u.plan if effort == "" else "")
+	if u.route == ROAM:
+		load_roam(u.place)
+		old.base = u.metres
+	elif u.route.begins_with(Tours.PATH) or FileAccess.file_exists(u.route): load_route(u.route)
+	else:                               # the file is gone: at least nothing is lost
+		unfinished = u
+		_only_save()
+		return
+	start_ride()
+	recorder = old
+	if u.route != ROAM:
+		engine.distance = minf(u.distance, route.length - 60.0)
+		shown_distance = engine.distance
+		world.finish_loading(engine.distance)
+	if workout.id == u.plan and u.index < workout.steps.size() and workout.id != "":
+		for k: String in ["index", "gone", "elapsed", "hit", "ease", "turned"]: workout.set(k, u[k])
+	drinks = u.drinks
+	records_at = recorder.points.size()
+	for w: int in efforts:
+		for i in range(maxi(records_at - w, 0), records_at): efforts[w][4] += recorder.points[i][2]
+	var best := Logbook.bests(PackedFloat32Array(recorder.points.map(func(p: Array) -> float: return p[2])))
+	for w: int in best:
+		efforts[w][1] = best[w]
+		efforts[w][3] = best[w] >= efforts[w][0] + 1.0
+	notices.clear()
+	toggle_pause()
+
+
 ## The spin bike's resistance is manual, so announce when to change it.
 func _update_cue() -> void:
 	var d := engine.distance
+	if resting:
+		ui.set_cue("Paused   pedal to go on")
+		return
 	var closed: float = route.closed_ahead(d) if route is Roam else INF
 	if closed < INF:
 		cue_text = "Road closed in %d m   you turn round there" % (roundi(closed / 10.0) * 10) if closed > 15.0 else "Road closed   turning round"
@@ -951,10 +1198,18 @@ func _update_cue() -> void:
 	var change := ahead - route.mean_grade(d - 10.0, d + 20.0)
 	if d > cue_block and absf(change) > 0.025 and d + 120.0 < route.length:
 		var what := "Climb" if ahead > 0.015 else ("Descent" if ahead < -0.015 else "Flat")
+		var lever := _lever(_hill_watts(ahead)) if not workout.active() else ""
 		cue_text = "%s ahead  %+.0f %%   %s resistance" % [what, ahead * 100.0, "add" if change > 0 else "reduce"]
+		if lever != "": cue_text += ": %s" % lever
+		if ahead > 0.03: voice.say("Climb ahead, %d percent%s." % [roundi(ahead * 100.0), ", resistance " + lever if lever != "" else ""])
 		cue_until = clock + 6.0
 		cue_block = d + 130.0
-	ui.set_cue(cue_text if clock < cue_until and not (workout.active() and cue_text.ends_with("resistance") and sensors.erg_mode() != "Manual target") and not group.following and not group.racing else "")
+	ui.set_cue(cue_text if clock < cue_until and not (workout.active() and "resistance" in cue_text and sensors.erg_mode() != "Manual target") and not group.following and not group.racing else "")
+
+
+## What the legs should give on such a grade when nothing else is planned: 65 % of the FTP on the flat, up to 95 % uphill.
+func _hill_watts(grade: float) -> int:
+	return roundi(ui.ftp.value * clampf(0.65 + grade * 5.0, 0.45, 0.95) / 5.0) * 5
 
 
 func _add_profile() -> void:
@@ -983,6 +1238,7 @@ func _apply_profile(index: int) -> void:
 	logbook.open(profiles[index].name)
 	explorer.open(profiles[index].name)
 	group.memory.open(profiles[index].name)
+	plan.open(profiles[index].name)
 	_refresh_daily()
 	polar.open(profiles[index].name)
 	ui.riders.select(index)
@@ -992,6 +1248,7 @@ func _apply_profile(index: int) -> void:
 	ui.zones = data.get("zones", UI.DEFAULT_ZONES).duplicate(true)
 	ui.ftp.value = data.get("ftp", 200)
 	ui.weight.value = data.get("weight", 75.0)
+	ui.pulse_limit.value = data.get("pulse_limit", 0)
 	var bike: String = data.get("bike", "road")
 	var figure: String = data.get("figure", "woman")
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
@@ -1003,7 +1260,7 @@ func _store_profile() -> void:
 		"name": profiles[profile_index].name, "devices": sensors.devices.duplicate(true),
 		"sources": sensors.sources.duplicate(),
 		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who, "outfit": rider.outfit,
-		"sim_power": sensors.sim_power,
+		"sim_power": sensors.sim_power, "pulse_limit": ui.pulse_limit.value,
 	}
 
 
@@ -1024,6 +1281,12 @@ func _load_settings() -> void:
 	_apply_profile(clampi(c.get_value("profiles", "active", 0), 0, profiles.size() - 1))
 	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
 	UI.select(ui.workouts, c.get_value("ride", "workout", ""))
+	tour_km = c.get_value("ride", "tour_km", 20)
+	effort = c.get_value("ride", "effort", "")
+	UI.select(ui.efforts, effort)
+	ui.auto_rest.button_pressed = c.get_value("ride", "auto_rest", true)
+	ui.spoken.button_pressed = c.get_value("ride", "spoken", true)
+	ui.drink.button_pressed = c.get_value("ride", "drink", true)
 	set_time(c.get_value("ride", "time", "day"))
 	set_season(c.get_value("ride", "season", "clock"))
 	ui.volume.value = c.get_value("ride", "volume", 70.0)
@@ -1031,7 +1294,7 @@ func _load_settings() -> void:
 	world.set_real(ui.real.button_pressed)
 	var last: String = c.get_value("ride", "route", "")
 	roam_from = c.get_value("ride", "roam_from", "")
-	if last == ROAM and Streets.shared() or last != "" and FileAccess.file_exists(last):
+	if last == ROAM and Streets.shared() or last.begins_with(Tours.PATH) and Streets.shared() and Tours.all().has(last.trim_prefix(Tours.PATH)) or last != "" and FileAccess.file_exists(last):
 		load_route(last)
 
 
@@ -1044,6 +1307,11 @@ func _save_settings() -> void:
 	c.set_value("ride", "real", ui.real.button_pressed)
 	c.set_value("ride", "roam_from", roam_from)
 	c.set_value("ride", "workout", ui.workouts.get_selected_metadata())
+	c.set_value("ride", "tour_km", tour_km)
+	c.set_value("ride", "effort", effort)
+	c.set_value("ride", "auto_rest", ui.auto_rest.button_pressed)
+	c.set_value("ride", "spoken", ui.spoken.button_pressed)
+	c.set_value("ride", "drink", ui.drink.button_pressed)
 	c.set_value("ride", "time", world.daylight.mode)
 	c.set_value("ride", "season", world.weather.mode)
 	c.set_value("ride", "volume", ui.volume.value)

@@ -135,9 +135,38 @@ coming the other way, and ships on the Rhine. They all keep out of your way.
   Each rider profile keeps its own best times.
 - **Workouts:** choose one under **Sensors**. The steps follow your FTP, a compatible trainer holds the power (ERG), and nobody interrupts you.
 
+### Tours
+
+The **Tour:** entries in the list of routes are loops over the city map: nine of them, flat or hilly. Choose a **Length** (5 to 60 km,
+depending on the tour) and an **Effort**. *Easy* and *Steady* ask for even power with a little more on climbs; *Brisk* adds pieces of about
+seven minutes at 88 % of your FTP; *Hard* adds pieces of about three minutes at 108 %, on climbs where there are any. *As I like* sets no targets.
+Effort also works with your own GPX files. The menu shows the distance, the climbing and about how long it takes.
+
 ### Seasons
 
 **Season** in the menu, or K during a ride: summer, rain, autumn leaves, autumn rain, snow, and Christmas with lights in the pedestrian streets and the old town. "As the calendar says" picks by date. It is not the real weather: the game looks nothing up. Rain and snow do not make you slower.
+
+### Workouts that fit
+
+- **Easier / Harder** (- and +) turns the targets by 3 % during a workout. Next time the same workout starts a little harder if you held
+  it well and easier if you could not. A new FTP starts at 100 % again. FTP tests cannot be turned.
+- *Strong legs* and *Quick legs* train the cadence. *Endurance by pulse* lets the power follow your heart rate zone 2.
+- **Own** beside the workout list makes your own workouts, and opens `.zwo` files from other programs. They are kept in `user://workouts`.
+
+### While you ride
+
+- **Pause when I stop:** four seconds without pedalling stop the clock and the workout until you go on. Rolling downhill counts as riding.
+  Not with simulated power, and not in races.
+- **Spoken cues** says intervals, climbs and pauses, with the speech of your system (on Linux: speech-dispatcher with an English voice).
+- **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
+- Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
+- **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.
+
+### Rides and plan
+
+**Progress > All rides** shows power, pulse and height over time, the time in each zone and the way you took. *Watts for each heartbeat* in the
+steady parts rises when your endurance does. **Progress > Weekly plan** spreads workouts over the days you have: three weeks grow, the fourth is
+easy, and every eight weeks there is an FTP test. A bad night or tired legs make a hard day easy, and a hard one you missed is made up for within two days.
 
 ### Progress
 
@@ -298,6 +327,11 @@ To check both sensors without the game, use one of these commands.
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
 | `scripts/weather.gd` | Seasons, rain, snow, Christmas lights |
+| `scripts/tours.gd`, `tools/build_tours.py` | Loops over the city map, and how effort is spread over a route |
+| `scripts/plan.gd`, `plan_page.gd` | The weekly plan |
+| `scripts/ride_page.gd` | One ride in detail, and the list of all rides |
+| `scripts/own_workouts.gd`, `workout_page.gd` | Own workouts and `.zwo` files |
+| `scripts/voice.gd` | Spoken cues |
 | `scripts/daily.gd`, `chase.gd` | Task of the day, somebody to catch during intervals |
 | `scripts/race.gd`, `rivals.gd` | Races, and what the others remember |
 | `scripts/polar.gd` | Reads workouts from Polar Flow |

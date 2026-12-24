@@ -6,7 +6,7 @@ class_name Logbook extends RefCounted
 const FOLDER := "user://logbook"
 const WINDOWS := {5: "5 s", 60: "1 min", 300: "5 min", 1200: "20 min"}
 const HARD := 0.86                 # intensity from which a ride was hard; so was one with a hard workout
-const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty"]
+const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty", "force", "tour-brisk", "tour-hard"]
 
 var who := ""
 var rides: Array = []              # dictionaries as made by digest(), oldest first
@@ -72,9 +72,10 @@ static func digest(points: Array, when: int, ftp: float, real: bool, plan := "")
 			climb += maxf(p[7] - high, 0.0)
 			high = p[7]
 	var even := even_power(power)
+	var heart := heart_work(points, ftp) if real else [0.0, 0.0]
 	var hard := even / maxf(ftp, 1.0)
 	return {when = when, seconds = points.size(), metres = float(points[-1][1]) if not points.is_empty() else 0.0, climb = climb, even = even,
-		ftp = ftp, real = real, plan = plan, load = hard * hard * points.size() / 36.0 if real else 0.0, best = bests(power) if real else {}}
+		ftp = ftp, real = real, plan = plan, load = hard * hard * points.size() / 36.0 if real else 0.0, best = bests(power) if real else {}, beat = heart[0], drift = heart[1]}
 
 
 func add(ride: Dictionary) -> void:
@@ -156,9 +157,24 @@ static func was_hard(r: Dictionary) -> bool:
 	return r.real and r.seconds > 900 and (r.plan in HARD_PLANS or r.even / maxf(r.ftp, 1.0) > HARD)
 
 
+## How hard to set a workout, as a share of the plan, from how it went before: a little more after a good one, less after a
+## struggle. A new FTP begins at 1 again.
+func level(plan: String, ftp: float) -> float:
+	var l := 1.0
+	for r: Dictionary in rides:
+		if r.get("did", "") != plan or not r.real or r.get("went", 0.0) <= 0.0: continue
+		if absf(r.ftp - ftp) > ftp * 0.02:
+			l = 1.0
+			continue
+		l = r.get("ease", 1.0)
+		if r.went < 0.93: l -= 0.04
+		elif r.plan == plan and r.went >= 0.97 and r.get("turned", 0) >= 0: l += 0.02
+	return snappedf(clampf(l, 0.85, 1.12), 0.01)
+
+
 ## What would do good today: [workout, title, why]. Simple rules: not hard on two days running, and rest after a lot.
 ## night: how restful it was, 1 (very poor) to 6 (very good), 0 if unknown.
-func advice(today: int, night := 0) -> Array:
+func advice(today: int, night := 0, plan_of: Plan = null) -> Array:
 	var real := rides.filter(func(r: Dictionary) -> bool: return (r.real or r.load > 0.0) and r.seconds > 600)
 	var what := "rode"
 	var now := 0.0
@@ -177,6 +193,7 @@ func advice(today: int, night := 0) -> Array:
 			hard_before += 1
 		if r.plan in ["ramp", "twenty"]: since_test = mini(since_test, ago)
 	if now >= 40.0: return ["", "That was today's training", "Load %d so far. Your legs get stronger while you rest; an easy spin is fine too." % roundi(now)]
+	if plan_of and plan_of.on: return _planned(today, night, plan_of, since_hard)
 	if real.filter(func(r: Dictionary) -> bool: return r.real).size() < 2 and since_hard > 1: return ["easy", "An easy start", "A few relaxed rides first, then the FTP test. All targets follow from it."]
 	var tired := shape(7, today)
 	var fit := shape(42, today)
@@ -187,6 +204,63 @@ func advice(today: int, night := 0) -> Array:
 	if since_ride > 10: return ["easy", "Welcome back", "After %d days off, begin gently." % since_ride]
 	var plan: String = ["sweetspot", "vo2", "threshold", "short"][hard_before % 4]
 	return [plan, "Ready for something hard", "%s: %s." % [Workout.LIST[plan][0].get_slice(" · ", 0), Workout.LIST[plan][1].to_lower()]]
+
+
+## The same with a plan: that comes first, unless the body says otherwise.
+func _planned(today: int, night: int, plan_of: Plan, since_hard: int) -> Array:
+	var o := plan_of.at(today)
+	var next := plan_of.next_after(today)
+	var then := "" if next.is_empty() else "Next: %s, %s." % [Plan.day_name(next.day), Workout.name_of(next.workout)]
+	if o.is_empty(): return ["", "A day off", "Rest is part of the plan. " + then]
+	if Plan.state(o, self, today) == "done": return ["", "Done for today", then]
+	var tired := shape(7, today)
+	var what: String = o.workout
+	var why := "Week %d of your plan%s. %s" % [plan_of.number_of(today) + 1, ", an easy one" if plan_of.number_of(today) % 4 == 3 else "", then]
+	var owed := plan_of.owed(self, today)
+	if owed != "" and not Plan.is_hard(what):
+		what = owed
+		why = "It was planned earlier this week and has not happened yet. " + then
+	if Plan.is_hard(what):
+		if tired > 25.0 and tired > shape(42, today) * 1.5: return ["easy", "Easy instead of %s" % Workout.name_of(what), "The last days were a lot more than you are used to. " + then]
+		if since_hard <= 1: return ["endurance", "Steady instead of %s" % Workout.name_of(what), "You rode hard %s. %s" % ["today" if since_hard == 0 else "yesterday", then]]
+		if night in [1, 2]: return ["easy", "Easy instead of %s" % Workout.name_of(what), "Your night was %s, says Polar. %s" % [Polar.NIGHTS[night], then]]
+	return [what, "Planned for today: %s" % Workout.name_of(what), why]
+
+
+## Watts for each heartbeat in steady riding: [now (4 weeks), the 8 weeks before], 0 where nothing is known.
+func beat_trend(today: int) -> Array:
+	var out := [0.0, 0.0]
+	var n := [0, 0]
+	for r: Dictionary in rides:
+		var ago := today - day_of(r.when)
+		if r.get("beat", 0.0) <= 0.0 or ago < 0 or ago >= 84: continue
+		var k := 0 if ago < 28 else 1
+		out[k] += r.beat
+		n[k] += 1
+	for k in 2: out[k] = out[k] / n[k] if n[k] > 0 else 0.0
+	return out
+
+
+## [watts for each heartbeat, how much less of it in the second half], from the steady minutes after the first eight.
+static func heart_work(points: Array, ftp: float) -> Array:
+	var good := points.slice(480).filter(func(p: Array) -> bool: return p[4] > 60 and p[2] > ftp * 0.45 and p[2] < ftp * 0.85)
+	if good.size() < 480: return [0.0, 0.0]
+	var half := good.size() / 2
+	var sum := [0.0, 0.0, 0.0, 0.0]
+	for i in good.size():
+		var k := 0 if i < half else 2
+		sum[k] += good[i][2]
+		sum[k + 1] += good[i][4]
+	return [(sum[0] + sum[2]) / (sum[1] + sum[3]), 1.0 - sum[2] / sum[3] / (sum[0] / sum[1]) if good.size() >= 1200 else 0.0]
+
+
+## The saved file of a ride, "" if it is gone or came from a watch.
+static func file_for(ride: Dictionary) -> String:
+	if ride.has("sport"): return ""
+	if ride.has("file") and FileAccess.file_exists("user://rides/" + ride.file): return ride.file
+	if DirAccess.dir_exists_absolute("user://rides"):
+		for f in DirAccess.get_files_at("user://rides"): if f.get_extension() == "csv" and absi(when_of(f) - int(ride.when)) <= 2: return f
+	return ""
 
 
 # --- rides from before there was a logbook

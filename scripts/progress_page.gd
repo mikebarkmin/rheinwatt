@@ -3,6 +3,8 @@ extends Control
 signal picked(workout: String)
 signal take_old
 signal sync_wanted
+signal plan_wanted
+signal rides_wanted
 signal closed
 
 const WEEKS := 12
@@ -25,6 +27,7 @@ var bars := Bars.new()
 var table := GridContainer.new()
 var legend := HBoxContainer.new()
 var polar: Polar
+var plan: Plan
 var flow := Button.new()
 var flow_box := AcceptDialog.new()
 var flow_id := LineEdit.new()
@@ -119,6 +122,11 @@ func _init() -> void:
 	line.add_child(head)
 	old.pressed.connect(func() -> void: take_old.emit())
 	line.add_child(old)
+	for x: Array in [["All rides", rides_wanted], ["Weekly plan", plan_wanted]]:
+		var b := Button.new()
+		b.text = x[0]
+		b.pressed.connect(func() -> void: (x[1] as Signal).emit())
+		line.add_child(b)
 	flow.text = "Polar Flow"
 	flow.tooltip_text = "Counts your other workouts too, and how well you slept"
 	flow.pressed.connect(func() -> void: _show_flow())
@@ -270,7 +278,7 @@ func refresh(older: int) -> void:
 	if older >= 0: old.visible = older > 0
 	if older > 0: old.text = "Take over %d older ride%s" % [older, "" if older == 1 else "s"]
 	old.tooltip_text = "Rides saved before each rider had a logbook. Take them only if they are yours."
-	var tip := book.advice(today, polar.last_night())
+	var tip := book.advice(today, polar.last_night(), plan)
 	_tip = tip[0]
 	tip_title.text = tip[1]
 	tip_text.text = tip[2]
@@ -295,7 +303,9 @@ func refresh(older: int) -> void:
 	var fit := book.shape(42, today)
 	var tired := book.shape(7, today)
 	var night := polar.last_night()
+	var beat := book.beat_trend(today)
 	state_text.text = ("Last night: %s\n" % Polar.NIGHTS[night] if night > 0 else "") + "Fitness %d     Tiredness %d\n%s" % [roundi(fit), roundi(tired), "Ride a few times with a power meter to see how you are doing." if fit < 3.0 else "Fresh: a good day for something hard." if tired < fit * 0.85 else "In balance: you are keeping your fitness." if tired < fit * 1.2 else "Building up: good training, but plan a rest." if tired < fit * 1.5 else "Very tired: give yourself a rest."]
+	if beat[0] > 0.0: state_text.text += "\n%.2f watts for each heartbeat%s" % [beat[0], "" if beat[1] <= 0.0 else ", %+.0f %% against the weeks before%s" % [(beat[0] / beat[1] - 1.0) * 100.0, ": your heart does the same with less" if beat[0] > beat[1] * 1.02 else ""]]
 
 
 func close() -> void:
