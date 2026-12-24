@@ -17,6 +17,10 @@ var kit: Dictionary                   # the bike's entry in BikeKit.BIKES
 var grips := {}                       # side -> where the hand rests
 var head := Node3D.new()
 var tails: Array[Node3D] = []         # what hangs from the hair, sways
+var flying: Array[ShaderMaterial] = []  # the hair whose tips fly in the wind
+var beat := 0.0
+var rolled := 0.0                     # the wheel's angle at the last pose
+var wind := 0.0                       # metres per second, softened
 var body: Array[Node3D] = []          # hidden in first person
 var skeleton := Skeleton3D.new()      # bones as in RiderKit.rest
 var wheels: Array[Node3D] = []
@@ -167,6 +171,11 @@ func _build_rider() -> void:
 		tails.append(tail)
 		var hangs := RiderKit.build(who, RiderKit.file(who, outfit, "hair", "tail"), tail, "hair", outfit)
 		hangs.scale.x = s
+		if s > 0 and hair.has("loose"):
+			for k in hangs.mesh.get_surface_count():
+				var m: ShaderMaterial = hangs.get_surface_override_material(k)
+				flying.append(m)
+				if m.next_pass: flying.append(m.next_pass)
 		if s < 0:      # the same materials for both
 			for k in hangs.mesh.get_surface_count(): hangs.set_surface_override_material(k, tails[0].get_child(0).get_surface_override_material(k))
 
@@ -177,12 +186,25 @@ func set_first_person(on: bool) -> void:
 		n.visible = not on
 
 
+## The wind takes the tips of long hair: hardly at rest, wide and fast at speed.
+func _fly(wheel: float) -> void:
+	var dt := get_process_delta_time() if is_inside_tree() else 0.0
+	if dt > 0.0: wind = lerpf(wind, minf(absf(wrapf(wheel - rolled, -PI, PI)) * kit.wheel / dt, 20.0), 1.0 - exp(-dt * 2.0))
+	rolled = wheel
+	beat = fmod(beat + dt * (1.6 + wind * 0.75), TAU * 5.0)      # five turns: the slower wave (0.6) closes there as well
+	var far: float = RiderKit.WEAR.hair[RiderKit.hair_style(who, outfit)].loose * lerpf(0.12, 1.0, smoothstep(0.0, 11.0, wind))
+	for m in flying:
+		m.set_shader_parameter("loose", far)
+		m.set_shader_parameter("beat", beat)
+
+
 ## Angles in radians: crank from cadence, wheel from distance ridden.
 func pose(crank: float, wheel: float) -> void:
 	for w in wheels:
 		w.rotation.x = -wheel
 	cranks.rotation.x = -crank
 	for t in tails: t.rotation = Vector3(0.10 * sin(crank * 2.0), 0, 0.16 * sin(crank)) * RiderKit.WEAR.hair[RiderKit.hair_style(who, outfit)].sway
+	if not flying.is_empty(): _fly(wheel)
 	for i in 2:
 		var s: int = [-1, 1][i]
 		var a := crank + (PI if i == 0 else 0.0)

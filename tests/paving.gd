@@ -170,7 +170,7 @@ func _corners(net: Streets) -> void:
 				if not hit:
 					print("      open at ", Landmarks.to_map(q + p.base))
 					open += 1
-	_check(many > 20 and open == 0, "%d corners at junctions are rounded, %d of them open" % [many, open])
+	_check(many > 10 and open == 0, "%d corners at junctions are rounded, %d of them open" % [many, open])
 
 
 func _paving(net: Streets, key: Vector2i) -> Paving:

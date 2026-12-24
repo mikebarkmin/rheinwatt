@@ -16,6 +16,14 @@ uniform bool verge = false;    // the strip between a road and the land takes th
 uniform bool painted = false;  // terrain with a ground picture from the map
 uniform sampler2D ground : source_color, filter_linear, repeat_disable;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float loose = 0.0;      // hanging hair: how far its tips fly, in metres
+uniform float beat = 0.0;       // where the wave that runs down the hair is
+vec3 blown(vec3 p) {           // from the knot outwards; it rises at least as much as it goes aside, so it stays off the shoulders
+	float far = max(length(p) - 0.07, 0.0);
+	float side = sin(beat - far * 16.0);
+	float lift = abs(side) + 0.35 * (1.0 + sin(beat * 0.6 - far * 11.0));
+	return p + loose * min(far * far * 30.0, 1.0) * vec3(side, lift * 0.75, lift * 0.65);
+}
 varying vec3 local;
 
 float hash(vec2 p) { p = mod(p, 1024.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -23,7 +31,7 @@ float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-void vertex() { local = VERTEX; }
+void vertex() { local = VERTEX; if (loose > 0.0) VERTEX = blown(VERTEX); }
 void fragment() {
 	vec3 c = col.rgb;
 	if (textured) c = texture(tex, UV).rgb;

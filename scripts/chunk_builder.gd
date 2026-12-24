@@ -267,7 +267,7 @@ func _press(ds: PackedFloat32Array, road: PackedFloat32Array, cap: PackedFloat32
 			var t := clampf(along, 0.0, 1.0)
 			var d := q.distance_to(ab * t) - half
 			var k := j * w + i
-			if along == t and d < NEAR + 0.1:
+			if absf(along - t) * sqrt(l2) < 2.5 and d < NEAR + 0.1:      # also round the outer side of a bend
 				cap[k] = minf(cap[k], lerpf(a.y, b.y, t))
 			if d < ds[k] and not bridge:        # the ground only has to stay below a bridge
 				ds[k] = d
@@ -1704,6 +1704,8 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 				_tree(out.trees[2 if spruce else rng.randi() % 2], Vector3(x, g.x - 0.1, z), rng.randf_range(1.0, 1.5), rng.randf_range(2.0, 3.0), rng)
 			continue
 		_tree(out.trees[rng.randi() % 3], Vector3(x, g.x - 0.1, z), rng.randf_range(0.75, 1.4), 1.0, rng)
+	if net:
+		for shape in 3: out.trees[shape] = _off_decks(out.trees[shape], base, shape)
 	for i in 2600:
 		var x := rng.randf() * SIZE
 		var z := rng.randf() * SIZE
@@ -1749,6 +1751,44 @@ func _tree(buf: PackedFloat32Array, p: Vector3, wide: float, tall: float, rng: R
 	var n := sin(turn) * wide
 	var light := rng.randf_range(0.88, 1.1)
 	buf.append_array([c, 0.0, n, p.x, 0.0, tall if tall != 1.0 else wide, 0.0, p.y, -n, 0.0, c, p.z, tone.r * light, tone.g * light, tone.b * light, 1.0])
+
+
+## Cuts back the crowns that grow into the lane of a bridge: narrower beside it, or lower below it; what then is no tree any more goes.
+func _off_decks(buf: PackedFloat32Array, base: Vector2, shape: int) -> PackedFloat32Array:
+	var decks := Array(net.inside(Rect2(base, Vector2.ONE * SIZE).grow(10.0))).filter(func(s: int) -> bool: return net.has_flag(s, Streets.BRIDGE) and net.kind[net.sway[s]] < 20)
+	if decks.is_empty():
+		return buf
+	var high := 7.6 if shape < 2 else 8.4       # of the model
+	var broad := 2.8 if shape < 2 else 2.2
+	var out := PackedFloat32Array()
+	for i in range(0, buf.size(), 16):
+		var one := buf.slice(i, i + 16)
+		var p := base + Vector2(one[3], one[11])
+		var foot := one[7]
+		var wide := Vector2(one[0], one[2]).length()
+		var tall := one[5]
+		var new_wide := wide
+		var new_tall := tall
+		for s: int in decks:
+			var a := net.node(net.sa[s])
+			var b := net.node(net.sb[s])
+			var q := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
+			var room := p.distance_to(q) - net.width[net.sway[s]] / 20.0 - 0.6
+			if room > broad * new_wide:
+				continue
+			var deck := lerpf(a.y, b.y, Vector2(a.x, a.z).distance_to(q) / maxf(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)), 0.01))
+			if deck - 0.8 > foot + high * new_tall or deck + 3.5 < foot + 0.2 * high * new_tall:
+				continue                       # below the deck, or its crown begins above the riders
+			if room > broad * wide * 0.5: new_wide = minf(new_wide, room / broad)
+			else: new_tall = minf(new_tall, (deck - 0.8 - foot) / high)
+		if new_tall < 0.3:
+			continue
+		new_wide = minf(new_wide, maxf(new_tall * 1.5, 0.3)) if new_tall < tall else new_wide
+		if new_wide != wide or new_tall != tall:
+			for k: int in [0, 2, 8, 10]: one[k] *= new_wide / wide
+			one[5] = new_tall
+		out.append_array(one)
+	return out
 
 
 ## Appends one MultiMesh transform (3 rows of 4).

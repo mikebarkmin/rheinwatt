@@ -93,7 +93,12 @@ def main(path):
     for n in range(old, len(P)):
         for m, k in inner[n]: to.append(m); seg.append(k)
         first.append(len(to))
-    P = np.array(P); A, B = np.array(A), np.array(B)
+    P = np.array(P); A, B = np.array(A), np.array(B); gfirst, gseg = grid_of(head, P, A, B)
+    write(path, {**head, "rounded": True}, {**s, "nodes": P, "sa": A, "sb": B, "sway": W, "sride": R, "first": first, "to": to, "eseg": seg, "gfirst": gfirst, "gseg": gseg})
+    print(len(bends), "bends rounded;", len(s["sa"]), "->", len(A), "segments,", old, "->", len(P), "nodes")
+
+
+def grid_of(head, P, A, B):
     lo, dims, cell = np.array(head["origin"]), head["dims"], head["cell"]
     grid = {}                                        # as before: a piece is listed in every cell its box touches
     a, b = P[A][:, [0, 2]], P[B][:, [0, 2]]
@@ -104,8 +109,7 @@ def main(path):
             for x in range(x0, x1 + 1): grid.setdefault(y * dims[0] + x, []).append(i)
     gfirst, gseg = [0], []
     for c in range(dims[0] * dims[1]): gseg += grid.get(c, []); gfirst.append(len(gseg))
-    write(path, {**head, "rounded": True}, {**s, "nodes": P, "sa": A, "sb": B, "sway": W, "sride": R, "first": first, "to": to, "eseg": seg, "gfirst": gfirst, "gseg": gseg})
-    print(len(bends), "bends rounded;", len(s["sa"]), "->", len(A), "segments,", old, "->", len(P), "nodes")
+    return gfirst, gseg
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "city/map/streets.bin")

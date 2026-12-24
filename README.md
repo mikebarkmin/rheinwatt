@@ -253,7 +253,10 @@ Streets are corrected in `city/map/streets.bin`, without any of the original dat
 
     python3 tools/edit_streets.py show 51.2465 6.7368     # which streets are there; fly mode (F3) shows the coordinates
     python3 tools/edit_streets.py set 77651 walk_r=20     # width, parking strips and pavements in decimetres
+    python3 tools/edit_streets.py join 51.2337 6.7745     # a junction where two streets cross without one
     python3 tools/edit_streets.py move 51.2465 6.7368 1.5 0    # moves the nearest point of a street, metres east and south
+    python3 tools/edit_streets.py tidy                    # takes out tiny stubs that end nowhere, closes short dead ends for riding
+    python3 tools/edit_streets.py level                   # lets paths and side streets arrive at the height of the street they join
 
 The game draws every street, junction and kerb from this one file (`scripts/paving.gd`), and one rides right on it. Its bends are
 already rounded (`tools/round_bends.py`).

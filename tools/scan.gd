@@ -76,6 +76,14 @@ func _note(type: String, severity: int, at: Vector2, y: float, s: int, text: Str
 		street = net.name_of(s), kind = net.kinds[net.kind[net.sway[s]]], district = ", ".join(net.place(at).filter(func(t: String) -> bool: return t != "")), text = text}))
 
 
+## Whether two streets that cross have their junction right beside that place.
+func _meet_near(s: int, t: int, x: Vector2) -> bool:
+	for n: int in [net.sa[s], net.sb[s], net.sa[t], net.sb[t]]:
+		if net.flat(n).distance_to(x) < 2.0 and net.first[n + 1] - net.first[n] > 2:
+			return true
+	return false
+
+
 ## Two streets that share asphalt without crossing must lie level, or one of them ends in a step.
 func _step(s: int, t: int, box: Rect2) -> void:
 	var a := net.flat(net.sa[s])
@@ -245,7 +253,7 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 			var bridge := net.has_flag(s, Streets.BRIDGE) or net.has_flag(t, Streets.BRIDGE)
 			if bridge and apart < 2.6:
 				_note("bridge_too_low", 3, x, minf(_on(s, x)[1], _on(t, x)[1]), s if not net.has_flag(s, Streets.BRIDGE) else t, "only %.1f m between a bridge and the street below" % apart)
-			elif not bridge and apart < 2.6:
+			elif not bridge and apart < 2.6 and not _meet_near(s, t, x):
 				_note("no_junction", 2, x, _on(s, x)[1], s, "crosses “%s” (%s) without a junction, %.1f m apart in height" % [net.name_of(t), net.kinds[net.kind[net.sway[t]]], apart])
 
 

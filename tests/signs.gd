@@ -27,11 +27,13 @@ func _run() -> void:
 			main.engine.distance = d
 			await process_frame
 			w.finish_loading(d)
-			for road: Node3D in w.roads.values():
+			for piece: int in w.roads:
+				var road: Node3D = w.roads[piece]
 				for l: Label3D in road.find_children("*", "Label3D", true, false):
 					var q := Vector2(l.global_position.x, l.global_position.z) + main.route.origin as Vector2
-					var near := 0             # the rider looks at it from 12 m before
-					for i in main.route.pts.size():
+					var first := clampi(int(piece * World.ROAD_CHUNK / Route.STEP), 0, main.route.pts.size() - 1)
+					var near := first         # the rider looks at it from 12 m before, on the stretch to which it belongs: the ride may come by again
+					for i in range(first, mini(first + ceili(World.ROAD_CHUNK / Route.STEP) + 1, main.route.pts.size())):
 						if main.route.pts[i].distance_squared_to(q) < main.route.pts[near].distance_squared_to(q):
 							near = i
 					var look := PackedVector2Array([main.route.pts[maxi(near - 3, 0)], q])

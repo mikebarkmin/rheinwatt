@@ -34,13 +34,13 @@ const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": 
 ## The slots that belong to the rider and not to the kit.
 const OWN := ["hair", "eyes"]
 const WEAR := {
-	# "ears" false: the hair falls over them. "tail" sways about "at" (from the head) as much as "sway" says; "pair": the same again on the right. The model "" is the rider's own.
+	# "ears" false: the hair falls over them. "loose": how far the tips fly at speed, in metres. "tail" sways about "at" (from the head) as much as "sway" says; "pair": the same again on the right. The model "" is the rider's own.
 	# made by art/riders/hair.py, like the glasses
 	"hair": {
-		"ponytail": {"name": "Ponytail", "parts": {"ponytail_hair": "hair"}, "tail": {"ponytail_tail": "hair", "hair_tie": "tie"}, "at": Vector3(0, -0.014, 0.150), "sway": 1.0},
+		"ponytail": {"name": "Ponytail", "parts": {"ponytail_hair": "hair", "braids_under": "under"}, "tail": {"ponytail_tail": "hair", "hair_tie": "tie"}, "at": Vector3(0, -0.014, 0.150), "sway": 1.0, "loose": 0.040},
 		"short": {"name": "Short", "parts": {"short_hair": "hair"}},
 		"bob": {"name": "Bob", "ears": false, "parts": {"bob_hair": "lock", "bob_hair_light": "lock_light", "bob_under": "under"}},
-		"long": {"name": "Long, loose", "ears": false, "parts": {"long_hair": "lock", "long_hair_light": "lock_light", "long_under": "under"}, "tail": {"long_tail": "lock", "long_tail_light": "lock_light", "long_tail_under": "under"}, "at": Vector3(0, 0, 0.060), "sway": 0.35},
+		"long": {"name": "Long, loose", "ears": false, "parts": {"long_hair": "lock", "long_hair_light": "lock_light", "long_under": "under"}, "tail": {"long_tail": "lock", "long_tail_light": "lock_light", "long_tail_under": "under"}, "at": Vector3(0, 0, 0.060), "sway": 0.35, "loose": 0.022},
 		"braids": {"name": "Two braids", "parts": {"braids_hair": "lock", "braids_hair_light": "lock_light", "braids_under": "under"}, "tail": {"braids_tail": "lock", "braids_tail_light": "lock_light", "braids_tie": "tie"}, "at": Vector3(-0.096, -0.052, 0.062), "sway": 0.45, "pair": true},
 		"curls": {"name": "Curls", "ears": false, "parts": {"curls_hair": "lock", "curls_hair_light": "lock_light", "curls_under": "under"}},
 		"undercut": {"name": "Undercut", "parts": {"undercut_hair": "lock", "undercut_hair_light": "lock_light", "undercut_under": "under", "undercut_stubble": "stubble"}},
