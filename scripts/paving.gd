@@ -14,7 +14,7 @@ const TAPER := 6.0                 # where the width changes from one street to 
 const ASPHALT := Color("7f86a6")
 const LOOSE := Color("cbb487")
 const GRIT := Color("bdb5a4")
-const STONES := Color("b3adb0")
+const STONES := Color(Color("b3adb0"), 254.0 / 255.0)      # by this alpha the shader draws the single stones
 const FLAGS := Color("c9c3b8")
 const RED := Color("c98474")
 const RED_LANE := Color("d0343f")
@@ -52,6 +52,8 @@ static func tone(streets: Streets, way: int) -> Color:
 	var k := streets.kind[way]
 	if k in [16, 18] and streets.made[way] == 2 and DYKE.has_point(streets.flat(streets.sa[streets.sway.bsearch(way)])):
 		return BRICK
+	if k in [14, 16, 17] and streets.made[way] == 2 and LandmarksCenter.wavy(streets.flat(streets.sb[streets.sway.bsearch(way)])):
+		return Color(STONES, LandmarksCenter.WAVE)
 	if streets.made[way] == 1 and k in [3, 4, 5, 6, 7]:      # gravel or fine grit between houses, not a field lane of sand
 		return GRIT
 	return LOOSE if streets.made[way] == 1 else STONES if streets.made[way] == 2 else RED if k == 16 else FLAGS if k in [14, 17] else ASPHALT

@@ -56,6 +56,14 @@ class_name Landmarks extends RefCounted
 ##   quirinus          (Neuss, seen across the Rhine) OSM parts, DOM: west tower 47/54, dome 48.6 + statue.
 
 const PLAN := {
+	k20 = {
+		a = [-47.8, -14.2, 10.4, -13.1, 10.2, -6.2, 9.5, -6.2, 9.2, 12.4, 7.7, 12.4, 7.8, 6.7, -41.8, 5.8],
+		b = [-47.5, -14.2, -47.6, -14.6, -19.7, -23.9, -30.3, -69.2, -6.1, -74.9, 1.1, -44.2, 4.7, -45.1, 10.7, -19.8, 7.1, -18.9, 8.5, -13.1],
+		c = [7.8, 6.7, 7.7, 12.4, 9.9, 12.4, 9.7, 26.0, -18.5, 25.5, -21.1, 25.4, -40.3, 25.0, -41.4, 11.5, -40.7, 11.5, -40.6, 5.8],
+		d = [46.8, -5.3, 46.7, 0.4, 48.5, 1.5, 48.2, 12.9, 46.4, 13.9, 45.8, 39.6, 43.3, 39.5, 41.0, 38.8, 38.9, 37.4, 36.5, 35.8, 34.4, 34.5, 32.7, 33.0, 28.8, 30.4, 24.8, 27.9, 21.0, 26.7, 18.6, 26.2, 9.7, 26.0, 9.9, 12.4, 9.2, 12.4, 9.5, -6.2, 10.4, -13.1, 35.0, -12.7, 35.2, -34.2, 49.0, -34.0, 48.6, -12.0]},
+	andreas = {
+		a = [8.6, -14.0, 11.0, 14.2, -7.4, 16.0, -10.6, -14.0],
+		b = [6.5, -23.4, 8.0, -23.5, 8.8, -14.0, -10.6, -14.0, -11.2, -21.7, -6.5, -22.1, -7.1, -27.5, -5.4, -31.3, -0.3, -32.0, 3.2, -28.5, 3.6, -23.1]},
 	kaiserpfalz = {
 		a = [1.2, -6.3, 7.8, -4.5, 5.4, 5.7, 17.9, 8.7, 16.9, 13.3, 13.9, 13.0, 12.5, 21.4, 1.0, 18.8, 0.6, 21.1, -9.1, 19.1, -11.9, 31.3, -3.1, 33.8, -5.4, 44.1, -19.7, 41.0, -9.0, -8.4, -8.2, -14.0, -6.0, -24.1, 4.7, -21.8]},
 	neanderthal = {
@@ -273,6 +281,13 @@ const SITES := {
 	koe = {center = true, bare = true, at = [51.223096, 6.778816], base = 34.0, far = false, reach = 366.0, tall = 8.2,
 		clear = [[3.5, -136.8, 1.5], [3.8, -148.6, 1.5], [0.2, 20.0, 1.5], [0.7, -5.1, 1.5], [-3.4, 179.0, 1.5], [-3.3, 171.6, 1.5], [6.9, -283.9, 1.5], [8.5, -362.5, 1.5], [6.6, -323.0, 1.5],
 			[2.2, 351.6, 1.5], [-6.7, 347.0, 1.5], [-15.8, 351.2, 1.5], [-7.0, 355.4, 1.5]]},
+	carlsplatz = {center = true, bare = true, at = [51.223428, 6.773715], base = 36.0, far = false, reach = 46.0, tall = 5.8,
+		clear = [[-16.4, -25.4, 2.0], [-16.4, -15.6, 2.0], [-16.6, -5.7, 2.0], [-16.8, 3.9, 2.0], [-17.0, 13.7, 2.0], [-17.2, 23.6, 2.0], [16.8, -24.8, 2.0], [16.7, -15.1, 2.0], [16.4, -5.4, 2.0], [16.2, 4.4, 2.0], [15.9, 14.3, 2.0], [15.8, 24.1, 2.0]]},
+	promenade = {center = true, bare = true, at = [51.225200, 6.769800], base = 32.3, far = false, reach = 358.0, tall = 8.4},
+	altstadt = {center = true, bare = true, at = [51.226310, 6.771980], base = 34.0, far = false, reach = 150.0, tall = 4.3},
+	k20 = {center = true, at = [51.228489, 6.775930], base = 34.6, far = false, reach = 78.0, tall = 22.6},
+	andreas = {center = true, at = [51.227320, 6.775168], base = 34.5, far = true, reach = 34.0, tall = 42.5},
+	ratinger_tor = {center = true, bare = true, at = [51.229774, 6.777509], base = 37.6, far = false, reach = 26.0, tall = 9.4, clear = [[-1.5, -15.9, 2.0], [4.9, 13.1, 2.0], [6.0, 18.2, 2.0]]},
 	langst_ferry = {plot = false, at = [51.298443, 6.724793], base = 26.1, far = false, reach = 54.0, tall = 10.4},
 	belsen_pavillon = {at = [51.231496, 6.747300], base = 35.15, far = false, reach = 8.0, tall = 4.3},
 	hubertus = {at = [51.348155, 6.753301], base = 35.1, far = false, reach = 7.2, tall = 14.5},
@@ -393,6 +408,7 @@ static func make(id: String) -> Node3D:
 	node.name = id
 	if id == "cinestar": Cinema.lettering(node)
 	if WORDS.has(id): _lettering(node, id)
+	if id == "rheinturm": node.add_child(LightClock.new())
 	for k in 2:
 		if m[k] == null: continue
 		var i := MeshInstance3D.new()
@@ -1058,12 +1074,7 @@ static func _rheinturm(k: Kit) -> void:
 	k.turned(o, [[18.0, 178.6], [18.6, 178.7, pale], [18.6, 179.4, pale], [12.0, 179.7, stone], [11.8, 183.0, stone.darkened(0.12)], [15.5, 185.9, under], [15.7, 186.0, pale], [15.7, 186.7, pale], [11.6, 187.1, stone],
 		[11.4, 190.6, stone.darkened(0.12)], [13.4, 192.7, under], [13.5, 192.8, pale], [13.5, 194.0, pale], [3.3, 195.0, stone], [3.1, 197.0, pale], [2.9, 209.0, pale], [2.5, 217.5, pale],
 		[2.4, 217.7, red], [1.2, 221.5, red], [1.1, 226.0, red], [1.0, 233.0, pale], [0.9, 240.5, red], [0.02, 240.5, red]], 28)
-	# the clock: a column of portholes with lamps down the shaft, facing the old town
-	var d := Vector2(0.62, -0.78)
-	for i in 39:
-		var y := 142.0 - i * 2.3 - (i / 9) * 2.3
-		var r := lerpf(8.5, 4.6, clampf((y - 16.0) / 129.0, 0.0, 1.0)) + 0.05
-		k.sign_(Vector3(d.x * r, y, d.y * r), d, 1.1, 1.1, Color("fff0a0") if i % 4 else Color("ff8a5c"), true, 0.3)
+	# the clock of lamps down the shaft is LightClock, which make() adds
 	for i in 8 if k.fine else 0:
 		var a := i * TAU / 8
 		k.bar(Vector3(cos(a) * 11.5, 193.8, sin(a) * 11.5), Vector3(cos(a) * 11.5, 198.6, sin(a) * 11.5), 0.3, 0.3, pale, false)
@@ -1367,15 +1378,7 @@ static func _rathaus(k: Kit) -> void:
 		var p := white[1].lerp(white[2], 0.14 + i * 0.18) - Vector2(0.995, -0.1) * 1.9
 		k.box(p, Vector2(0.995, -0.1), 1.3, 0.65, 12.4, 14.4, Color("ece7dc"))
 		k.sign_(Vector3(p.x + 1.3, 12.8, p.y - 0.13), Vector2(0.995, -0.1), 0.8, 1.2, Color("5f7fa6"), false, 0.1)
-	# Jan Wellem on his horse, in the middle of the square
-	var j := Vector2(30.7, 21.3)
-	var green := Color("4f7f6c")
-	k.box(j, south, 2.2, 1.2, -0.5, 3.6, Color("c9c2b2"))
-	k.box(j, south, 1.5, 0.45, 5.0, 6.2, green)
-	for e: Array in [[-1.1, 0.25], [1.1, 0.25], [-1.1, -0.25], [1.1, -0.25]]:
-		k.box(j + south * e[0] + d * e[1], south, 0.18, 0.16, 3.6, 5.1, green, false)
-	k.bar(Vector3(j.x, 5.9, j.y) + Vector3(south.x, 0, south.y) * 1.3, Vector3(j.x, 7.3, j.y) + Vector3(south.x, 0, south.y) * 2.1, 0.5, 0.7, green)
-	k.box(j, south, 0.35, 0.35, 6.2, 7.8, green)
+	LandmarksCenter.rider(k, Vector2(30.7, 21.3))      # Jan Wellem on his horse, in the middle of the square
 
 
 static func _tonhalle(k: Kit) -> void:
@@ -3037,7 +3040,7 @@ static func _rheinufer(k: Kit) -> void:
 						k.quad(f[0], f[1], f[2], f[3], stone.darkened(0.12), false)
 						k.quad(f[3], f[2], f[1], f[0], stone.darkened(0.12), false)
 			for e in 3: k.quad(rim[e], rim[e + 4], rim[e + 5], rim[e + 1], cope if part == 1 or e == 1 else stone)
-			k.quad(at.call(p, p.z + 0.02, z0), at.call(q, q.z + 0.02, z1), Vector3(q.y + 0.4, land[1] + 0.02, z1), Vector3(p.y + 0.4, land[0] + 0.02, z0), paving, false)
+			k.quad(at.call(p, p.z + 0.02, z0), at.call(q, q.z + 0.02, z1), Vector3(q.y + 0.4, land[1] + 0.02, z1), Vector3(p.y + 0.4, land[0] + 0.02, z0), Color(paving, LandmarksCenter.WAVE) if part == 2 and solid else paving, false)
 			if part == 2 and not solid:
 				var steel := Color("59646f")
 				k.bar(at.call(p, p.z + 1.2, z0, 0.15), at.call(q, q.z + 1.2, z1, 0.15), 0.09, 0.09, steel, false)
