@@ -174,6 +174,24 @@ def machines():
         t = time(.9); x = saw(hz(note), len(t), sweep(1400, 7000, 5, .4), 5, 11); save(f"lead_{note}", x * np.minimum(t / .004, 1) * np.exp(-t * 2.4), SR, fade=.25)
 
 
+def more_voices(genre):
+    """Other instruments for the tune, so that the songs do not all sound the same."""
+    for note in range(52 if genre == "rock" else 63, 88, 3):
+        f = hz(note)
+        if genre == "rock":
+            t = time(2.9); turn = np.sin(2 * np.pi * 6.1 * t)             # an organ with a turning loudspeaker
+            x = sum(g * np.sin(2 * np.pi * h * f * t + .18 * h ** .5 * turn) for h, g in ((.5, .5), (1, 1), (1.5, .35), (2, .7), (3, .45), (4, .3), (6, .12), (8, .1)))
+            click = cut(noise(len(t)), SR, 1500, 5000) * np.exp(-t * 180) * .5
+            save(f"organ_{note}", (np.tanh(.9 * x) * (1 + .13 * turn) + click) * np.minimum(t / .008, 1), SR, fade=.5)
+            if note < 61: continue
+            x = string(note, 1.8, .09, 2.6, .8, 0, 12); save(f"twang_{note}", down(amp(x, 3.2, 160), 32000), 32000, fade=.4)
+        else:
+            t = time(1.0); x = saw(f, len(t), sweep(500, 6500, 16, 1.5), 3, 9) + .4 * saw(2 * f, len(t), sweep(500, 6500, 22, 1), 2, 7)
+            save(f"pluck_{note}", room(x / np.abs(x).max() * np.exp(-t * 5.5), .3, .6), SR, fade=.3)
+            x = np.sin(2 * np.pi * f * t + 2.4 * np.exp(-t * 5) * np.sin(2 * np.pi * 3.5 * f * t)) + .3 * np.sin(4 * np.pi * f * t) * np.exp(-t * 7)
+            save(f"bell_{note}", room(x * np.minimum(t / .002, 1) * np.exp(-t * 3.4), .3, .8), SR, fade=.4)
+
+
 if __name__ == "__main__":
-    guitars(); drums(); pack("rock")
-    machines(); pack("techno")
+    guitars(); drums(); more_voices("rock"); pack("rock")
+    machines(); more_voices("techno"); pack("techno")

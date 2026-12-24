@@ -31,9 +31,11 @@ func _bars(m: Music, count: int, energy: int, cadence: float, soon := INF, then 
 	return out
 
 func _run() -> void:
+	seed(5)
 	_check("rock" in Music.genres() and "techno" in Music.genres(), "rock and techno are there")
 	var m := Music.new()
 	root.add_child(m)
+	m.variety = false
 	for id in Music.genres():
 		m.genre = id
 		var missing := {}
@@ -42,17 +44,57 @@ func _run() -> void:
 			for level in 4:
 				for cadence: float in [62.0, 90.0]:
 					m._begin(which)
+					m.bar = 0 if cadence < 80.0 or which == 0 else m.song.form.find("b") * 8 - 8
 					m.level = level
 					m.rpm = cadence
 					m._steady = cadence
 					m.bpm = m.beat_of(cadence)
-					var r := _bars(m, 17, level, cadence)
+					var r := _bars(m, 17 if which else 64, level, cadence)
 					missing.merge(r.missing)
 					if which == 0 and cadence > 80.0: many.append(r.notes)
 			m.level = 0
 			missing.merge(_bars(m, 3, 0, 90.0, 8.0, 3).missing)
+		var wrong := []
+		for s: Dictionary in m.plan.songs:
+			for line: String in ["lead", "solo"]:
+				for one: String in s[line].split("|"):
+					var long := 0
+					for n in one.strip_edges().split(" ", false): long += n.get_slice(":", 1).to_int()
+					if long != 16: wrong.append("%s %s %s" % [s.name, line, one])
+			for part: String in ["verse", "chorus", "bridge"]:
+				for c: float in s[part]: if not c in s.scale: wrong.append("%s %s %d" % [s.name, part, c])
+			if s.has("groove") and not m.plan.grooves.has(s.groove): wrong.append(s.groove)
+		_check(wrong.is_empty(), "%s: all bars are full and all chords in the scale %s" % [id, wrong])
 		_check(missing.is_empty(), "%s: every note of %d songs has its sound %s" % [id, m.plan.songs.size(), missing.keys()])
 		_check(many[0] < many[1] and many[1] < many[2] and many[3] > many[2] * 0.95, "%s: more happens with more effort %s" % [id, many])
+	# a long session: two hours at the same effort
+	m.variety = true
+	m.genre = ""
+	m.genre = "rock"
+	m.level = 3
+	m._since = 0
+	var names := []
+	var longest := 0
+	var same := 0
+	for i in 2600:
+		m.follow(2.7, 3, 88.0)
+		for k in 16:
+			m._due = 0.0
+			m._now = 0.0
+			m.notes()
+			m.next_step()
+		var now := "%s %d" % [m.song.name, m._shift]
+		same = same + 1 if not names.is_empty() and names[-1] == now else 0
+		longest = maxi(longest, same)
+		if same == 0: names.append(now)
+	var different := {}
+	for n: String in names.slice(0, 12): different[n] = true
+	_check(different.size() == 12 and longest <= 64, "two hours all out: %d songs, the first twelve all different, none longer than %d bars" % [names.size(), longest + 1])
+	var again := {}
+	for n: String in names: again[n] = true
+	_check(again.size() >= 30, "%d of them in their own key" % again.size())
+	var next := m.skip()
+	_check(next != "" and m.song.name == next, "another song when the rider wants it: " + next)
 	_check(absf(m.beat_of(90.0) - 90.0) < 0.1 and absf(m.beat_of(60.0) - 120.0) < 0.1, "a beat for each turn, or for each leg when that is slow")
 	m.bpm = 88.0
 	m.rpm = 88.0

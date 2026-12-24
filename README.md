@@ -88,7 +88,7 @@ The server can take a minute; until then the land is plain. The switch is off by
 | F | Call a cyclist; when they are there: follow or leave |
 | S | Start or cancel a sprint while somebody is there |
 | M | Sound off and on |
-| N | Next music: none, rock, techno |
+| N / Shift+N | Next track / next style of music |
 | L | Next time of day |
 | F3 | Fly mode, see below |
 | F11 | Full screen |
@@ -163,6 +163,7 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
 - **Music:** rock or techno, played live by the game. One beat is one turn of the pedals (one leg below 72 rpm), and the tempo follows your
   cadence, or the one the workout asks for. There are four levels from calm to all out, by effort, climbs and workout step. Before a hard
   interval, a sprint or a race the music builds up, and the new part begins with it. It gets quieter while the cues are spoken.
+  Each style has twelve tracks, about 35 minutes. They come in any order, leave instruments out here and there, and return in another key with other drums.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
 - **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.

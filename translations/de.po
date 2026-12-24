@@ -2421,8 +2421,8 @@ msgstr "Rock"
 msgid "Techno"
 msgstr "Techno"
 
-msgid "The beat follows your cadence, the arrangement your effort and the workout.\nN goes to the next one during a ride."
-msgstr "Der Takt folgt deiner Trittfrequenz, das Arrangement deiner Anstrengung und dem Training.\nN schaltet beim Fahren weiter."
+msgid "The beat follows your cadence, the arrangement your effort and the workout.\nDuring a ride N goes to the next track and Shift+N to the next style."
+msgstr "Der Takt folgt deiner Trittfrequenz, das Arrangement deiner Anstrengung und dem Training.\nBeim Fahren springt N zum nächsten Stück und Umschalt+N zur nächsten Musikrichtung."
 
 msgid "How loud the music is beside the other sounds"
 msgstr "Wie laut die Musik neben den anderen Geräuschen ist"

@@ -657,9 +657,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				cue_until = clock + 1.5
 		KEY_N:
 			if not event.echo:
-				var all := PackedStringArray([""]) + Music.genres()
-				set_music(all[(all.find(music.genre) + 1) % all.size()])
-				cue_text = "%s   (N)" % Lang.t(Music.name_of(music.genre) if music.genre != "" else "No music")
+				if event.shift_pressed or music.genre == "":
+					var all := PackedStringArray([""]) + Music.genres()
+					set_music(all[(all.find(music.genre) + 1) % all.size()])
+					cue_text = Lang.t(Music.name_of(music.genre) if music.genre != "" else "No music")
+				else: cue_text = "%s: %s" % [Lang.t(Music.name_of(music.genre)), music.skip()]
 				cue_until = clock + 1.5
 		KEY_V:
 			if not event.echo:

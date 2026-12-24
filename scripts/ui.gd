@@ -429,7 +429,7 @@ func _build_menu() -> void:
 	for id in Music.genres():
 		genres.add_item(Music.name_of(id))
 		genres.set_item_metadata(-1, id)
-	genres.tooltip_text = "The beat follows your cadence, the arrangement your effort and the workout.\nN goes to the next one during a ride."
+	genres.tooltip_text = "The beat follows your cadence, the arrangement your effort and the workout.\nDuring a ride N goes to the next track and Shift+N to the next style."
 	band.add_child(genres)
 	loudness.max_value = 100
 	loudness.step = 5

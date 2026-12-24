@@ -6,9 +6,15 @@ class_name Music extends Node
 ##   {drum, p}        p has 16 or 32 steps, 1 to 9 is how hard, anything else is a rest
 ##   {play, p, low}   a tone of the chord, "low" is the lowest MIDI note; O its root, x damped, o an octave up, 5 the fifth, . stops,
 ##                    - goes on; with "as": "chord" the digits walk up the chord. "$riff" takes the pattern of the song, in the chorus "riff2"
-##   {lead}           the tune of the song: for each bar [step, degree of the scale, steps long]; "late" makes an echo of it
+##   {lead}           the tune of the song, on its "voice"; "late" makes an echo of it
 ##   {once, long}     a sound that lasts as long as the build-up
-## and has v (dB), on (left, middle, right), in (verse, chorus), below / above (only when the beat is slower / faster than this).
+## and has v (dB), on (left, middle, right), in (verse, chorus), below / above (only when the beat is slower / faster than this),
+## maybe (left out in some parts of the song).
+##
+## A song has a form, for example vvcvcbcc: verse, chorus and bridge, eight bars each. Each has its chords (halftones above the key), the
+## chorus its tune "lead" and the bridge "solo", as "degree of the scale:steps long" with r for a rest and | between bars. "groove" takes other
+## drums, "more" are tracks of its own for the levels from ... to. Songs come in any order; when all have been played they come again
+## in other keys and with other drums.
 ##
 ## Four levels: 0 calm, 1 rolling, 2 pushing, 3 all out. Before a hard interval the last two bars build up to it.
 ## A bar has 16 steps. Notes are given to the audio engine a little before they are due, each with just enough silence in front,
@@ -19,7 +25,7 @@ const AHEAD := 0.16                 # seconds that are planned in advance: longe
 const PAD := 0.25                   # silence in front of every sound
 const VOICES := 48
 const HOLD := 8                     # bars that a level lasts at least when nobody has planned the ride
-const SONG := 64                    # bars before the next song
+const SHIFTS := [2, -2, 3, -3, 5]   # halftones, for a song that comes again
 
 var genre := "":
 	set(v):
@@ -39,6 +45,7 @@ var song := {}
 var bar := 0                        # of the song
 var step := 0                       # of the bar
 var played := 0                     # notes, for the tests
+var variety := true                 # leaves tracks out here and there
 
 var _kit := {}                      # sound -> AudioStreamWAV
 var _notes := {}                    # "power" -> its notes, lowest first
@@ -51,6 +58,13 @@ var _want := 0                      # the level that is asked for
 var _soon := 0                      # and the one after the next change
 var _left := INF                    # seconds until then
 var _rose := false
+var _queue := []                    # songs still to come
+var _heard := {}                    # song -> how often
+var _shift := 0
+var _groove := ""
+var _tunes := {}                    # "lead" and "solo" of the song: for each bar [step, degree, steps long]
+var _without := []                  # tracks that rest in this part
+var _skip := false
 var _since := 0                     # bars on this level
 var _hit := false                   # a new part begins with the next beat
 var _fill := 0
@@ -158,13 +172,62 @@ func _open() -> void:
 			if not _notes.has(family): _notes[family] = []
 			if not note in _notes[family]: _notes[family].append(note)
 	for family: String in _notes: _notes[family].sort()
-	_begin(randi() % plan.songs.size())
+	_queue.clear()
+	_heard.clear()
+	_next_song()
 
 
 func _begin(which: int) -> void:
 	song = plan.songs[posmod(which, plan.songs.size())]
+	_shift = 0
+	_groove = song.get("groove", "")
+	_tunes = {lead = tune(song.lead), solo = tune(song.solo)}
+	_without.clear()
 	bar = 0
 	step = 0
+
+
+## The one that comes after this.
+func coming() -> int:
+	if _queue.is_empty():
+		_queue = range(plan.songs.size())
+		_queue.shuffle()
+		if _queue.size() > 1 and plan.songs[_queue[0]] == song: _queue.append(_queue.pop_front())      # not twice in a row
+	return _queue[0]
+
+
+func _next_song() -> void:
+	var which := coming()
+	_queue.pop_front()
+	_begin(which)
+	var before: int = _heard.get(which, 0)
+	_heard[which] = before + 1
+	if before == 0: return
+	_shift = SHIFTS[(which + before) % SHIFTS.size()]
+	_groove = (plan.grooves.keys() + [""]).pick_random()
+
+
+## The rider wants another song: it begins with the next beat. Gives back its name.
+func skip() -> String:
+	if plan.is_empty(): return ""
+	var which := coming()
+	if on: _skip = true
+	else: _next_song()
+	return plan.songs[which].name
+
+
+## "4:6 5:2 r:8 | ..." as [step, degree, steps long] for each bar.
+static func tune(text: String) -> Array:
+	var out := []
+	for part in text.split("|"):
+		var line := []
+		var at := 0
+		for n in part.strip_edges().split(" ", false):
+			var long := n.get_slice(":", 1).to_int()
+			if not n.begins_with("r"): line.append([at, n.get_slice(":", 0).to_int(), long])
+			at += long
+		out.append(line)
+	return out
 
 
 ## Every frame. energy 0 ... 3, cadence of the rider or of the workout, soon: seconds until the plan changes to the level `then`.
@@ -266,36 +329,62 @@ func notes() -> Array:
 	var out := []
 	var left := _left - (_due - _now)               # until the plan changes, from this step on
 	var drop := building and left < 30.0 / bpm      # the change is nearest to this beat
-	if (_hit or drop) and step % 4 == 0:
+	if (_hit or drop or _skip) and step % 4 == 0:
+		var other := _skip
+		_skip = false
 		_hit = false
 		level = _soon if drop else _want
 		building = false
 		_since = 0
 		step = 0
 		bar = (bar / 8 + 1) * 8              # a new part of the song
+		if other or bar >= song.form.length() * 8: _next_song()
+		_choose()
 		out.append(["drums", "crash", -5.0 if level > 1 else -14.0, 1.0, 0.0, ""])
 	elif step == 0:
 		if _want != level and not building and (_since >= HOLD or _want == 0 and _since >= 2):
 			if _want > level: out.append(["drums", "crash", -6.0, 1.0, 0.0, ""])
 			level = _want
 			_since = 0
-		if bar >= SONG and bar % 8 == 0 and level < 3: _begin(plan.songs.find(song) + 1)
+		if bar >= song.form.length() * 8: _next_song()
+		if bar % 8 == 0: _choose()
 		_fill = randi() % plan.fills.size()
 		if level == 3 and bar % 8 == 0 and out.is_empty(): out.append(["drums", "crash", -7.0, 1.0, 0.0, ""])
-	var chorus := bar / 8 % 2 == 1 or level == 3 and bar / 8 % 4 != 0
-	var chords: Array = song.chorus if chorus else song.verse
+	var part := part_now()
+	var chords: Array = song[part]
 	var root := int(chords[bar % chords.size()])
-	var tracks: Array = plan.build[0 if left > 240.0 / bpm else 1] if building else plan.levels[level]
+	var tracks: Array = plan.build[0 if left > 240.0 / bpm else 1] if building else _tracks()
 	var filling: bool = not building and level > 0 and bar % 8 == 7 and step >= 8
 	for t: Dictionary in tracks:
 		var where: String = t.get("in", "")
-		if where != "" and (where == "chorus") != chorus: continue
+		if where != "" and (where == "chorus") != (part == "chorus"): continue
+		if not building and t in _without: continue
 		if bpm >= float(t.get("below", INF)) or bpm < float(t.get("above", 0.0)): continue
 		if filling and t.has("drum"): continue
-		_track(out, t, root, chorus)
+		_track(out, t, root, part)
 	if filling:
 		for what: String in plan.fills[_fill]: _drum(out, {drum = what, p = plan.fills[_fill][what], v = -4.0}, step - 8)
 	return out
+
+
+## "verse", "chorus" or "bridge". All out there are fewer verses.
+func part_now() -> String:
+	var letter: String = song.form[bar / 8 % song.form.length()]
+	if letter == "v" and level == 3 and bar / 8 % 4 != 0: return "chorus"
+	return {"v": "verse", "c": "chorus", "b": "bridge"}[letter]
+
+
+## The tracks of this level, with the drums of the groove and what only this song has.
+func _tracks() -> Array:
+	var all: Array = plan.levels[level]
+	var drums: Array = plan.grooves.get(_groove, {}).get(str(level), [])
+	if not drums.is_empty(): all = all.filter(func(t: Dictionary) -> bool: return not t.has("drum")) + drums
+	for t: Dictionary in song.get("more", []): if level >= int(t.from) and level <= int(t.to): all = all + [t]
+	return all
+
+
+func _choose() -> void:
+	_without = _tracks().filter(func(t: Dictionary) -> bool: return t.has("maybe") and randf() < 0.3) if variety else []
 
 
 func _drum(out: Array, t: Dictionary, i: int) -> void:
@@ -307,7 +396,7 @@ func _drum(out: Array, t: Dictionary, i: int) -> void:
 	out.append(["drums", what, t.get("v", 0.0) + linear_to_db(hard / 9.0) + randf_range(-0.8, 0.4), randf_range(0.985, 1.015), randf() * 0.004, ""])
 
 
-func _track(out: Array, t: Dictionary, root: int, chorus: bool) -> void:
+func _track(out: Array, t: Dictionary, root: int, part: String) -> void:
 	if t.has("once"):                          # a rising noise that ends with the change
 		if not _rose: out.append(["drums", t.once, t.v, clampf(t.long / maxf(_left, 0.1), 0.6, 3.0), 0.0, "once"])
 		_rose = true
@@ -318,16 +407,19 @@ func _track(out: Array, t: Dictionary, root: int, chorus: bool) -> void:
 	var on_player: String = t.get("on", "middle")
 	var v: float = t.get("v", 0.0) + randf_range(-0.7, 0.3)
 	if t.has("lead"):
-		if bar / 8 % 2 == 0 and not chorus: return
-		var line: Array = song.lead[bar % song.lead.size()]
+		if part == "verse": return
+		var line: Array = _tunes.solo if part == "bridge" else _tunes.lead
+		line = line[bar % line.size()]
+		var voice: String = song.get("voice", t.lead)
+		v += plan.voices.get(voice, 0.0)
 		for n: Array in line:                 # [step, degree of the scale, steps long]
 			var late: int = t.get("late", 0)            # an echo comes some steps later
 			if int(n[0]) + late == step:
-				_note(out, t.lead, int(song.tune) + _degree(int(n[1])), v, on_player, t.lead + str(late), 0.0, "")
+				_note(out, voice, int(song.tune) + _shift + _degree(n[1]), v, on_player, t.lead + str(late), 0.0, "")
 				out.append([on_player, "", 0.0, 1.0, float(n[2]) * 15.0 / bpm, t.lead + str(late)])
 		return
 	var pattern: String = t.p
-	if pattern.begins_with("$"): pattern = song[pattern.substr(1) + ("2" if chorus and song.has(pattern.substr(1) + "2") else "")]
+	if pattern.begins_with("$"): pattern = song[pattern.substr(1) + ("2" if part == "chorus" and song.has(pattern.substr(1) + "2") else "")]
 	var i := (step + (bar % 2) * 16) % pattern.length()
 	var c := pattern[i]
 	if c == "-": return
@@ -336,7 +428,7 @@ func _track(out: Array, t: Dictionary, root: int, chorus: bool) -> void:
 		if not t.get("rings", false): out.append([on_player, "", 0.0, 1.0, 0.0, track])
 		return
 	var low := int(t.get("low", 40))
-	var key := posmod(int(song.key) + root - low, 12) + low
+	var key := posmod(int(song.key) + _shift + root - low, 12) + low
 	match t.get("as", "root"):
 		"root":                                 # O open, x damped, o an octave higher, 5 the fifth
 			_note(out, t.damped if c == "x" and t.has("damped") else t.play, key + (12 if c == "o" else 7 if c == "5" else 0), v - (2.0 if c == "x" else 0.0), on_player, track, randf() * 0.006, t.get("take", ""))
