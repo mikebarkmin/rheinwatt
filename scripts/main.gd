@@ -993,7 +993,7 @@ func _make_sound(dt: float) -> void:
 
 
 ## Watts and cadence make the music: the watts say how wild it is, the cadence how fast. In a workout these are the prescribed ones, so that
-## the rider can follow the music; otherwise those of the rider. It builds up to a hard interval, a sprint or a race.
+## the rider can follow the music (a plan made easier keeps its wild parts); otherwise those of the rider. It builds up to a hard interval, a sprint or a race.
 func _make_music(dt: float) -> void:
 	tasting = maxf(tasting - dt, 0.0)
 	if state != State.RIDE:
@@ -1012,13 +1012,13 @@ func _make_music(dt: float) -> void:
 	if racing: part = 1000 if count > 0.0 else 1001
 	if workout.active() and not racing:
 		var s: Array = workout.steps[workout.index]
-		push = 1.05 if workout.testing() and workout.id == "twenty" else lerpf(s[2], s[3], clampf(workout.gone / s[1], 0.0, 1.0)) * workout.share_of(workout.index)
+		push = 1.05 if workout.testing() and workout.id == "twenty" else lerpf(s[2], s[3], clampf(workout.gone / s[1], 0.0, 1.0))
 		energy = Music.level_for(push)
 		soon = workout.left()
 		cadence = _asked_cadence(workout.index, push)
 		music.next_cadence = 0.0
 		if workout.index + 1 < workout.steps.size():
-			var share: float = workout.steps[workout.index + 1][2] * workout.share_of(workout.index + 1)
+			var share: float = workout.steps[workout.index + 1][2]
 			then = Music.level_for(share)
 			music.next_cadence = _asked_cadence(workout.index + 1, share)
 	else:
