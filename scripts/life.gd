@@ -32,8 +32,6 @@ var _spare: Array[Cyclist] = []
 var _segs := PackedInt32Array()         # where people may turn up, and how likely
 var _odds := PackedFloat32Array()
 var _tram_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
-var _trim_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
-var _paints := {}
 var _here := Vector3.ZERO
 var _speed := 0.0                        # of the rider
 var _ahead := Vector2.ZERO               # the way of the rider 165 and 290 m further on
@@ -131,6 +129,7 @@ class Mover:
 	var heard := false
 	var rung := false
 	var gone := false
+	var brake := 0.0                    # how brightly its brake lamps shine
 	var lead := -1.0                    # metres its tail keeps ahead of the rider while it is chased, below 0: rides as it likes
 
 
@@ -153,8 +152,6 @@ func _init() -> void:
 	_rng.randomize()
 	_tram_mat.set_shader_parameter("vertex_colors", true)
 	_tram_mat.set_shader_parameter("panes", Vector3(ShoreModels.PANE.r, ShoreModels.PANE.g, ShoreModels.PANE.b))
-	_trim_mat.set_shader_parameter("vertex_colors", true)
-	_trim_mat.set_shader_parameter("panes", Vector3(1.0, 0.984, 0.878))          # the headlamps
 	var line: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://city/map/rhine.json"))
 	for p: Array in line if line is Array else []:
 		stream.append(Vector3(p[0], p[2], p[1]))
@@ -372,6 +369,7 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 	# slower round corners
 	var bend := absf(angle_difference(m.path.pose(m.s, 2.0).basis.get_euler().y, m.path.pose(m.s + 9.0, 2.0).basis.get_euler().y))
 	goal = minf(goal, lerpf(m.top, 3.0, clampf(bend / 1.2, 0.0, 1.0)))
+	m.brake = move_toward(m.brake, 1.0 if goal < m.speed - 0.05 or m.speed < 0.3 else 0.0, dt * 5.0)
 	if m.lead < 0.0: m.speed = move_toward(m.speed, goal, dt * (1.0 if goal > m.speed else 2.6))
 	m.held = m.held + dt if m.speed < 0.3 else 0.0
 	m.s += m.speed * dt
@@ -392,7 +390,8 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 		c.transform = m.path.pose(m.s, 1.2)
 		if near < 90.0: c.pose(fmod(m.s / 5.2, 1.0) * TAU, fmod(m.s / 0.34, TAU))
 	else:
-		m.parts[0].transform = m.path.pose(m.s - 0.5, 1.7, 1.0)
+		m.parts[0].transform = m.path.pose(m.s - 0.5, 1.7, 1.0).rotated_local(Vector3.RIGHT, m.brake * minf(m.speed, 4.0) * 0.004)
+		Vehicles.drive(m.parts[0], m.s / 0.33, 1.0, m.brake)
 	if sound == null: return
 	if not m.heard and near < 32.0 and not m.parts[0] is Cyclist:
 		m.heard = true
@@ -512,14 +511,9 @@ func _new_car() -> bool:
 	m.top = 11.0 if net.kind[net.sway[m.path.seg]] < 5 else 7.5
 	m.speed = m.top
 	m.s = 1.0
-	var tone: String = Shore.KINDS.car[2][_rng.randi() % Shore.KINDS.car[2].size()]
-	if not _paints.has(tone):
-		_paints[tone] = Cyclist.cel(Color(tone), 0.0, 1.6)
-		_paints[tone].set_shader_parameter("vertex_colors", true)
-	var body := _model("car", _paints[tone])
-	var trim := _model("trim", _trim_mat)
-	trim.reparent(body, false)
-	m.parts.append(body)
+	var car := Vehicles.pick(_rng.randi_range(0, 99999), true)
+	m.parts.append(Vehicles.node(car[0], car[1]))
+	add_child(m.parts[0])
 	cars.append(m)
 	return true
 

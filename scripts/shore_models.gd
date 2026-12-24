@@ -11,8 +11,6 @@ const WOOD := Color("b08050")
 
 static func make(what: String, k: Furniture.Kit) -> void:
 	match what:
-		"car": _car(k)
-		"trim": _car_trim(k)
 		"trailer": _trailer(k)
 		"container": _container(k)
 		"sailboat": _sailboat(k)
@@ -125,46 +123,6 @@ static func _wheel(k: Furniture.Kit, x: float, z: float, r: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.disc(Transform3D(Basis(Vector3.UP, PI / 2.0 * s), Vector3(x * s, r, z)), r, 8, TYRE)
 		k.disc(Transform3D(Basis(Vector3.UP, PI / 2.0 * s), Vector3((x + 0.01) * s, r, z)), r * 0.55, 6, Color("aeb3bb"))
-
-
-## The painted body. Glass, wheels and lights are a model of their own, for they do not take the colour of the car.
-static func _car(k: Furniture.Kit) -> void:
-	_loft(k, 0.28, 0.62, Vector3(0.84, -2.1, 2.1), Vector3(0.88, -2.16, 2.16), Color.WHITE, Color.WHITE)
-	_loft(k, 0.62, 0.92, Vector3(0.88, -2.16, 2.16), Vector3(0.80, -2.08, 1.98), Color.WHITE, Color.WHITE)
-	_loft(k, 0.92, 1.43, Vector3(0.78, -1.86, 1.02), Vector3(0.62, -1.42, 0.28), Color.WHITE, Color.WHITE)
-	for s: float in [-1.0, 1.0]:
-		_box(k, s * 0.90, 0.95, 0.72, 0.16, 0.11, 0.10, Color.WHITE)      # mirrors
-
-
-static func _car_trim(k: Furniture.Kit) -> void:
-	_box(k, 0, 0.18, 0, 1.6, 0.14, 4.0, TYRE)
-	for z: float in [-1.32, 1.32]:
-		_wheel(k, 0.885, z, 0.32)
-	# a pane on the cabin: along its side or end from u0 to u1, up from v0 to v1
-	var low := [Vector3(-0.78, 0.92, -1.86), Vector3(0.78, 0.92, -1.86), Vector3(0.78, 0.92, 1.02), Vector3(-0.78, 0.92, 1.02)]
-	var high := [Vector3(-0.62, 1.43, -1.42), Vector3(0.62, 1.43, -1.42), Vector3(0.62, 1.43, 0.28), Vector3(-0.62, 1.43, 0.28)]
-	var pane := func(side: int, u0: float, u1: float, v0: float, v1: float, lean: float, off: float, c: Color) -> void:
-		var i := side
-		var j := (side + 1) % 4
-		var out: Vector3 = ((low[i] + low[j]) / 2.0 - Vector3(0, 0.92, -0.42)).normalized() * off
-		var q: Array[Vector3] = []
-		for p: Vector2 in [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1 + lean, v1), Vector2(u0 + lean, v1)]:
-			q.append((low[i] as Vector3).lerp(low[j], p.x).lerp((high[i] as Vector3).lerp(high[j], p.x), p.y) + out + Vector3.UP * 0.004)
-		k.face(q, out, c)
-	var shine := Color("8fb4d6")
-	for side: int in [0, 2]:           # rear window and windscreen
-		pane.call(side, 0.07, 0.93, 0.10, 0.90, 0.0, 0.012, GLASS)
-		pane.call(side, 0.24, 0.34, 0.10, 0.90, 0.12, 0.022, shine)
-	for side: int in [1, 3]:
-		for w: Array in [[0.12, 0.47], [0.52, 0.90]]:
-			pane.call(side, w[0], w[1], 0.10, 0.88, 0.0, 0.012, GLASS)
-		pane.call(side, 0.60, 0.66, 0.10, 0.88, 0.06, 0.022, shine)
-	for s: float in [-1.0, 1.0]:
-		_box(k, s * 0.62, 0.62, 2.12, 0.34, 0.14, 0.09, Color("fffbe0"))
-		_box(k, s * 0.66, 0.64, -2.13, 0.26, 0.18, 0.09, Color("d8262a"))
-	for z: float in [-1.0, 1.0]:       # bumpers and number plates
-		_box(k, 0, 0.30, z * 2.12, 1.66, 0.16, 0.10, Color("3a3f4a"))
-		_box(k, 0, 0.44, z * 2.14, 0.50, 0.12, 0.08, PALE)
 
 
 static func _trailer(k: Furniture.Kit) -> void:
