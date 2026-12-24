@@ -608,6 +608,7 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 			w0 -= 1
 		var long := a.distance_to(b)
 		var stone := StoneBridge.of(net, s) if path else {}
+		var railed := StoneBridge.railed(net, s)
 		var from := _mitre(s, net.sa[s], right, at_node)
 		var upto := _mitre(s, net.sb[s], right, at_node)
 		# where a path leaves the bridge nothing may stand across it
@@ -789,6 +790,8 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 				if road and near_end and _street_beyond(mid + o + e, out, s):
 					cuts.append_array(edges)
 					continue           # only a narrow island between two lanes that part or meet
+				if railed:
+					continue
 				fences.append([edges[0], edges[1], out, half, not solid or look.edge in ["tubes", "wall"], stone.get("rail", look.steel), d0, d1, ep, eq, silent[0]])
 			# a pier now and then, but not in the water and not on a street
 			if k % 9 == 4 and stone.is_empty() and not big.any(func(l): return Geometry2D.get_closest_point_to_segment(Vector2(mid.x, mid.z) + base, l[0], l[1]).distance_to(Vector2(mid.x, mid.z) + base) < l[2]):

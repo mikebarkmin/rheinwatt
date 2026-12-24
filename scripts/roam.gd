@@ -38,6 +38,12 @@ func _init(streets: Streets, start: int, street := "") -> void:
 	for e in range(net.first[start], net.first[start + 1]):
 		if _worth(e, street) > _worth(best, street):
 			best = e
+	if is_finite(net.facing):         # a sight one should see at once
+		var ahead := Vector2.UP.rotated(deg_to_rad(net.facing))
+		for e in range(net.first[start], net.first[start + 1]):
+			if _towards(start, e, ahead) > _towards(start, best, ahead):
+				best = e
+		net.facing = NAN
 	_go(net.to[best], net.eseg[best])
 	plan(0.0)
 
@@ -45,6 +51,10 @@ func _init(streets: Streets, start: int, street := "") -> void:
 func _worth(exit: int, street: String) -> int:
 	var seg := net.eseg[exit]
 	return net.rank(net.sway[seg]) + (1000 if street != "" and net.name_of(seg) == street else 0)
+
+
+func _towards(from: int, exit: int, ahead: Vector2) -> float:
+	return (net.flat(net.to[exit]) - net.flat(from)).normalized().dot(ahead)
 
 
 ## Keeps enough road ahead of distance d.

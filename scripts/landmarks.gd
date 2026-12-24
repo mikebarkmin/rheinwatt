@@ -269,6 +269,10 @@ const SITES := {
 	training_plane = {at = [51.289244, 6.750595], base = 36.3, far = false, reach = 63.0, tall = 14.1},
 	lauvenburg = {at = [51.233955, 6.654171], far = false, reach = 21.0, tall = 15.6, clear = [[-1.6, 13.0, 3.0], [-3.0, 7.6, 1.5], [13.5, -4.9, 1.5]]},
 	rheinufer = {bare = true, at = [51.228400, 6.770300], far = true, reach = 760.0, tall = 9.8, base = 28.0},
+	# scripts/landmarks_center.gd
+	koe = {center = true, bare = true, at = [51.223096, 6.778816], base = 34.0, far = false, reach = 366.0, tall = 8.2,
+		clear = [[3.5, -136.8, 1.5], [3.8, -148.6, 1.5], [0.2, 20.0, 1.5], [0.7, -5.1, 1.5], [-3.4, 179.0, 1.5], [-3.3, 171.6, 1.5], [6.9, -283.9, 1.5], [8.5, -362.5, 1.5], [6.6, -323.0, 1.5],
+			[2.2, 351.6, 1.5], [-6.7, 347.0, 1.5], [-15.8, 351.2, 1.5], [-7.0, 355.4, 1.5]]},
 	langst_ferry = {plot = false, at = [51.298443, 6.724793], base = 26.1, far = false, reach = 54.0, tall = 10.4},
 	belsen_pavillon = {at = [51.231496, 6.747300], base = 35.15, far = false, reach = 8.0, tall = 4.3},
 	hubertus = {at = [51.348155, 6.753301], base = 35.1, far = false, reach = 7.2, tall = 14.5},
@@ -363,8 +367,10 @@ static func site(id: String) -> Dictionary:
 			profile = f.deck.duplicate(true), piers = f.piers.duplicate(), pylons = f.pylons.duplicate()})
 		return out
 	out.merge({lat = s.at[0], lon = s.at[1], base = s.get("base", "ground"), reach = s.reach})
-	if s.has("bare"): return out          # stands on the land and replaces nothing
 	var mid := to_city(s.at[0], s.at[1])
+	if s.has("bare"):                     # stands on the land and replaces nothing but what it names
+		for c: Array in s.get("clear", []): out.rings.append(_circle(mid + Vector2(c[0], c[1]), c[2], 8))
+		return out
 	for r: PackedVector2Array in _plans(id):
 		var c := _middle(r)
 		out.replaces.append([mid + c, maxf(sqrt(absf(_area(r)) / PI) * 0.8, 3.0)])
@@ -412,6 +418,7 @@ static func meshes(id: String) -> Array:
 			var kit := Kit.new()
 			kit.fine = k == 0
 			if SITES[id].has("bridge"): _bridge(kit, id)
+			elif SITES[id].has("center"): Callable(LandmarksCenter, "_" + id).call(kit)
 			else: Callable(Landmarks, "_" + id).call(kit)
 			out[k] = kit.mesh()
 		_made[id] = out
