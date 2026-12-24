@@ -148,6 +148,7 @@ func _run() -> void:
 	main.set_music("rock")
 	main.load_route("res://routes/cloud_pass.gpx")
 	UI.select(main.ui.workouts, "vo2")
+	for what: String in ["power", "cadence"]: main.sensors.sources[what] = "sim"      # whatever this computer has chosen
 	main.start_ride()
 	for i in 30:
 		main._physics_process(1.0 / 60)
