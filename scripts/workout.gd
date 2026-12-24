@@ -108,11 +108,11 @@ func target() -> int:
 	if not active():
 		return 0
 	var s: Array = steps[index]
-	return roundi(_turned(index) * ftp * lerpf(s[2], s[3], gone / s[1]) / 5.0) * 5     # in steps of 5 W, so a trainer is not asked every second
+	return roundi(share_of(index) * ftp * lerpf(s[2], s[3], gone / s[1]) / 5.0) * 5     # in steps of 5 W, so a trainer is not asked every second
 
 
 ## Share of the planned power. Tests cannot be made easier, nor warming up harder.
-func _turned(i: int) -> float:
+func share_of(i: int) -> float:
 	if id in ["ramp", "twenty"]: return 1.0
 	return clampf(ease * (_by_pulse if steps[i][5].has("pulse") and i == index else 1.0), 0.5, 1.3)
 
@@ -221,7 +221,7 @@ func _rate() -> void:
 	if hard(index) and _held.size() >= 40:
 		var first := 10                       # the first five seconds are for changing the resistance
 		var n := (_held.size() - first) / 2
-		var goal := float(ftp * steps[index][2] * _turned(index))
+		var goal := float(ftp * steps[index][2] * share_of(index))
 		var r := {watts = 0.0, off = 0.0, cadence = 0.0, sway = 0.0, grade = 0, target = roundi(goal)}
 		for i in n:
 			r.watts += _held[first + i * 2] / n
@@ -271,7 +271,7 @@ func note(power: float) -> String:
 	var off := power - target()
 	var good := absf(off) <= maxf(0.06 * target(), 8.0)
 	var hint := Lang.t("on target") if good else Lang.t("%d W more", roundi(-off)) if off < 0.0 else Lang.t("%d W less", roundi(off))
-	var next := roundi(ftp * steps[index + 1][2] * _turned(index + 1) / 5.0) * 5 if index + 1 < steps.size() else 0
+	var next := roundi(ftp * steps[index + 1][2] * share_of(index + 1) / 5.0) * 5 if index + 1 < steps.size() else 0
 	var after: String = Lang.t("then %s  %d W", [Lang.low(steps[index + 1][0]), next]) if index + 1 < steps.size() else Lang.t("last one")
 	if advice.is_valid():
 		var now: String = advice.call(target())

@@ -992,10 +992,12 @@ func _make_sound(dt: float) -> void:
 	sound.update(dt, riding, engine.speed, sensors.cadence, surface, engine.shelter / group.SHELTER, engine.braking)
 
 
-## The music knows the plan: it builds up to a hard interval, a sprint or a race, and calms down afterwards.
+## Watts and cadence make the music: the watts say how wild it is, the cadence how fast. In a workout these are the prescribed ones, so that
+## the rider can follow the music; otherwise those of the rider. It builds up to a hard interval, a sprint or a race.
 func _make_music(dt: float) -> void:
 	tasting = maxf(tasting - dt, 0.0)
 	if state != State.RIDE:
+		music.effort = 0.85
 		music.update(dt, state == State.MENU and tasting > 0.0, 2, 88.0)
 		push = 0.0
 		return
@@ -1004,27 +1006,42 @@ func _make_music(dt: float) -> void:
 	var then := 0
 	var cadence: float = sensors.cadence
 	if sensors.is_lost("cadence") and sensors.power > 20.0: cadence = 85.0      # nobody measures it
-	push = lerpf(push, sensors.power / ui.ftp.value, 1.0 - exp(-dt / 8.0))
-	if workout.active():
-		var s: Array = workout.steps[workout.index]
-		energy = 3 if workout.testing() and workout.id == "twenty" else Music.level_for(lerpf(s[2], s[3], clampf(workout.gone / s[1], 0.0, 1.0)))
-		soon = workout.left()
-		if workout.index + 1 < workout.steps.size(): then = Music.level_for(workout.steps[workout.index + 1][2])
-		var rpm := workout.rpm_goal()
-		if rpm != Vector2i.ZERO and cadence >= 30.0: cadence = (rpm.x + rpm.y) / 2.0
-	else:
-		var uphill := route.mean_grade(engine.distance, engine.distance + 40.0) > 0.035
-		energy = mini(Music.level_for(push) + (1 if uphill and push > 0.6 else 0), 3)
-	if race.on or group.racing:
-		var count := race.countdown if race.on else group.countdown
-		energy = 1 if count > 0.0 else 3
-		soon = count if count > 0.0 else INF
-		then = 3
-	music.update(dt, not resting, energy, cadence, soon, then, voice.is_processing())
 	var part := workout.index if workout.active() else -1
+	var racing: bool = race.on or group.racing
+	var count: float = race.countdown if race.on else group.countdown
+	if racing: part = 1000 if count > 0.0 else 1001
+	if workout.active() and not racing:
+		var s: Array = workout.steps[workout.index]
+		push = 1.05 if workout.testing() and workout.id == "twenty" else lerpf(s[2], s[3], clampf(workout.gone / s[1], 0.0, 1.0)) * workout.share_of(workout.index)
+		energy = Music.level_for(push)
+		soon = workout.left()
+		cadence = _asked_cadence(workout.index, push)
+		music.next_cadence = 0.0
+		if workout.index + 1 < workout.steps.size():
+			var share: float = workout.steps[workout.index + 1][2] * workout.share_of(workout.index + 1)
+			then = Music.level_for(share)
+			music.next_cadence = _asked_cadence(workout.index + 1, share)
+	else:
+		music.next_cadence = 0.0
+		var share: float = sensors.power / ui.ftp.value
+		push = 1.05 if racing and part != music_step and count <= 0.0 else lerpf(push, share, 1.0 - exp(-dt / (4.0 if share > push else 7.0)))
+		energy = Music.level_for(push, music.level)
+		if racing:
+			soon = count if count > 0.0 else INF
+			then = 3
+			if count > 0.0: energy = mini(energy, 1)
+		elif push > 0.6 and route.mean_grade(engine.distance, engine.distance + 40.0) > 0.035: energy = mini(energy + 1, 3)
+	music.effort = push
+	music.update(dt, not resting, energy, cadence, soon, then, voice.is_processing())
 	if part != music_step:
 		music_step = part
 		music.hit()
+
+
+## The cadence a step of the workout asks for; one that suits the watts when it does not say.
+func _asked_cadence(index: int, share: float) -> float:
+	var more: Dictionary = workout.steps[index][5]
+	return (more.rpm[0] + more.rpm[1]) / 2.0 if more.has("rpm") else clampf(remap(share, 0.5, 1.0, 84.0, 92.0), 82.0, 95.0)
 
 
 func _place_rider(dt: float) -> void:
