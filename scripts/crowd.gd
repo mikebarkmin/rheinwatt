@@ -38,6 +38,8 @@ class Walker:
 	var wave := 0.0                     # seconds left
 	var place := -1                     # the seat: thing * 8 + number, or below -1 a group on the grass
 	var dog := -1
+	var gap := 0.0                      # metres from the rider
+	var owed := 0.0                     # seconds: far away every third picture is enough
 	var gone := false
 
 
@@ -58,6 +60,7 @@ var _taken := {}                        # seats and groups in use
 var _around := {}                       # cell of 3 m -> [x, z, radius] of what stands there
 var _drawn: Array[MultiMeshInstance3D] = []      # near, far, shadows
 var _luck := 0
+var _turn := 0
 var _dress: Dictionary = {}
 
 
@@ -129,12 +132,8 @@ func ground(p: Vector2) -> float:
 
 ## Is it grass there, with room for a blanket? Not on a way, in a house or on a steep bank.
 func meadow(p: Vector2, room: float) -> bool:
-	var chunk: Node3D = life.loaded.get(Vector2i((p / ChunkBuilder.SIZE).floor()))
-	if chunk == null: return false
-	if not chunk.has_meta("ground"): return false
-	var q := (p.posmod(ChunkBuilder.SIZE) * (OsmLand.PX / ChunkBuilder.SIZE)).floor()
-	var c: Color = (chunk.get_meta("ground") as Image).get_pixel(mini(int(q.x), OsmLand.PX - 1), mini(int(q.y), OsmLand.PX - 1))
-	if c.a > 0.5 and (c.g < c.r * 1.12 or c.g < c.b * 1.25): return false
+	var c: Variant = _tone(p)
+	if c == null or c.a > 0.5 and (c.g < c.r * 1.12 or c.g < c.b * 1.25): return false
 	var y := ground(p)
 	for k in 4:
 		if absf(ground(p + Vector2.from_angle(k * PI / 2.0) * room) - y) > room * 0.22: return false
@@ -142,6 +141,19 @@ func meadow(p: Vector2, room: float) -> bool:
 		var way := life.net.sway[s]
 		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, life.net.flat(life.net.sa[s]), life.net.flat(life.net.sb[s]))) < life.net.width[way] / 20.0 + room: return false
 	return not indoors(p)
+
+
+## Neither grass nor water.
+func _paved(p: Vector2) -> bool:
+	var c: Variant = _tone(p)
+	return c != null and c.a > 0.5 and c.g < c.r * 1.08 and c.b < c.r * 1.12
+
+
+func _tone(p: Vector2) -> Variant:
+	var chunk: Node3D = life.loaded.get(Vector2i((p / ChunkBuilder.SIZE).floor()))
+	if chunk == null or not chunk.has_meta("ground"): return null
+	var q := (p.posmod(ChunkBuilder.SIZE) * (OsmLand.PX / ChunkBuilder.SIZE)).floor()
+	return (chunk.get_meta("ground") as Image).get_pixel(mini(int(q.x), OsmLand.PX - 1), mini(int(q.y), OsmLand.PX - 1))
 
 
 func indoors(p: Vector2) -> bool:
@@ -173,6 +185,7 @@ func update(dt: float) -> void:
 		_wait = 0.16
 		for i in (int(want) if fresh else 1):
 			if walking < WALKING: _new_walker(0.0 if fresh else 85.0)
+	_turn += 1
 	var count := [0, 0, 0]
 	walking = 0
 	still = 0
@@ -180,9 +193,13 @@ func update(dt: float) -> void:
 	var eye := Vector2(here.x, here.z)
 	for i in range(people.size() - 1, -1, -1):
 		var w := people[i]
-		if w.path or w.with: _walk(w, dt)
-		else: _stay(w, dt)
+		w.owed += dt
+		if w.gap < 50.0 or (i + _turn) % 3 == 0:
+			if w.path or w.with: _walk(w, w.owed)
+			else: _stay(w, w.owed)
+			w.owed = 0.0
 		var gap := Vector2(w.pos.x, w.pos.z).distance_to(eye)
+		w.gap = gap
 		if w.path or w.with:
 			if gap > NEAR + 25.0 or gap < 0.9 and not life._way.is_empty() or walking > int(want) + 12: w.gone = true
 		elif gap > SEEN + 25.0: w.gone = true
@@ -194,7 +211,7 @@ func update(dt: float) -> void:
 		if w.path or w.with: walking += 1
 		else: still += 1
 		if w.dog >= 0: dogs.append(w)
-		_look(w, eye, gap, dt)
+		if gap < 50.0: _look(w, eye, gap, dt)
 		var stand := Transform3D(Basis(Vector3.UP, w.turn).scaled_local(Vector3(w.look.wide, 1.0, w.look.wide) * w.look.tall), w.pos - here)
 		var does := Color(w.phase, w.swing, w.legs + 4 * w.now + w.ease * 0.94, w.head)
 		var kind := 0 if gap < FACES else 1
@@ -553,6 +570,17 @@ func _busy_hands(w: Walker, what: String, sits: bool) -> void:
 ## Two or three who stand together on a square or in a pedestrian street.
 func _chat(c: Vector2) -> void:
 	var net := life.net
+	for go in 4:                                                   # out on a square
+		var q := c + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(35.0, SEEN)
+		if busy(q) < 3 or _rng.randf() > 0.10 + 0.07 * busy(q) or _around.has(Vector2i((q / 3.0).floor())): continue
+		var y := ground(q)
+		if not is_finite(y) or net.room(q) < 1.6 or indoors(q) or not _paved(q): continue
+		if absf(ground(q + Vector2(2, 0)) - y) > 0.25 or absf(ground(q + Vector2(0, 2)) - y) > 0.25 or life._off_way(Vector3(q.x, y, q.y)) < 2.4: continue
+		var id := -2 - (floori(q.x / 9.0) * 4096 + floori(q.y / 9.0) & 0xffffff)
+		if _taken.has(id): continue
+		_taken[id] = true
+		_ring(Vector3(q.x, y, q.y), 1 + int(_rng.randf() < 0.8) + int(_rng.randf() < 0.35) + int(_rng.randf() < 0.2), 0.5, id, false)
+		break
 	for go in 3:
 		if _segs.is_empty(): return
 		var k := _rng.randi() % _segs.size()

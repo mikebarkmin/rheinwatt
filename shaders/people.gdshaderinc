@@ -101,7 +101,7 @@ vec3 posed(Who w, vec3 p, int bone) {
 		p = vec3(0.0, 1.49, 0.0) + (p - vec3(0.0, 1.49, 0.0)) * (w.child == 1 ? 1.32 : 1.08);
 		p.xz /= mix(w.wide, 1.0, 0.3);              // stout people have no wider heads
 		float nod = (w.arms == 5 ? -0.42 : 0.0) + (w.old == 1 ? 0.30 : 0.0) + 0.03 * sin(w.phase * 2.0) * w.step + (w.arms == 2 ? 0.05 * sin(TIME * 3.1 + w.phase * 9.0) : 0.0) + (w.legs == 1 ? 0.10 : 0.0);
-		p.yz = vec2(1.50, 0.0) + turned(p.yz - vec2(1.50, 0.0), nod);
+		p.yz = vec2(1.50, 0.0) + turned(p.yz - vec2(1.50, 0.0), nod * smoothstep(1.30, 1.50, p.y));       // long hair hangs
 		p.xz = turned(p.xz, w.look);
 		p = upper(w, p, true);
 	} else if (bone == 8 || bone == 9) {
