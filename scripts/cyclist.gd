@@ -4,6 +4,8 @@ class_name Cyclist extends Node3D
 
 const CEL := preload("res://shaders/cel.gdshader")
 const INK := preload("res://shaders/ink.gdshader")
+const LENS := preload("res://shaders/bike_lamp.gdshader")
+const GLOW := preload("res://shaders/bike_glow.gdshader")
 const BB := Vector2(0.0, 0.28)        # bottom bracket
 const CRANK := 0.17
 const BLACK := Color("23273a")
@@ -27,6 +29,7 @@ var wheels: Array[Node3D] = []
 var cranks := Node3D.new()
 var pedals: Array[Node3D] = []
 var shoes: Array[Node3D] = []
+var front_lamp := Vector3.ZERO         # where the light comes from
 var screen_speed := Label3D.new()
 var screen_power := Label3D.new()
 
@@ -55,6 +58,7 @@ func _init(which := "road", figure := "woman", wear := {}) -> void:
 	kit = BikeKit.BIKES[bike]
 	_build_bike()
 	_build_cockpit()
+	_build_lamps()
 	_build_rider()
 	pose(0.0, 0.0)
 
@@ -111,6 +115,34 @@ func _build_cockpit() -> void:
 		l[0].position = Vector3(0, 0.0080, l[2])
 		unit.add_child(l[0])
 	show_on_computer("--", "--")
+
+
+## A white lamp below the computer and a red one on the seatpost, lit from the evening on, see Daylight.
+func _build_lamps() -> void:
+	front_lamp = P(kit.computer.x + 0.022, kit.computer.y - 0.036)
+	for x: Array in [[front_lamp, Vector3(0.034, 0.030, 0.066), Color("fff4d6"), 0.0], [P(kit.tail_lamp.x, kit.tail_lamp.y), Vector3(0.034, 0.056, 0.030), Color("ff1c22"), PI]]:
+		var lamp := Node3D.new()
+		lamp.position = x[0]
+		lamp.rotation.y = x[3]
+		add_child(lamp)
+		var body := MeshInstance3D.new()
+		body.mesh = Shape.soft_box(x[1], 0.3)
+		body.material_override = cel(BLACK, 0.0, 1.0)
+		var lens := MeshInstance3D.new()
+		lens.mesh = Shape.soft_box(Vector3(x[1].x * 0.82, x[1].y * 0.82, 0.010), 0.4)
+		lens.position.z = -x[1].z / 2.0
+		var glow := MeshInstance3D.new()
+		glow.mesh = QuadMesh.new()
+		glow.position.z = -x[1].z / 2.0 - 0.006
+		glow.extra_cull_margin = 3.0
+		glow.set_meta("glow", true)
+		for part: Array in [[lens, LENS], [glow, GLOW]]:
+			var m := ShaderMaterial.new()
+			m.shader = part[1]
+			m.set_shader_parameter("tint", x[2])
+			part[0].material_override = m
+			part[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for n: Node3D in [body, lens, glow]: lamp.add_child(n)
 
 
 func _cable(path: Array, side: int) -> void:

@@ -4,6 +4,7 @@ class_name BikeKit
 
 ## Part -> look, by group. A group is one mesh, models/BIKE_GROUP.res.
 ## places: where the CAD assembly holds the parts that have their own axes (mm, CAD axes).
+## tail_lamp: the red light, right behind the seatpost.
 ## Positions are (forward, up) or (forward, up, right), in metres. Cables are listed for the right side;
 ## "both" are mirrored to the left.
 const BIKES := {
@@ -11,7 +12,7 @@ const BIKES := {
 		"name": "Road bike, red and white",
 		"mass": 9.0,
 		"rear": Vector2(-0.42, 0.34), "front": Vector2(0.60, 0.34), "wheel": 0.340,
-		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937),
+		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937), "tail_lamp": Vector2(-0.192, 0.800),
 		"label": "CYCLORIDE",
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.575, 0.872, 0.13), Vector3(0.535, 0.845, 0.06), Vector3(0.448, 0.770, 0.012)]],
 		"single": [],
@@ -51,7 +52,7 @@ const BIKES := {
 		"mass": 10.3,
 		"rough": 0.5,             # its tyres lose half as much on gravel and stones
 		"rear": Vector2(-0.437, 0.344), "front": Vector2(0.597, 0.344), "wheel": 0.344,
-		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961),
+		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961), "tail_lamp": Vector2(-0.203, 0.800),
 		"label": "",
 		"both": [
 			[Vector3(0.470, 0.912, 0.088), Vector3(0.548, 0.878, 0.074), Vector3(0.500, 0.800, 0.046), Vector3(0.366, 0.718, 0.0225)],

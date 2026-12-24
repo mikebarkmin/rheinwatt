@@ -42,9 +42,12 @@ func load_best(route: Route, who: String, figure: Cyclist) -> void:
 	Cyclist.folder = ""
 	bike.show_on_computer("", "")
 	for n: Node in bike.find_children("*", "GeometryInstance3D", true, false):
-		if n is MeshInstance3D and n.mesh:
+		if n.has_meta("glow"):
+			n.hide()
+		elif n is MeshInstance3D and n.mesh:
 			for k in n.mesh.get_surface_count():
 				n.set_surface_override_material(k, pale)
+			n.material_override = null
 		elif n is not MeshInstance3D:
 			n.hide()
 		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

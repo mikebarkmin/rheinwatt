@@ -479,7 +479,7 @@ func _process(dt: float) -> void:
 	else:
 		_place_camera(dt)
 	_make_sound(dt)
-	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), route.origin, state in [State.RIDE, State.PAUSE])
+	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
 	if state != State.PAUSE:
 		life.update(dt, Streets.shared() if world.town else null, route, shown_distance, state == State.RIDE, fly.pos if state == State.FLY else null)

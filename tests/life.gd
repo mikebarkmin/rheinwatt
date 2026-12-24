@@ -103,5 +103,13 @@ func _run() -> void:
 	main.set_time("day")
 	main._load_settings()
 	_check(main.world.daylight.mode == "night", "the time of day is remembered")
+	main._leave()
+	var day: Daylight = main.world.daylight
+	var ahead := true
+	for who: Cyclist in [main.rider] + main.group.bikes:
+		if who.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("glow")).size() != 2: ahead = false
+	_check(ahead, "every bicycle has a front and a rear lamp")
+	day.update(0.1, Vector3.ZERO, Basis(), main.rider.front_lamp, Vector2.ZERO, true)
+	_check(day.beam.visible and day.beam.global_position.z < -main.rider.kit.computer.x - 0.04 and day.beam.global_position.y < main.rider.kit.computer.y, "the light starts in front of the bike computer")
 	print("SOMETHING FAILED" if failed else "ALL CHECKS PASSED")
 	quit(1 if failed else 0)

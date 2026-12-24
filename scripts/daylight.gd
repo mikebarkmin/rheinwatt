@@ -17,7 +17,7 @@ const LAMPS := [0, 1, 2, 14, 15, 16]      # numbers in Furniture.KINDS
 var mode := "day"
 var look: Dictionary = LOOKS.day
 var sun := DirectionalLight3D.new()
-var beam := SpotLight3D.new()      # on the handlebar
+var beam := SpotLight3D.new()      # the front lamp of the bicycle
 var pools: Array[OmniLight3D] = []
 var _air: Environment
 var _wait := 0.0
@@ -91,8 +91,8 @@ func density() -> float:
 	return 1.0 / float(look.air)
 
 
-## at: the rider in the world, origin: of the route. The nearest lamps light up the street.
-func update(dt: float, at: Vector3, bike: Basis, origin: Vector2, riding: bool) -> void:
+## at: the rider in the world, lamp: the front lamp on the bicycle, which shines from there and so lights nothing behind it, origin: of the route. The nearest lamps light up the street.
+func update(dt: float, at: Vector3, bike: Basis, lamp: Vector3, origin: Vector2, riding: bool) -> void:
 	_wait -= dt
 	if mode == "clock" and _wait < -60.0:
 		apply(outside())
@@ -100,7 +100,7 @@ func update(dt: float, at: Vector3, bike: Basis, origin: Vector2, riding: bool) 
 	beam.visible = dark > 0.0 and riding
 	beam.light_energy = 2.2 * dark
 	if beam.visible:
-		beam.global_transform = Transform3D(bike, at + bike * Vector3(0, 0.95, -0.55)).rotated_local(Vector3.RIGHT, -0.055)
+		beam.global_transform = Transform3D(bike, at + bike * (lamp + Vector3(0, 0, -0.05))).rotated_local(Vector3.RIGHT, -0.055)
 	if _wait > 0.0:
 		return
 	_wait = 0.3 if mode != "clock" else _wait

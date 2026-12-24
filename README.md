@@ -122,7 +122,7 @@ to the usual training sites as a virtual ride.
 - **Slipstream:** close behind another cyclist you need clearly less power. The card shows when you are in it.
 - **Sound:** tyres, wind, freewheel, birds and leaves, the city, gulls and water by the Rhine. The slider is in the menu.
 - **Time of day:** misty morning, midday, evening sun, night, or as it is outside now. At night windows, shops, street
-  lamps, trams and your own front light are on.
+  lamps and trams are lit. Every bicycle has a white front and a red rear lamp, lit from the evening on.
 
 In the city the streets are alive: trams on their rails, people on pavements and promenades, now and then a cyclist or a car
 coming the other way, and ships on the Rhine. They all keep out of your way.
