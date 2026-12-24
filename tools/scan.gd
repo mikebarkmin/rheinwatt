@@ -239,6 +239,20 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 			var foot := Vector2(net.masts[i], net.masts[i + 1]) + right * off
 			if Things.inside_house(foot, walls) < 0:      # Trams leaves the others out
 				_thing("tram mast", foot, 0.1, segs, homes, boxes, marks)
+	# --- bridges too low over what is not ridden: motorways, railways; and footbridges too low over the lane
+	for t: int in net.inside(box):
+		if net.sride[t] == 1 or net.has_flag(t, Streets.TUNNEL) or net.kinds[net.kind[net.sway[t]]] == "subway":
+			continue
+		for s: int in segs:
+			if net.has_flag(s, Streets.BRIDGE) == net.has_flag(t, Streets.BRIDGE) or net.sa[s] in [net.sa[t], net.sb[t]] or net.sb[s] in [net.sa[t], net.sb[t]]:
+				continue
+			var x: Variant = Geometry2D.segment_intersects_segment(net.flat(net.sa[s]), net.flat(net.sb[s]), net.flat(net.sa[t]), net.flat(net.sb[t]))
+			if x == null or not box.has_point(x):
+				continue
+			var over := s if net.has_flag(s, Streets.BRIDGE) else t
+			var gap: float = _on(over, x)[1] - _on(t if over == s else s, x)[1]
+			if absf(gap) < (3.0 if net.kind[net.sway[t]] in [14, 15, 16, 17, 18, 19] else 3.8):
+				_note("bridge_too_low", 3, x, _on(s, x)[1], s, "only %.1f m between a bridge and the %s below" % [gap, net.kinds[net.kind[net.sway[t if over == s else s]]]])
 	# --- streets that cross without a junction, and bridges too low to pass below
 	for i in segs.size():
 		for k in range(i + 1, segs.size()):
