@@ -164,7 +164,8 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
   pedals (one leg below 72 rpm, unless it is calm). The watts, as a share of your FTP, set how wild it is: four levels from calm (piano, bass, a quiet beat) to
   all out, and within them it gets louder and brighter with every watt. In a workout the prescribed watts and cadence lead and you follow the
   music; steps without a cadence get 84 rpm when easy up to 92 when hard. Everywhere else it follows your own legs. Before a hard interval
-  or a race the music builds up, and the chorus begins with it. It gets quieter while the cues are spoken.
+  or a race the music builds up, and the chorus begins with it. After it the music winds down over four bars, or two in
+  a short recovery. It gets quieter while the cues are spoken.
   Each style has twelve songs with verse, chorus, bridge and solo. They come in any order, and in another key when they return.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.

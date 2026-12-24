@@ -5,6 +5,7 @@ class_name Music extends Node
 ## A genre has two files: music/rock.notes, its songs, written by tools/compose.py; and music/rock.kit, its instruments, made by
 ## tools/make_music.py.
 ##
+## After something hard the music does not just stop: four bars of their own ring out, slow down and lead into the calm part.
 ## A song has parts of eight bars: verse (V), chorus (C), bridge (B), solo (S). Each is there for five efforts: 0 calm, 1 rolling, 2 pushing,
 ## 3 all out, and all out for slow legs. A hard interval begins with a chorus, after two bars that build up to it.
 ## A bar has 16 steps. Notes are given to the audio engine a little before they are due, each with just enough silence in front,
@@ -63,6 +64,9 @@ var _since := 0                     # bars on this level
 var _hit := false                   # a new part begins with the next beat
 var _skip := false
 var _up := 0                        # how far the build-up is, in steps
+var _fall := -1                     # how far the way down is, in steps
+var _way := []                      # its bars
+var _from := 88.0                   # the tempo it began with
 var _queue := []                    # songs still to come
 var _heard := {}                    # song -> how often
 var _shift := 0
@@ -276,10 +280,12 @@ func follow(dt: float, energy: int, cadence: float, soon := INF, then := 0) -> v
 		_steady = lerpf(_steady, cadence, 1.0 - exp(-dt / 4.0))
 		if absf(_steady - rpm) > 2.0: rpm = _steady        # small changes would only make the beat nervous
 	var goal := beat_of(rpm)
-	bpm = goal if absf(goal - bpm) > 30.0 else move_toward(bpm, goal, dt * 3.0)
+	if _fall >= 0: bpm = _from * pow(goal / _from, smoothstep(0.0, 0.85, float(_fall) / (16 * _way.size())))
+	elif not (_hit and _want < level): bpm = goal if absf(goal - bpm) > 30.0 else move_toward(bpm, goal, dt * 3.0)
 	_soon = then
 	_left = soon
 	building = then >= 2 and then > level and soon < 2.0 * 240.0 / bpm
+	if building: _fall = -1
 
 
 ## Beats a minute for a cadence: one for each turn of the pedals, or one for each leg when that would be too slow. Calm music may be slow.
@@ -293,7 +299,21 @@ func beat_of(cadence: float) -> float:
 func hit() -> void:
 	_hit = _want != level or _since > 0        # unless the build-up has just brought it
 	_dropped = false
-	if _asked >= 30.0: _tempo(_asked)
+	if _asked < 30.0: return
+	if _hit and _want < level:                 # down it goes slowly
+		_steady = _asked
+		rpm = _asked
+	else: _tempo(_asked)
+
+
+## Begins the bars that lead down, if it is a long way: all four, or two when it soon gets hard again.
+func _sink(to: int) -> bool:
+	if to >= level or level - to < 2 and to > 0: return false
+	_from = bpm
+	_fall = 0
+	_way = [song.fall[0], song.fall[3]] if _soon >= 2 and _left < 25.0 else song.fall
+	_go("V")
+	return true
 
 
 ## The new tempo at once.
@@ -325,6 +345,7 @@ func _silence() -> void:
 	_clock.stop()
 	on = false
 	_ready_notes.clear()
+	_fall = -1
 	_held.clear()
 	_ends.clear()
 
@@ -344,7 +365,7 @@ func _colour(dt: float) -> void:
 		_echo.tap2_delay_ms = beat * 1.5
 	_echo.tap1_level_db = -10.0 if song.get("echo", false) else -15.0
 	_echo.tap2_level_db = -14.0 if song.get("echo", false) else -20.0
-	_drive = lerpf(_drive, clampf((effort - 0.45) / 0.6, 0.0, 1.0), 1.0 - exp(-dt / 1.5))
+	_drive = lerpf(_drive, clampf((effort - 0.45) / 0.6, 0.0, 1.0), 1.0 - exp(-dt / (4.0 if _fall >= 0 else 1.5)))
 	for bus: String in ["MusicKick", "MusicDrums", "MusicLeft", "MusicRight"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), lerpf(-2.0, 0.5, _drive))
 	var open: Array = plan.get("filter", [18000, 18000, 18000, 18000])
 	var where := _drive * 3.0
@@ -355,6 +376,9 @@ func _colour(dt: float) -> void:
 ## Seconds to the next step; and moves on to it.
 func next_step() -> float:
 	step += 1
+	if _fall >= 16 * _way.size():
+		_fall = -1
+		bar = -1                # the calm part begins
 	if step >= 16:
 		step = 0
 		bar += 1
@@ -386,6 +410,9 @@ func notes() -> Array:
 	var drop := building and _up >= 32 and step % 4 == 0
 	if (_hit or drop or _skip) and step % 4 == 0:
 		var other := _skip
+		var down := false
+		_fall = -1
+		if not other and not drop: down = _sink(_want)
 		_skip = false
 		_hit = false
 		level = _soon if drop else level if other else _want
@@ -395,10 +422,11 @@ func notes() -> Array:
 		if other: _next_song()
 		if other and level < 2: _since = 0
 		elif other: _go("C")
-		else: _go("C" if level > 1 else "VB")
+		elif not down: _go("C" if level > 1 else "VB")
 		if level > 1: for what: String in ["crasha", "crash", "impact"]: if _kit.has(what): out.append(["drums", what, -3.0, 1.0, 0.0, "", 0.0, 0.0])
 	elif step == 0 and _want != level and not building and _since >= (UP if _want > level else DOWN):
 		if _want > level: for what: String in ["crasha", "crash"]: if _kit.has(what): out.append(["drums", what, -4.0, 1.0, 0.0, "", 0.0, 0.0])
+		_sink(_want)
 		level = _want
 		_since = 0
 	var which: int
@@ -407,8 +435,12 @@ func notes() -> Array:
 		at = _up % 16
 		which = int(song.build[clampi(_up / 16, 0, 1)])
 		_up += 1
+	elif _fall >= 0:
+		which = int(_way[mini(_fall / 16, _way.size() - 1)])
+		_fall += 1
 	else: which = int(song.parts[part].levels[4 if level == 3 and _legs else level][bar])
 	var long := 15.0 / bpm / 240.0                  # seconds for a 3840th of a bar
+	if _fall >= 0: long *= 1.0 + 0.25 * clampf(bpm / beat_of(rpm) - 1.0, 0.0, 1.0)      # it gets slower while they sound
 	for n: PackedInt32Array in _bar(which)[at]: _note(out, n, long)
 	return out
 

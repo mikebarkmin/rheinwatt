@@ -311,6 +311,36 @@ def rock_build(self):
     return self.notes
 
 
+def only(self, first, end, play, fade=0.0):
+    """What play() adds, but only from one bar to another; and fade dB softer with each bar."""
+    n = len(self.notes); play(); self.notes[n:] = [(t, k, w, p, db - fade * (t / BAR - first), line) for t, k, w, p, db, line in self.notes[n:] if first * BAR - 40 <= t < end * BAR - 40]
+
+
+def fall_chords(self): return (self.chords["C"][:16] * 2 + self.chords["V"][96:128]) * 2
+
+
+def slow_theme(self): return [(2 * at, d, 2 * k) for at, d, k in tune(self.s["c"]) if at < 16]
+
+
+def rock_fall(self):
+    """Four bars out of something hard into something calm: a last stroke that rings, the theme of the chorus at half speed over slow drums,
+    then the quiet instruments take over. The player lets the tempo sink meanwhile. In short recoveries only the first and the last bar."""
+    s = self.s; self.notes = []; ch = fall_chords(self); mine = "clean" if s["soft"] == "clean" else "piano"
+    for n in ("crasha", "crashb", "kick", "snare", "floor"): drum(self, 0, 0, n, "X", -2 if n == "crashb" else 0)
+    for bar, k, sn, h, db in ((0, "------x---x-----", "--------X-------", "----X---X---X---", -1), (1, "x-----x---------", "--------X-------", "X---x---X---x---", -5)):
+        for name, p in (("kick", k), ("snare", sn), ("ride", h)): [drum(self, bar, i, name, c, db) for i, c in struck(p) if not (bar and i >= 12)]
+    for i, n in ((12, "tomm"), (13, "toml"), (14, "floor")): drum(self, 1, i, n, "x", -5)
+    for bar in (2, 3): drum(self, bar, 0, "kick", "x", -5); drum(self, bar, 8, "stick", "x", -3); [drum(self, bar, i, "pedal", "x", -4) for i in (4, 12)]
+    drum(self, 3, 14, "half", "o")
+    only(self, 0, 2, lambda: play_strum(self, ch, "X---------------", -1, "crunch"), 5)
+    only(self, 0, 2, lambda: bass_line(self, ch, "r---------------", "bass", 0), 3)
+    only(self, 2, 4, lambda: bass_line(self, ch, "r-------------a-", "finger", -4))
+    only(self, 0, 4, lambda: play_pad(self, ch, "strings", 0), 1.2)
+    only(self, 0, 2, lambda: play_tune(self, slow_theme(self), "lead", -1, ch, "bend"), 2.5)
+    only(self, 1, 2, lambda: play_arp(self, ch, s["arp"], mine, -6, 52)); only(self, 2, 4, lambda: play_arp(self, ch, s["arp"], mine, -2, 52))
+    return self.notes
+
+
 # name: (bus, sound, take, dB in the mix, seconds to fade; -1: played so fast that it lasts as long as the note)
 ROCK = {**{n: ("drums", n, "", d, 0) for n, d in dict(kicka=-4, kickb=-4, snarea=-1, snareb=-1, snarec=-1, ghosta=0, ghostb=0, stick=0, hata=0, hatb=0, pedal=0, half=-2.5, open=-5.5, crasha=-5, crashb=-5, ride=-2, bell=-3, tomh=-2, tomm=-2, toml=-1, floor=-1, splash=-4).items()}, "back": ("drums", "back", "", -5, -1),
         **{f"{n}{side}": (bus, n, take, d, .05) for n, d in dict(pow=-4, maj=-5, min=-5, sus=-5, mut=-4, chug=-6, amaj=-3, amin=-3).items() for side, bus, take in (("l", "left", "a"), ("r", "right", "b"))},
@@ -445,8 +475,24 @@ def techno_build(self):
     return self.notes
 
 
+def techno_fall(self):
+    """The same for the machines: the stabs echo away, the bass drum lets go, and the pad stays."""
+    s = self.s; self.notes = []; ch = fall_chords(self)
+    for n in ("impact", "crash", "fall"): self.put(0, n, 0, -2, loose=0)
+    for bar, k, h, c, db in ((0, "X---X---X---X---", "--x---x---x---x-", "----X-------X---", -1), (1, "X-------X-------", "--x-------x-----", "------------x---", -4)):
+        for name, p in (("kick", k), ("hat", h), ("clap", c)): [beat(self, 16 * bar + i, name, sign, db) for i, sign in struck(p)]
+    for bar in (2, 3): [beat(self, 16 * bar + i, "soft", "x", -3) for i in ((0, 8) if bar == 2 else (0, 4, 8, 12))]
+    for bar in (1, 2, 3): [beat(self, 16 * bar + i, "shake", "x", -4) for i in (2, 6, 10, 14)]
+    only(self, 0, 2, lambda: near_chords(self, ch, "X--x--x---x--x--", s.get("chords", "stab"), 0, 57, 76, 4), 7)
+    only(self, 0, 4, lambda: bass_line(self, ch, "r---------------", "reese", -3), 2)
+    only(self, 0, 4, lambda: play_pad(self, ch, s["pad"], 1, 55, 76, 4), .8)
+    only(self, 0, 2, lambda: play_tune(self, slow_theme(self), s["voice"], 0, ch), 3)
+    only(self, 2, 4, lambda: near_chords(self, ch, "x-----------x---", "tines", -5, 60, 79, 3))
+    return self.notes
+
+
 TECHNO = {**{n: (b, n, "", d, 0) for n, b, d in (("kick", "kick", -3), ("hard", "kick", -8), ("soft", "kick", -2), ("clapa", "drums", 0), ("clapb", "drums", 0), ("snare", "drums", -2), ("hata", "drums", 4), ("hatb", "drums", 4), ("open", "drums", 1), ("ride", "drums", 1), ("shake", "drums", 5),
-              ("rim", "drums", 0), ("congaa", "drums", -2), ("congab", "drums", -2), ("congac", "drums", -2), ("crash", "drums", -3), ("fall", "drums", -3))},
+              ("rim", "drums", 0), ("congaa", "drums", -2), ("congab", "drums", -2), ("congac", "drums", -2), ("crash", "drums", -3), ("fall", "drums", -3), ("impact", "drums", -5))},
           "back": ("drums", "back", "", -6, -1), "rise": ("drums", "rise", "", -4, -1), "bass": ("bass", "bass", "", -3, .03), "reese": ("bass", "reese", "", -3, .12), "rumble": ("bass", "rumble", "", -5, .05),
           "acid": ("tones", "acid", "", -1, .04), "squelch": ("tones", "squelch", "", -1, .04), "stab": ("tones", "stab", "", -3, .2), "pad": ("tones", "pad", "", -5, .6), "strings": ("tones", "strings", "", -5, .5), "choir": ("tones", "choir", "", -6, .5), "piano": ("tones", "piano", "", -6, .3), "tines": ("tones", "tines", "", -6, .3),
           "arp": ("tones", "pluck", "", -2, .2), "glass2": ("tones", "glass", "", -4, .2), **{n: ("lead", n, "", d, f) for n, d, f in (("super", -1, .16), ("pluck", 1, .2), ("glass", 1, .25), ("square", -2, .10))}, "lead2": ("lead", "super", "", -2, .16)}
@@ -470,7 +516,7 @@ def check(song, spec):
     return out
 
 
-def write(genre, specs, band, instruments, parts, build, head):
+def write(genre, specs, band, instruments, parts, build, fall, head):
     names = list(instruments); pool, blob, songs, wrong, count = {}, [], [], [], 0
     def bars(notes, many):
         rows = [[] for _ in range(many)]
@@ -489,7 +535,7 @@ def write(genre, specs, band, instruments, parts, build, head):
             c = seen.get(p, 0); seen[p] = c + 1; levels = []
             for level in range(5): got = parts(song, p, level, c, i == len(spec["form"]) - 1); count += len(got); levels.append(bars(got, 8))
             out.append(dict(kind=p, levels=levels))
-        songs.append(dict(name=spec["name"], parts=out, build=bars(build(song), 2), **({"echo": spec["echo"]} if "echo" in spec else {})))
+        songs.append(dict(name=spec["name"], parts=out, build=bars(build(song), 2), fall=bars(fall(song), 4), **({"echo": spec["echo"]} if "echo" in spec else {})))
     raw = b"".join(blob); at = np.cumsum([0] + [len(b) // 8 for b in blob]).tolist()
     top = dict(head, instruments=[dict(name=n, bus=b, sound=s, take=t, fade=f) for n, (b, s, t, _, f) in instruments.items()], songs=songs, bars=at, size=len(raw))
     (ROOT / "music").mkdir(exist_ok=True); (ROOT / f"music/{genre}.notes").write_bytes(json.dumps(top, ensure_ascii=False, separators=(",", ":")).encode() + b"\n" + zlib.compress(raw, 9))
@@ -499,5 +545,5 @@ def write(genre, specs, band, instruments, parts, build, head):
 
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT / "tools")); want = sys.argv[1:] or ["rock", "techno"]
-    if "rock" in want: from songs_rock import SONGS; write("rock", SONGS, "rock", ROCK, rock_part, rock_build, dict(legs_below=72, filter=[9000, 13000, 17000, 18000]))
-    if "techno" in want: from songs_techno import SONGS; write("techno", SONGS, "techno", TECHNO, techno_part, techno_build, dict(legs_below=72, gain=2.0, filter=[4500, 9000, 14000, 18000]))
+    if "rock" in want: from songs_rock import SONGS; write("rock", SONGS, "rock", ROCK, rock_part, rock_build, rock_fall, dict(legs_below=72, filter=[9000, 13000, 17000, 18000]))
+    if "techno" in want: from songs_techno import SONGS; write("techno", SONGS, "techno", TECHNO, techno_part, techno_build, techno_fall, dict(legs_below=72, gain=2.0, filter=[4500, 9000, 14000, 18000]))

@@ -37,7 +37,7 @@ func _run() -> void:
 		var short := []
 		var many := [0, 0, 0, 0]
 		for s: Dictionary in m.plan.songs:
-			if s.parts.size() != 8 or s.build.size() != 2: short.append(s.name)
+			if s.parts.size() != 8 or s.build.size() != 2 or s.fall.size() != 4: short.append(s.name)
 			for p: Dictionary in s.parts:
 				for level in 5:
 					var bars: Array = p.levels[level]
@@ -103,6 +103,21 @@ func _run() -> void:
 	m.hit()
 	_check(absf(m.bpm - 112.0) < 1.0, "and keeps it")
 	m.next_cadence = 0.0
+	m.follow(0.1, 0, 60.0, INF, 0)
+	m.hit()
+	while m.step % 4 != 0: m.next_step()
+	var tempo := []
+	for i in 80:
+		m._due = 0.0
+		m._now = 0.0
+		m.notes()
+		m.next_step()
+		m.follow(15.0 / m.bpm, 0, 60.0)
+		tempo.append(m.bpm)
+		if i == 63: _check(m._fall < 0 and m.bar == 0 and m.step == 0 and m.song.parts[m.part].kind == "V", "after four bars the calm part begins")
+	var worst_jump := 0.0
+	for i in range(1, tempo.size()): worst_jump = maxf(worst_jump, tempo[i - 1] / tempo[i])
+	_check(tempo[8] > 100.0 and absf(tempo[-1] - 60.0) < 2.5 and worst_jump < 1.05, "after a sprint it slows down gently: %.0f, %.0f, %.0f, %.0f" % [tempo[0], tempo[16], tempo[32], tempo[-1]])
 	for i in 80: m.follow(0.1, 3, 0.0)
 	_check(m._want == 0, "it calms down when nobody pedals")
 	# the real thing: is it heard, and on time?
