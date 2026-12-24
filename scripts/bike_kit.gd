@@ -49,6 +49,7 @@ const BIKES := {
 	"cross": {
 		"name": "Cross bike, grey and orange",
 		"mass": 10.3,
+		"rough": 0.5,             # its tyres lose half as much on gravel and stones
 		"rear": Vector2(-0.437, 0.344), "front": Vector2(0.597, 0.344), "wheel": 0.344,
 		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961),
 		"label": "",

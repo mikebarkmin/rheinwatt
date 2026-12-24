@@ -23,8 +23,8 @@ They appear in the route list by date. The export and `my_rides/` stay on your c
 "Simulated" lets you try everything without hardware.
 
 There are two bikes: a red and white road bike and a grey and orange cross bike. The game
-remembers your choice. The cross bike counts as 1.3 kg heavier (10.3 kg instead of 9 kg);
-tyres and air resistance are the same for both.
+remembers your choice. The cross bike counts as 1.3 kg heavier (10.3 kg instead of 9 kg), but loses only
+half as much on gravel and cobbles; on asphalt both roll the same.
 
 There are also two riders, a woman and a man. Either can ride either bike, and the choice is
 remembered too. It only changes the look; your weight is a setting of its own.
@@ -87,6 +87,8 @@ The server can take a minute; until then the land is plain. The switch is off by
 | R | Choose which cyclist you meet next |
 | F | Call a cyclist; when they are there: follow or leave |
 | S | Start or cancel a sprint while somebody is there |
+| M | Sound off and on |
+| L | Next time of day |
 | F3 | Fly mode, see below |
 | F11 | Full screen |
 
@@ -109,7 +111,28 @@ The road edges show the gradient where it is not flat: blue is downhill, then ye
 and red. On manual bikes, a banner suggests resistance changes during free riding.
 
 Rides are saved as CSV, one row per second, in
-`~/.local/share/godot/app_userdata/Cycloride/rides/`.
+`~/.local/share/godot/app_userdata/Cycloride/rides/`, and as FIT activities in `rides/fit/` there, which you can upload
+to the usual training sites as a virtual ride.
+
+## How it feels
+
+- **Ground:** gravel and cobbles slow you down a little, sound different and shake the view in first person
+  (**Rough roads shake** in the menu turns that off).
+- **Bends:** the bicycle brakes by itself before a sharp bend and never pushes you faster than your power does.
+- **Slipstream:** close behind another cyclist you need clearly less power. The card shows when you are in it.
+- **Sound:** tyres, wind, freewheel, birds and leaves, the city, gulls and water by the Rhine. The slider is in the menu.
+- **Time of day:** misty morning, midday, evening sun, night, or as it is outside now. At night windows, shops, street
+  lamps, trams and your own front light are on.
+
+In the city the streets are alive: trams on their rails, people on pavements and promenades, now and then a cyclist or a car
+coming the other way, and ships on the Rhine. They all keep out of your way.
+
+## Reasons to come back
+
+- **Your best ride:** on a GPX route a pale figure rides your best time so far, and the display shows how far you are ahead or behind.
+- **Timed stretches:** bridges, climbs and long straight roads in the city are timed in both directions, in free roam as well.
+  Each rider profile keeps its own best times.
+- **Workouts:** choose one under **Sensors**. The steps follow your FTP, a compatible trainer holds the power (ERG), and nobody interrupts you.
 
 ## Meeting other cyclists
 
@@ -199,7 +222,7 @@ To check both sensors without the game, use one of these commands.
   measured deck for the bridge and the road up to it, and brings streets that share asphalt to one height.
 - Shape, height and position of all buildings are measured. In Oberkassel, Niederkassel, Lörick, Heerdt and the old town most facades
   also have their real number of storeys, wall colour and (about half of them) number of windows, read from the city's 3D model. Doors, bays and
-  balconies, and all facades elsewhere, are made up to suit the type of building. Trees inside woods are invented too. The streets have cyclists, with no moving cars or trams.
+  balconies, and all facades elsewhere, are made up to suit the type of building. Trees inside woods are invented too. Trams, cars, ships and people are made up on the way: no timetable, and they stop only for you.
 - Cars are parked on one out of five places of the parking strips. Which places are taken is made up; the strips follow the map and the space between the houses.
 - Parking strips mostly follow the map. We estimate tram mast locations and whether tracks lie in
   grass or gravel. Lamps on wires hang only over Luegallee, because the map does not say where else.
@@ -211,8 +234,8 @@ To check both sensors without the game, use one of these commands.
   closer than 4 m to the middle of your track are left out, because GPS tracks are not exact.
 - A GPX file without elevation becomes a flat ride (the menu tells you).
 - Distances can be slightly shorter than in the file, because GPS jitter is smoothed out.
-- There are no brakes: downhill speed is capped at 75 km/h.
-- Settings and rides are plain files, and export is CSV only (no FIT yet).
+- You cannot brake yourself; downhill speed is capped at 75 km/h.
+- Settings and rides are plain files. There is no upload from the game.
 
 ## Development
 
@@ -233,6 +256,10 @@ To check both sensors without the game, use one of these commands.
 | `scripts/glide.gd` | The line the bicycle takes: even bends, gentle moves to the side |
 | `scripts/trams.gd` | Tracks, wires and masts |
 | `scripts/pace_group.gd` | Other cyclists, pace targets and sprint results |
+| `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
+| `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
+| `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
+| `scripts/ghost.gd`, `stretches.gd`, `workout.gd`, `fit.gd` | Best rides, timed stretches, workouts, FIT files |
 | `scripts/things.gd`, `furniture.gd` | Street furniture: where it stands; the models |
 | `scripts/city.gd`, `city_map.gd`, `city/` | The offline city: measured ground and buildings, map tiles |
 | `scripts/houses.gd`, `landmarks.gd`, `horizon.gd` | House models by type, the 44 landmarks, the city in the distance |

@@ -49,6 +49,7 @@ var met := 0
 var won := 0
 var sprints := 0
 var tags: Array[Label3D] = []
+var quiet := false                       # nobody turns up during a workout
 
 
 func _init() -> void:
@@ -165,7 +166,7 @@ func _advance(route: Route, player: RideEngine, dt: float) -> void:
 	waited += dt
 	match stage:
 		Stage.ALONE:
-			ahead -= player.speed * dt
+			ahead -= 0.0 if quiet else player.speed * dt
 			if ahead <= 0.0:
 				if route.length - player.distance > FAR + 350.0:
 					appear()
@@ -223,6 +224,9 @@ func step(route: Route, player: RideEngine, dt: float) -> void:
 			rival.speed = player.speed
 			rival.distance = player.distance
 		else:
+			rival.shelter = shelter_behind(player.distance - rival.distance)
+			rival.crr = player.crr
+			rival.limit = route.bend_limit(rival.distance, rival.speed)
 			rival.step(challenge(), route.grade_at(rival.distance), dt)
 			margin = player.distance - rival.distance
 			remaining -= dt
@@ -247,6 +251,21 @@ func step(route: Route, player: RideEngine, dt: float) -> void:
 			gaps[i] = move_toward(gaps[i], -60.0, dt * minf(player.speed * 0.4, 2.5))
 		else:
 			gaps[i] = move_toward(gaps[i], goal, dt * minf(3.0, player.speed))
+
+
+const SHELTER := 0.32                   # of the air resistance, right behind somebody
+const REACH := 14.0                     # and none any more from here on
+
+static func shelter_behind(gap: float) -> float:
+	return SHELTER * smoothstep(0.8, 1.8, gap) * (1.0 - smoothstep(5.5, REACH, gap))
+
+
+## How much of the wind the others keep off the rider.
+func shelter() -> float:
+	var best := 0.0
+	for i in crew:
+		best = maxf(best, shelter_behind(gaps[i]))
+	return best
 
 
 func place(route: Route, d: float, speed: float) -> void:

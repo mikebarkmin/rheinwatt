@@ -6,8 +6,11 @@ uniform sampler2D overview : source_color, filter_linear;
 uniform bool ground = false;
 uniform bool trees = false;
 uniform float near = 474.0;     // the detailed land reaches this far
-uniform float air = 1700.0;     // the same haze as the environment and the landmarks
-uniform vec3 sky : source_color = vec3(0.50, 0.82, 0.95);
+global uniform vec3 sun_light;
+global uniform vec3 sun_dim;
+global uniform float lamps;
+global uniform float haze_air;    // the same haze as the environment and the landmarks
+global uniform vec4 haze_paint : source_color;
 uniform vec3 shade = vec3(0.60, 0.62, 0.84);
 varying vec2 camera_offset;
 varying float dist;
@@ -26,6 +29,7 @@ void vertex() {
 void fragment() {
 	if (length(camera_offset) < near) discard;
 	vec3 c = ground ? texture(overview, UV).rgb : COLOR.rgb;
+	vec3 glow = vec3(0.0);
 	if (!ground && !trees) {
 		int kind = int(COLOR.a * 15.0 + 0.5);
 		if (kind > 0) {
@@ -35,17 +39,18 @@ void fragment() {
 			// panes are not all alike: the sky in some, a curtain in others
 			float odd = fract(sin(dot(floor(UV), vec2(12.7, 78.2)) + COLOR.r * 90.0) * 437.5);
 			vec3 pane = mix(vec3(0.20, 0.29, 0.44), vec3(0.42, 0.60, 0.76), step(0.72, odd) * step(w.x, 0.5));
+			if (fract(odd * 91.7) < 0.42 * lamps) glow = vec3(1.0, 0.76, 0.42) * glass * 0.85;
 			c = mix(c, pane, glass * 0.92);
 			if (kind == 2) c = mix(c, c * 0.86, step(0.0, UV.y) * (1.0 - smoothstep(0.9, 0.9 + w.y, UV.y)));     // a darker ground floor
 		}
 	}
-	float h = 1.0 - exp(-dist / air);
+	float h = 1.0 - exp(-dist / haze_air);
 	ALBEDO = c * (1.0 - h);
-	EMISSION = sky * h;
+	EMISSION = haze_paint.rgb * h + glow * (1.0 - h);
 	ROUGHNESS = 1.0;
 }
 void light() {
 	float d = dot(NORMAL, LIGHT);
 	vec3 dark = trees ? vec3(0.50, 0.66, 0.80) : shade;
-	DIFFUSE_LIGHT += mix(dark, vec3(1.0, 0.985, 0.94), smoothstep(0.05, 0.12, d)) + (trees ? vec3(0.26, 0.20, 0.02) * smoothstep(0.66, 0.72, d) : vec3(0.0));
+	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += mix(dark * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, smoothstep(0.05, 0.12, d)) + (trees ? sun_light * vec3(0.26, 0.20, 0.02) * smoothstep(0.66, 0.72, d) : vec3(0.0));
 }

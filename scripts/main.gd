@@ -35,10 +35,21 @@ var cue_text := ""
 var cue_until := 0.0
 var cue_block := 0.0          # no new cue before this distance
 var tile_wait := 0.0
+var sound := Sound.new()
+var surface := 0              # under the wheels, see Track.surface
+var rough := 0.0              # how much that shakes, softened
+var rush := 0.0               # how fast it feels: the view opens with speed
+var listen_wait := 0.0
+var ghost := Ghost.new()
+var life := Life.new()
+var stretches := Stretches.new()
+var workout := Workout.new()
 
 
 func _ready() -> void:
-	for n in [sensors, world, rider, group, cam, ui, fly]:
+	life.sound = sound
+	life.loaded = world.chunks
+	for n in [sensors, world, rider, group, cam, ui, fly, sound, ghost, life]:
 		add_child(n)
 	cam.near = 0.03
 	cam.far = 8000              # the Rheinturm shows from all over the city
@@ -64,6 +75,9 @@ func _ready() -> void:
 	ui.view_pressed.connect(next_view)
 	ui.fly_pressed.connect(toggle_fly)
 	fly.left.connect(toggle_fly)
+	group.greeted.connect(_group_sound)
+	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
+	ui.volume.value_changed.connect(func(v: float) -> void: sound.volume = v / 100.0)
 	ui.power_changed.connect(func(w): sensors.sim_power = w)
 	if Streets.shared():
 		ui.add_route(ROAM, "Free roam: Düsseldorf, Meerbusch, Ratingen")
@@ -190,6 +204,18 @@ func set_rider(bike: String, who: String, wear := rider.outfit) -> void:
 	UI.select(ui.figures, who)
 
 
+func set_time(mode: String) -> void:
+	world.daylight.set_mode(mode)
+	world.set_haze()
+	sound.night = world.daylight.look.lamps > 0.8
+	UI.select(ui.times, world.daylight.mode)
+
+
+func _group_sound() -> void:
+	if state == State.RIDE and group.stage == group.Stage.MEETING:
+		sound.play("best" if group.result_time > 0.0 and group.result.begins_with("You win") else "hello", 0.6)
+
+
 func _leave() -> void:
 	group.following = false
 	sensors.set_erg(0)
@@ -197,6 +223,10 @@ func _leave() -> void:
 
 func _follow() -> void:
 	if state != State.RIDE or group.racing:
+		return
+	if workout.active():
+		cue_text = "First finish the workout"
+		cue_until = clock + 2.0
 		return
 	if group.stage == group.Stage.ALONE:
 		group.appear(group.CALLED)
@@ -235,6 +265,10 @@ func start_ride() -> void:
 	engine.reset()
 	engine.mass = ui.weight.value + rider.kit.mass
 	recorder = Recorder.new()
+	ghost.load_best(route, profiles[profile_index].name, rider)
+	stretches.reset(profiles[profile_index].name)
+	workout = Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
+	group.quiet = workout.active()
 	shown_distance = 0.0
 	cue_text = ""
 	cue_block = 0.0
@@ -269,13 +303,21 @@ func resume() -> void:
 func finish() -> void:
 	_leave()
 	state = State.FINISH
-	_show_result("Finished!", _save_ride())
+	var before := ghost.keep(route, profiles[profile_index].name, recorder.track, recorder.seconds)
+	var title := "Finished!"
+	if before > 0.0 and recorder.seconds < before:
+		title = "New best!   %s faster" % UI.gap(before - recorder.seconds)
+		sound.play("best", 0.8)
+	_show_result(title, _save_ride())
+	if before > 0.0 and recorder.seconds >= before:
+		ui.dialog_text.text += "\nYour best on this route  %s   (%s ahead)" % [UI.clock(before), UI.gap(recorder.seconds - before)]
 	ui.show_page("finish")
 
 
 func to_menu() -> void:
 	_leave()
 	group.hide()
+	ghost.hide()
 	_save_ride()
 	if route is Roam:
 		load_roam(roam_from)
@@ -301,8 +343,12 @@ func _show_result(title: String, saved: String) -> void:
 		lines.append("Met other riders  %d time%s" % [group.met, "" if group.met == 1 else "s"] + ("   ·   sprints won  %d of %d" % [group.won, group.sprints] if group.sprints > 0 else ""))
 	if recorder.mean_heart() > 0:
 		lines.append("Average heart rate  %d bpm" % roundi(recorder.mean_heart()))
+	if stretches.done > 0:
+		lines.append("Timed stretches  %d" % stretches.done)
+	if workout.id != "" and workout.elapsed > 1.0:
+		lines.append("%s   ·   %d %% on target%s" % [Workout.LIST[workout.id][0].get_slice(" · ", 0), roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"])
 	if saved != "":
-		lines.append("Saved as %s" % saved.get_file())
+		lines.append("Saved as %s, and as FIT for Strava and others" % saved.get_file())
 	ui.dialog_text.text = "\n".join(lines)
 
 
@@ -345,6 +391,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_SPACE, KEY_ESCAPE:
 			if not event.echo:
 				toggle_pause()
+		KEY_M:
+			if not event.echo:
+				ui.volume.value = 0.0 if ui.volume.value > 0.0 else 70.0
+				cue_text = "Sound off   (M)" if ui.volume.value == 0.0 else "Sound on   (M)"
+				cue_until = clock + 1.5
+		KEY_L:
+			if not event.echo:
+				var modes := Daylight.MODES.keys()
+				set_time(modes[(modes.find(world.daylight.mode) + 1) % modes.size()])
+				cue_text = Daylight.MODES[world.daylight.mode] + "   (L)"
+				cue_until = clock + 1.5
 		KEY_V:
 			if not event.echo:
 				next_view()
@@ -384,9 +441,18 @@ func _physics_process(dt: float) -> void:
 		group.result = "Power signal lost"
 		group.result_time = 5.0
 	calibration.observe(sensors)
+	surface = _surface_at(engine.distance)
+	engine.crr = RideEngine.CRR + RideEngine.ROUGH[surface] * float(rider.kit.get("rough", 1.0))
+	engine.limit = route.bend_limit(engine.distance, engine.speed)
+	engine.shelter = group.shelter()
 	engine.step(sensors.power, route.grade_at(engine.distance), dt)
 	recorder.add(dt, engine, route, sensors)
+	_train(dt)
+	_time_stretches()
+	var count := ceili(group.countdown) if group.racing and not group.lining_up else 0
 	group.step(route, engine, dt)
+	if group.racing and not group.lining_up and count > ceili(group.countdown):
+		sound.play("beep" if group.countdown > 0.0 else "go", 0.7)
 	if route is Roam:
 		route.plan(engine.distance)
 		route.changed = INF       # only longer, nothing to build again
@@ -412,12 +478,78 @@ func _process(dt: float) -> void:
 		world.clear_leaves(1.0)
 	else:
 		_place_camera(dt)
+	_make_sound(dt)
+	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), route.origin, state in [State.RIDE, State.PAUSE])
+	life.night = world.daylight.look.lamps > 0.8
+	if state != State.PAUSE:
+		life.update(dt, Streets.shared() if world.town else null, route, shown_distance, state == State.RIDE, fly.pos if state == State.FLY else null)
+	sound.river = life.river
+	if ghost.visible:
+		ghost.place(route, recorder.seconds, shown_distance)
 	if group.visible:
 		group.place(route, shown_distance, engine.speed)
 	tile_wait -= dt
 	if state == State.RIDE and tile_wait <= 0.0:
 		tile_wait = 0.1
 		_update_display()
+
+
+func _train(dt: float) -> void:
+	if not workout.active() or sensors.is_lost("power"):
+		return
+	match workout.step(dt, sensors.power):
+		"tick": sound.play("beep", 0.6)
+		"step": sound.play("go", 0.7)
+		"end":
+			sound.play("best", 0.8)
+			sensors.set_erg(0)
+			group.quiet = false
+			cue_text = "Workout done   ride on as you like"
+			cue_until = clock + 8.0
+	if workout.active() and sensors.erg_target != workout.target():
+		sensors.set_erg(workout.target())
+
+
+func _city_place() -> Vector2:
+	var p := route.at(engine.distance)
+	return Vector2(p.x, p.z) + route.origin
+
+
+func _time_stretches() -> void:
+	if not world.town:
+		return
+	stretches.step(_city_place(), engine.distance, recorder.seconds)
+	while not stretches.news.is_empty():
+		var n: Array = stretches.news.pop_front()
+		if n[0] == "end":
+			var better: bool = n[3] == 0.0 or n[2] < n[3]
+			cue_text = "%s   %s   %s" % [n[1], UI.gap(n[2]), "first time" if n[3] == 0.0 else "new best, %s faster" % UI.gap(n[3] - n[2]) if better else "%s behind your best" % UI.gap(n[2] - n[3])]
+			cue_until = clock + 7.0
+			cue_block = engine.distance + 60.0
+			sound.play("best" if better else "go", 0.7)
+
+
+func _surface_at(d: float) -> int:
+	var land: Variant = world._land_at(d)
+	if land == null:
+		return 0
+	var i: int = int(d / Route.STEP) - land.first
+	return clampi(land.surface[i], 0, 2) if i >= 0 and i < land.surface.size() else 0
+
+
+func _make_sound(dt: float) -> void:
+	var riding := state == State.RIDE
+	listen_wait -= dt
+	if listen_wait <= 0.0:
+		listen_wait = 1.0
+		var net := Streets.shared()
+		if net and world.town:
+			var p := fly.pos if state == State.FLY else route.at(shown_distance) + Vector3(route.origin.x, 0, route.origin.y)
+			sound.listen(net, Vector2(p.x, p.z))
+		else:
+			sound.urban = 0.0
+			sound.woods = 0.4
+	sound.update(dt, riding, engine.speed, sensors.cadence, surface, engine.shelter / group.SHELTER, engine.braking)
 
 
 func _place_rider(dt: float) -> void:
@@ -432,7 +564,17 @@ func _place_rider(dt: float) -> void:
 	rider.set_first_person(view == "first" and state != State.MENU and state != State.FLY)
 
 
+## Up and down, and to the side: what stones and gravel do to the view.
+func _shake() -> Vector2:
+	if state != State.RIDE or not ui.shaking.button_pressed:
+		return Vector2.ZERO
+	var t := clock
+	return rough * Vector2(sin(t * 71.0) + 0.7 * sin(t * 97.0 + 1.0) + 0.5 * sin(t * 43.0), sin(t * 59.0 + 2.0) + 0.6 * sin(t * 83.0)) * 0.5
+
+
 func _place_camera(dt: float) -> void:
+	rough = lerpf(rough, [0.0006, 0.0034, 0.0046][surface] * clampf(engine.speed / 6.0, 0.0, 1.3), 1.0 - exp(-dt * 5.0))
+	rush = lerpf(rush, smoothstep(5.0, 17.0, engine.speed) if state != State.MENU else 0.0, 1.0 - exp(-dt * 1.5))
 	var b := rider.global_transform
 	b.basis = Basis.looking_at(-b.basis.z)     # without the leaning
 	var from: Vector3
@@ -453,7 +595,10 @@ func _place_camera(dt: float) -> void:
 		var sway := 0.006 * sin(crank) if sensors.cadence > 0.0 else 0.0
 		from = b * Vector3(sway, 1.50 + absf(sway) * 0.6, -0.17)
 		to = b * Vector3(0, -0.77, -4.2)
-		fov = 78.0
+		fov = 78.0 + 8.0 * rush
+		var shake := _shake()
+		from += b.basis * Vector3(shake.y * 0.4, shake.x, 0.0)
+		to += b.basis * Vector3(shake.y * 2.0, -shake.x * 3.0, 0.0)
 	elif view == "side":
 		from = b * Vector3(3.4, 1.1, -2.6)
 		to = b * Vector3(0, 0.72, -0.05)
@@ -464,6 +609,7 @@ func _place_camera(dt: float) -> void:
 	else:
 		from = b * Vector3(0.75, 2.15, 3.5)
 		to = b * Vector3(-0.1, 0.72, -3.0)
+		fov += 7.0 * rush
 	# The overview never needs cockpit-scale depth precision near the lens.
 	cam.near = 3.0 if view == "overview" and state != State.MENU else 0.03
 	cam.fov = fov
@@ -478,6 +624,8 @@ func _place_camera(dt: float) -> void:
 func _update_display() -> void:
 	var g := route.grade_at(engine.distance)
 	var lost_power := sensors.is_lost("power")
+	ui.workout = workout if workout.active() else null
+	ui.watts = sensors.power
 	ui.show_pace(group, sensors.erg_mode(), _can_sprint())
 	if lost_power and group.stage == group.Stage.MEETING:
 		ui.follow.disabled = true
@@ -500,6 +648,13 @@ func _update_display() -> void:
 	ui.sensor_status.visible = not notes.is_empty()
 	ui.sensor_status.text = "\n".join(notes)
 	ui.progress.text = "%.2f%s km   ·   %s" % [engine.distance / 1000.0, "" if route is Roam else " / %.1f" % (route.length / 1000.0), UI.clock(recorder.seconds)]
+	if ghost.is_there():
+		var off := recorder.seconds - ghost.time_at(engine.distance)
+		ui.progress.text += "   ·   your best  %s %s" % [UI.gap(absf(off)), "ahead" if off > 0.0 else "behind"]
+	if world.town:
+		var on := stretches.current(_city_place(), engine.distance, recorder.seconds)
+		if not on.is_empty():
+			ui.progress.text += "   ·   %s  %s%s" % [on[0], UI.gap(on[1]), "  (best %s)" % UI.gap(on[2]) if on[2] > 0.0 else ""]
 	rider.show_on_computer("%.1f" % (engine.speed * 3.6), "--" if lost_power else str(roundi(sensors.power)))
 	ui.profile.set_progress(engine.distance)
 	ui.map.set_progress(engine.distance)
@@ -528,7 +683,7 @@ func _update_cue() -> void:
 		cue_text = "%s ahead  %+.0f %%   %s resistance" % [what, ahead * 100.0, "add" if change > 0 else "reduce"]
 		cue_until = clock + 6.0
 		cue_block = d + 130.0
-	ui.set_cue(cue_text if clock < cue_until and not group.following and not group.racing else "")
+	ui.set_cue(cue_text if clock < cue_until and not (workout.active() and cue_text.ends_with("resistance") and sensors.erg_mode() != "Manual target") and not group.following and not group.racing else "")
 
 
 func _add_profile() -> void:
@@ -592,6 +747,10 @@ func _load_settings() -> void:
 		ui.riders.add_item(data.name)
 	_apply_profile(clampi(c.get_value("profiles", "active", 0), 0, profiles.size() - 1))
 	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
+	UI.select(ui.workouts, c.get_value("ride", "workout", ""))
+	set_time(c.get_value("ride", "time", "day"))
+	ui.volume.value = c.get_value("ride", "volume", 70.0)
+	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
 	world.set_real(ui.real.button_pressed)
 	var last: String = c.get_value("ride", "route", "")
 	roam_from = c.get_value("ride", "roam_from", "")
@@ -607,6 +766,10 @@ func _save_settings() -> void:
 	c.set_value("ride", "route", route_path)
 	c.set_value("ride", "real", ui.real.button_pressed)
 	c.set_value("ride", "roam_from", roam_from)
+	c.set_value("ride", "workout", ui.workouts.get_selected_metadata())
+	c.set_value("ride", "time", world.daylight.mode)
+	c.set_value("ride", "volume", ui.volume.value)
+	c.set_value("ride", "shaking", ui.shaking.button_pressed)
 	c.save(SETTINGS)
 
 

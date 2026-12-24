@@ -473,6 +473,22 @@ func grade_at(d: float) -> float:
 	return lerpf(grade[int(f)], grade[int(f) + 1], f - int(f))
 
 
+const LEAN := 4.2             # m/s2 sideways in a bend, a lean of about 23 degrees
+const SLOWEST := 3.6          # m/s: turning on the spot
+
+## How fast one may ride at d so that the bends ahead are not too fast, for somebody who rides at `speed` now.
+func bend_limit(d: float, speed: float) -> float:
+	var best := INF
+	var i := int(d / STEP)
+	for k in range(maxi(i, 2), mini(i + 2 + int(speed * speed / (2.0 * RideEngine.BRAKE * STEP)), pts.size() - 2)):
+		var turn := absf((pts[k] - pts[k - 2]).angle_to(pts[k + 2] - pts[k])) / (2.0 * STEP)
+		if turn < 0.012:
+			continue
+		var there := maxf(sqrt(LEAN / turn), SLOWEST)
+		best = minf(best, sqrt(there * there + 2.0 * RideEngine.BRAKE * maxf(k * STEP - d - STEP, 0.0)))
+	return best
+
+
 func ele_at(d: float) -> float:
 	var f := clampf(d / STEP, 0.0, pts.size() - 1.001)
 	return lerpf(ele[int(f)], ele[int(f) + 1], f - int(f))

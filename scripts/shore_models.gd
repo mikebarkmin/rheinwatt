@@ -32,6 +32,10 @@ static func make(what: String, k: Furniture.Kit) -> void:
 		"scraper": _scraper(k)
 		"pylon": _pylon(k)
 		"halt": _halt(k)
+		"wake": _wake(k)
+		"tram_front": _tram(k, 1.0)
+		"tram_middle": _tram(k, 0.0)
+		"tram_back": _tram(k, -1.0)
 
 
 ## Where wires hang: across and up, in heights of the pylon.
@@ -232,6 +236,64 @@ static func _ship(k: Furniture.Kit) -> void:
 		_box(k, 2.2 * (i % 2 * 2 - 1), 9.0, -24.0 + i * 4.0, 2.6, 0.1, 2.6, Color("c8433f") if i % 3 else PALE)
 		_box(k, 2.2 * (i % 2 * 2 - 1), 7.3, -24.0 + i * 4.0, 0.08, 1.8, 0.08, STEEL)
 	k.lathe(Transform3D(Basis(), Vector3(0, 0, 40.0)), [Vector2(0.06, 1.7), Vector2(0.05, 6.4), Vector2(0, 6.5)] as Array[Vector2], 5, [PALE] as Array[Color])
+
+
+## Foam along a moving ship: two lines from the bow and the churned water behind it.
+static func _wake(k: Furniture.Kit) -> void:
+	var foam := Color("dff1fa")
+	for s: float in [-1.0, 1.0]:
+		var side: Array[Vector3] = [Vector3(s * 3.0, 0.05, 41.5), Vector3(s * 6.4, 0.05, 30.0), Vector3(s * 13.0, 0.05, -14.0), Vector3(s * 6.0, 0.05, 31.0)]
+		k.face(side, Vector3.UP, foam)
+		var tail: Array[Vector3] = [Vector3(s * 1.0, 0.05, -39.0), Vector3(s * 3.8, 0.05, -40.0), Vector3(s * 8.5, 0.05, -118.0), Vector3(s * 5.2, 0.05, -84.0)]
+		k.face(tail, Vector3.UP, foam)
+
+
+## One of the three parts of a low-floor tram, TRAM long: the driver looks out at the end `cab` (1 front, -1 back, 0 none).
+const TRAM := 9.6
+const PANE := Color("35506d")         # lit after dark, see World.tram_mat
+
+static func _tram(k: Furniture.Kit, cab: float) -> void:
+	var h := TRAM / 2.0 - 0.18
+	var red := Color("d3302f")
+	var body := func(y0: float, y1: float, w0: float, w1: float, nose0: float, nose1: float, c: Color, grow := 0.0) -> void:
+		var ring := func(y: float, w: float, nose: float) -> Array[Vector3]:
+			var a := h + grow - (nose if cab < 0.0 else 0.0)
+			var b := h + grow - (nose if cab > 0.0 else 0.0)
+			var na := 0.62 if cab < 0.0 else 1.0
+			var nb := 0.62 if cab > 0.0 else 1.0
+			return [Vector3(-w * na, y, -a), Vector3(w * na, y, -a), Vector3(w, y, -a + (1.0 if cab < 0.0 else 0.01)), Vector3(w, y, b - (1.0 if cab > 0.0 else 0.01)),
+				Vector3(w * nb, y, b), Vector3(-w * nb, y, b), Vector3(-w, y, b - (1.0 if cab > 0.0 else 0.01)), Vector3(-w, y, -a + (1.0 if cab < 0.0 else 0.01))]
+		var low: Array[Vector3] = ring.call(y0, w0, nose0)
+		var top: Array[Vector3] = ring.call(y1, w1, nose1)
+		for i in 8:
+			var j := (i + 1) % 8
+			var q: Array[Vector3] = [low[i], low[j], top[j], top[i]]
+			k.face(q, (low[i] + low[j]) * Vector3(1, 0, 1), c)
+		k.face(top, Vector3.UP, c)
+	body.call(0.22, 0.55, 1.14, 1.20, 0.10, 0.0, Color("4a505c"))
+	body.call(0.55, 1.20, 1.20, 1.20, 0.0, 0.05, PALE)
+	body.call(1.02, 1.20, 1.21, 1.21, 0.04, 0.05, red, 0.01)
+	body.call(1.20, 2.55, 1.19, 1.14, 0.05, 0.75, PANE)
+	body.call(2.55, 3.05, 1.15, 1.02, 0.72, 1.05, PALE)
+	_box(k, 0, 3.05, 0, 1.5, 0.28, TRAM * 0.5, Color("aab0b8"))
+	for s: float in [-1.0, 1.0]:
+		for i in 5:                        # posts between the windows, and two doors
+			_box(k, s * 1.165, 1.20, -3.2 + i * 1.6, 0.07, 1.36, 0.13, PALE)
+		for z: float in ([-2.4, 0.8] if cab != 0.0 else [0.0]):
+			_box(k, s * 1.17, 0.42, z, 0.08, 2.06, 1.24, red)
+			_box(k, s * 1.185, 0.95, z, 0.08, 1.38, 0.98, PANE)
+			_box(k, s * 1.19, 0.42, z, 0.09, 2.02, 0.05, DARK)
+	if cab != 0.0:
+		for s: float in [-1.0, 1.0]:
+			_box(k, s * 0.56, 0.72, cab * (h - 0.02), 0.26, 0.15, 0.10, Furniture.BULB if cab > 0.0 else Color("d8262a"))
+		_box(k, 0, 2.20, cab * (h - 0.48), 0.95, 0.24, 0.12, Color("ffcc1f"))
+	else:                                  # the pantograph
+		for s: float in [-1.0, 1.0]:
+			k.beam(Vector3(s * 0.45, 3.3, -0.9), Vector3(s * 0.30, 4.3, 0.4), 0.06, 0.06, DARK)
+			k.beam(Vector3(s * 0.30, 4.3, 0.4), Vector3(s * 0.45, 5.42, -0.4), 0.05, 0.05, DARK)
+		_box(k, 0, 5.40, -0.4, 1.7, 0.07, 0.10, DARK)
+	for e: float in [-1.0, 1.0]:           # bellows towards the next part
+		if e != cab: _box(k, 0, 0.45, e * (h + 0.12), 2.1, 2.45, 0.42, DARK)
 
 
 ## The Kaiserswerth ferry: a flat deck for a few cars, ramps at both ends, the bridge on one side.

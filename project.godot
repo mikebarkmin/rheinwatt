@@ -16,3 +16,34 @@ window/stretch/aspect="expand"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+
+sun_light={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+sun_dim={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+haze={
+"type": "vec3",
+"value": Vector3(0.5, 0.82, 0.95)
+}
+haze_paint={
+"type": "color",
+"value": Color(0.5, 0.82, 0.95, 1)
+}
+zenith={
+"type": "vec3",
+"value": Vector3(0.045, 0.24, 0.72)
+}
+haze_air={
+"type": "float",
+"value": 1700.0
+}
+lamps={
+"type": "float",
+"value": 0.0
+}

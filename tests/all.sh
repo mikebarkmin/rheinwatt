@@ -11,12 +11,14 @@ run streets python3 tests/test_streets.py &
 for t in run ride bridge_link; do run $t godot --headless --path . -s tests/$t.gd & done
 run bikes env XDG_DATA_HOME="$tmp/bikes" godot --headless --path . -s tests/bikes.gd &
 run osm env XDG_DATA_HOME="$tmp/osm" godot --headless --path . -s tests/osm.gd &
-for t in roam houses landmarks horizon furniture things smooth signs paving; do
+for t in roam houses landmarks horizon furniture things smooth signs paving feel goals life; do
 	[ -f tests/$t.gd ] && run $t env XDG_DATA_HOME="$tmp/$t" godot --headless --path . -s tests/$t.gd &
 done
 run city_ground godot --headless --path . -s tests/terrain.gd -- roam:Luegallee roam:Burgplatz roam:Dorfstraße roam:Gerresheim roam:Theodor-Heuss-Brücke roam:Rheinkniebrücke roam:Ehrenhof roam:Doppenbergweg &
 run terrain godot --headless --path . -s tests/terrain.gd -- routes/*.gpx "$@" &
 wait
+csv=$(ls "$tmp"/goals/godot/app_userdata/*/rides/*.csv 2>/dev/null | head -1)      # the reader checks what the test above has saved
+run fit python3 tests/test_fit.py "$(dirname "$csv")/fit/$(basename "$csv" .csv).fit" "$csv"
 run city env XDG_DATA_HOME="$tmp/city" godot --headless --path . -s tests/city.gd      # measures time, so it runs alone
 grep -hE '^(ok|FAIL|OK|Ran|SOMETHING)|SCRIPT ERROR|Error' "$tmp"/*.log
 grep -q "SCRIPT ERROR" "$tmp"/*.log && touch "$tmp/failed"      # a test that stops half way has not passed

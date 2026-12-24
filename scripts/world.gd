@@ -31,6 +31,7 @@ var lands: Array[OsmLand] = []
 var stale := {}               # chunks to build again because the map has arrived
 var horizon: Horizon
 var air := Environment.new()
+var daylight := Daylight.new(air)
 var focus: Variant = null     # fly mode: the point (city metres, height) around which the land is loaded instead of the rider
 var town: CityMap             # the offline city map, while riding inside it
 var marks := {}               # landmark -> node
@@ -133,11 +134,7 @@ func _ready() -> void:
 	over.layer = 2
 	over.add_child(credit)
 	add_child(over)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-44, 52, 0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 80
-	add_child(sun)
+	add_child(daylight)
 	var e := air
 	e.background_mode = Environment.BG_SKY
 	e.sky = Sky.new()
@@ -189,7 +186,13 @@ func load_route(r: Route) -> void:
 	# with a horizon the haze is thin and goes on; without one the fog must hide the edge of the land
 	facade_mat.set_shader_parameter("far_limit", Horizon.BUILDING_DISTANCE if horizon else 0.0)
 	air.fog_mode = Environment.FOG_MODE_EXPONENTIAL if horizon else Environment.FOG_MODE_DEPTH
-	air.fog_density = 1.0 / 1700.0 if horizon else 1.0
+	set_haze()
+
+
+## With a horizon the haze follows the time of day; without one the fog closes earlier in the mist.
+func set_haze() -> void:
+	air.fog_density = daylight.density() if horizon else 1.0
+	air.fog_depth_begin = 160.0 if daylight.look.air > 700.0 else 40.0
 
 
 ## Switches between imaginary and mapped surroundings.
@@ -1163,7 +1166,7 @@ func _build_backdrop() -> void:
 	rng.seed = 11
 	var cloud := Cyclist.cel(Color("ffffff"), 0, 0)
 	cloud.shader = cloud.shader.duplicate()
-	cloud.shader.code = cloud.shader.code.replace("specular_disabled;", "specular_disabled, fog_disabled;")
+	cloud.shader.code = cloud.shader.code.replace("specular_disabled;", "specular_disabled, fog_disabled;").replace("	ALBEDO = c;", "	ALBEDO = c * (1.0 - 0.6 * lamps);")
 	cloud.set_shader_parameter("shade", Vector3(0.66, 0.80, 0.97))
 	cloud.set_shader_parameter("cut", 0.05)
 	for i in 22:

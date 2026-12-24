@@ -12,10 +12,14 @@ uniform bool patches = false;
 uniform bool asphalt = false;
 uniform bool vertex_colors = false;
 uniform bool textured = false;
+uniform vec3 panes = vec3(-1.0);     // vertex colour of windows with light behind them after dark
 uniform bool verge = false;    // the strip between a road and the land takes the land's colours
 uniform bool painted = false;  // terrain with a ground picture from the map
 uniform sampler2D ground : source_color, filter_linear, repeat_disable;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+global uniform vec3 sun_light;
+global uniform vec3 sun_dim;
+global uniform float lamps;
 uniform float loose = 0.0;      // hanging hair: how far its tips fly, in metres
 uniform float beat = 0.0;       // where the wave that runs down the hair is
 vec3 blown(vec3 p) {           // from the knot outwards; it rises at least as much as it goes aside, so it stays off the shoulders
@@ -93,15 +97,22 @@ void fragment() {
 		vec3 j = vec3(vn(local.xy * 3.4 + local.z), vn(local.zy * 3.4 + 7.0), vn(local.xz * 3.4 + 13.0)) - 0.5;
 		NORMAL = normalize(NORMAL + j * leafy);
 	}
+	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) EMISSION = vec3(1.0, 0.80, 0.48) * lamps;      // Furniture.BULB
+	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, panes) < 0.02) EMISSION = vec3(0.95, 0.80, 0.50) * lamps;
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }
 void light() {
-	float nl = dot(NORMAL, LIGHT);
-	float shadow = smoothstep(0.42, 0.58, ATTENUATION);
-	float lit = smoothstep(cut - 0.015, cut + 0.015, nl) * shadow;
-	float r = rim * smoothstep(0.66, 0.70, 1.0 - max(dot(NORMAL, VIEW), 0.0)) * lit;
-	float shine = gloss * smoothstep(0.955, 0.965, dot(NORMAL, normalize(LIGHT + VIEW))) * lit;
-	DIFFUSE_LIGHT += mix(shade, vec3(1.0, 0.985, 0.94), lit) + vec3(r * 0.5) + vec3(0.30, 0.24, 0.02) * sunny * smoothstep(0.70, 0.72, nl) * lit;
-	SPECULAR_LIGHT += vec3(shine);
+	if (!LIGHT_IS_DIRECTIONAL) {       // street lamps and the bicycle's own: a warm pool with a soft edge in two steps
+		float a = ATTENUATION * max(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0);
+		DIFFUSE_LIGHT += LIGHT_COLOR * 0.25 * (smoothstep(0.10, 0.16, a) + 1.1 * smoothstep(0.30, 0.38, a) + 0.4 * a);
+	} else {
+		float nl = dot(NORMAL, LIGHT);
+		float shadow = smoothstep(0.42, 0.58, ATTENUATION);
+		float lit = smoothstep(cut - 0.015, cut + 0.015, nl) * shadow;
+		float r = rim * smoothstep(0.66, 0.70, 1.0 - max(dot(NORMAL, VIEW), 0.0)) * lit;
+		float shine = gloss * smoothstep(0.955, 0.965, dot(NORMAL, normalize(LIGHT + VIEW))) * lit;
+		DIFFUSE_LIGHT += mix(shade * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, lit) + vec3(r * 0.5) * sun_light + vec3(0.30, 0.24, 0.02) * sunny * smoothstep(0.70, 0.72, nl) * lit * sun_light;
+		SPECULAR_LIGHT += vec3(shine) * sun_light;
+	}
 }

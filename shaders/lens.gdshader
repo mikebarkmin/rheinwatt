@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, cull_disabled, shadows_disabled;
 // Sunglasses: darker towards the top, with two slanting glints on each side. The eyes show through a little.
 uniform vec4 col : source_color = vec4(0.23, 0.18, 0.48, 1.0);
+global uniform vec3 sun_light;
+global uniform vec3 sun_dim;
 uniform vec3 shade = vec3(0.62, 0.62, 0.85);
 varying vec3 local;
 
@@ -18,6 +20,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 }
 void light() {
-	float lit = smoothstep(0.42, 0.58, ATTENUATION);
-	DIFFUSE_LIGHT += mix(shade, vec3(1.0, 0.985, 0.94), lit);
+	if (!LIGHT_IS_DIRECTIONAL) {       // street lamps and the bicycle's own: a warm pool with a soft edge in two steps
+		float a = ATTENUATION * max(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0);
+		DIFFUSE_LIGHT += LIGHT_COLOR * 0.25 * (smoothstep(0.10, 0.16, a) + 1.1 * smoothstep(0.30, 0.38, a) + 0.4 * a);
+	} else {
+		float lit = smoothstep(0.42, 0.58, ATTENUATION);
+		DIFFUSE_LIGHT += mix(shade * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, lit);
+	}
 }

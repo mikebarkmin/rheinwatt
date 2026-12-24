@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 // A sheet of water at its own level. COLOR.r: 1 at the shore, .g: 1 in a treatment works (dark and still), .b: 1 on lakes and basins (calm).
+global uniform vec3 sun_light;
+global uniform vec3 sun_dim;
 uniform vec3 shade = vec3(0.62, 0.68, 0.86);
 varying vec2 at;
 
@@ -25,5 +27,10 @@ void fragment() {
 	ROUGHNESS = 1.0;
 }
 void light() {
-	DIFFUSE_LIGHT += mix(shade, vec3(1.0, 0.985, 0.94), smoothstep(0.42, 0.58, ATTENUATION));
+	if (!LIGHT_IS_DIRECTIONAL) {       // street lamps and the bicycle's own: a warm pool with a soft edge in two steps
+		float a = ATTENUATION * max(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0);
+		DIFFUSE_LIGHT += LIGHT_COLOR * 0.25 * (smoothstep(0.10, 0.16, a) + 1.1 * smoothstep(0.30, 0.38, a) + 0.4 * a);
+	} else {
+		DIFFUSE_LIGHT += mix(shade * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, smoothstep(0.42, 0.58, ATTENUATION));
+	}
 }

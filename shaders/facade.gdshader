@@ -6,6 +6,9 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 // For the other looks see the top of scripts/houses.gd.
 uniform float far_limit = 0.0;
 varying vec2 camera_offset;
+global uniform vec3 sun_light;
+global uniform vec3 sun_dim;
+global uniform float lamps;
 uniform vec3 shade = vec3(0.56, 0.58, 0.82);
 varying flat vec2 size;      // of the wall, in metres
 varying flat vec4 info;     // random 0..1, storey height, 1 door + 2 shop front, height of the gable
@@ -37,6 +40,11 @@ float hole(vec2 p, float hw, float lo, float hi, int arch, vec2 w) {
 // A thin line at x = 0 that fades instead of flickering when it gets thinner than a pixel.
 float line(float x, float hw, float w) { return (1.0 - smoothstep(hw, hw + w * 1.5, abs(x))) * min(1.0, hw / max(w, 1e-4) * 1.4); }
 float every(float x, float step_w, float hw, float w) { return line((fract(x / step_w + 0.5) - 0.5) * step_w, hw, w) * (1.0 - smoothstep(0.15, 0.4, w / step_w)); }
+// Light behind a window: brighter than any paint, so that the end of fragment() can tell it.
+vec3 lit_up(vec3 c, float luck, float share) {
+	float on = step(fract(luck * 91.7), share * lamps);
+	return mix(c, vec3(2.0) + mix(vec3(1.0, 0.72, 0.36), vec3(1.0, 0.86, 0.60), fract(luck * 37.3)) * (0.55 + 0.45 * fract(luck * 13.1)), on);
+}
 bool has(int flags, int bit) { return (flags & bit) != 0; }
 
 vec3 glass(vec2 p, vec2 w, float luck) {
@@ -286,6 +294,7 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 		float pane = box(q, vec2(-bw * 0.5 + 0.32, 0.45), vec2(bw * 0.5 - 0.32, 2.62), w);
 		vec3 inside = mix(vec3(0.95, 0.80, 0.55), vec3(0.30, 0.40, 0.52), smoothstep(0.5, 1.7, q.y + 0.35 * hash(vec2(floor(q.x / 0.42), k + 3.0))));
 		inside = mix(inside, SHINE, 0.8 * box(q + vec2(q.y * 0.5, 0.0), vec2(0.25, 0.4), vec2(0.8, 2.7), w));
+		if (lamps > 0.0) inside = lit_up(inside, fract(seed * 7.7 + 0.13), 0.8);
 		if (entry) {
 			float door = box(q, vec2(-0.55, 0.08), vec2(0.55, 2.3), w);
 			c = mix(c, inside, pane * (1.0 - box(q, vec2(-0.66, -1.0), vec2(0.66, 2.62), w)));
@@ -391,6 +400,7 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 		else cross_b = max(cross_b, 1.0 - hole(p, hw - 0.055, lo + 0.055, hi - 0.055, arch, w));
 		pane = mix(pane, bar, cross_b);
 		pane *= 1.0 - 0.28 * box(p, vec2(-hw, hi - 0.13), vec2(hw, hi + 0.5), w);         // shadow of the lintel
+		if (lamps > 0.0) pane = mix(lit_up(pane, luck, style == 14 || style == 15 || style == 16 ? 0.30 : 0.46), pane * 0.8, cross_b);
 		c = mix(c, frame, outer);
 		c = mix(c, pane, open);
 		if (shutters > 0 && old_house && hw + 0.62 < pitch * 0.5 + 0.12 && arch == 0) {
@@ -553,10 +563,20 @@ void fragment() {
 			c = mix(c, INK, edge * 0.85);
 		}
 	}
+	if (lamps > 0.0) {
+		float glow = smoothstep(1.1, 1.9, c.r);
+		EMISSION = mix(vec3(0.80, 0.62, 0.36), clamp(c - 2.0, 0.0, 1.0), step(2.15, c.r)) * glow;
+		c = min(c, vec3(1.0)) * (1.0 - glow);
+	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }
 void light() {
-	float lit = smoothstep(0.065, 0.095, dot(NORMAL, LIGHT)) * smoothstep(0.42, 0.58, ATTENUATION);
-	DIFFUSE_LIGHT += mix(shade, vec3(1.0, 0.985, 0.94), lit);
+	if (!LIGHT_IS_DIRECTIONAL) {       // street lamps and the bicycle's own: a warm pool with a soft edge in two steps
+		float a = ATTENUATION * max(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0);
+		DIFFUSE_LIGHT += LIGHT_COLOR * 0.25 * (smoothstep(0.10, 0.16, a) + 1.1 * smoothstep(0.30, 0.38, a) + 0.4 * a);
+	} else {
+		float lit = smoothstep(0.065, 0.095, dot(NORMAL, LIGHT)) * smoothstep(0.42, 0.58, ATTENUATION);
+		DIFFUSE_LIGHT += mix(shade * sun_dim, vec3(1.0, 0.985, 0.94) * sun_light, lit);
+	}
 }

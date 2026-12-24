@@ -427,14 +427,14 @@ static func _material(kind: String, far: bool) -> ShaderMaterial:
 	m.shader = Cyclist.CEL if kind == "paint" else Cyclist.INK
 	if far:
 		# the world's fog closes at 470 m; these stay visible above it
-		var haze := "\n\tfloat d = -VERTEX.z;\n\tfloat h = 1.0 - exp(-d / 1700.0) + 0.0 * %s;\n"
+		var haze := "\n\tfloat d = -VERTEX.z;\n\tfloat h = 1.0 - exp(-d / haze_air) + 0.0 * %s;\n"
 		var s := Shader.new()
 		if kind == "paint":
-			s.code = m.shader.code.replace("specular_disabled;", "specular_disabled, fog_disabled;\nuniform vec3 sky : source_color = vec3(0.50, 0.82, 0.95);") \
-				.replace("\tALBEDO = c;", haze % "local.y" + "\tALBEDO = c * (1.0 - h);\n\tEMISSION = sky * h;")
+			s.code = m.shader.code.replace("specular_disabled;", "specular_disabled, fog_disabled;\nglobal uniform vec4 haze_paint : source_color;\nglobal uniform float haze_air;") \
+				.replace("\tALBEDO = c;", haze % "local.y" + "\tALBEDO = c * (1.0 - h);\n\tEMISSION = haze_paint.rgb * h + EMISSION * (1.0 - h);")
 		else:
-			s.code = m.shader.code.replace("shadows_disabled;", "shadows_disabled, fog_disabled;\nuniform vec3 sky : source_color = vec3(0.50, 0.82, 0.95);\nvarying float high;") \
-				.replace("void vertex() {", "void vertex() {\n\thigh = VERTEX.y;").replace("ALBEDO = ink.rgb;", haze % "high" + "\tALBEDO = mix(ink.rgb, sky, h);")
+			s.code = m.shader.code.replace("shadows_disabled;", "shadows_disabled, fog_disabled;\nglobal uniform vec4 haze_paint : source_color;\nglobal uniform float haze_air;\nvarying float high;") \
+				.replace("void vertex() {", "void vertex() {\n\thigh = VERTEX.y;").replace("ALBEDO = ink.rgb;", haze % "high" + "\tALBEDO = mix(ink.rgb, haze_paint.rgb, h);")
 		m.shader = s
 	if kind == "paint":
 		m.set_shader_parameter("col", Color.WHITE)

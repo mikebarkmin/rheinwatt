@@ -69,6 +69,12 @@ var awake := 0.0
 var slider_awake := 0.0
 var slider_wanted := false
 var start_button: Button
+var volume := HSlider.new()
+var times := OptionButton.new()
+var workouts := OptionButton.new()
+var workout: Workout                        # the one going on, or null
+var watts := 0.0
+var shaking := CheckButton.new()
 var profile := ProfileView.new()
 var map := ProfileView.new()
 var progress := _label("", 14)
@@ -246,6 +252,20 @@ func _build_menu() -> void:
 	training.add_child(ftp)
 	col.add_child(training)
 	_build_zones()
+	var plan := HBoxContainer.new()
+	plan.add_theme_constant_override("separation", 14)
+	plan.add_child(_label("Workout", 17))
+	workouts.add_item("None, just ride")
+	workouts.set_item_metadata(0, "")
+	for id: String in Workout.LIST:
+		workouts.add_item(Workout.LIST[id][0])
+		workouts.set_item_metadata(-1, id)
+		workouts.set_item_tooltip(-1, Workout.LIST[id][1])
+	workouts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	workouts.clip_text = true
+	workouts.tooltip_text = "Targets follow your FTP. A trainer with automatic resistance is set to them."
+	plan.add_child(workouts)
+	col.add_child(plan)
 	col.add_child(_heading("BIKE AND RIDER"))
 	for id: String in BikeKit.BIKES:
 		bikes.add_item(BikeKit.BIKES[id].name)
@@ -274,6 +294,32 @@ func _build_menu() -> void:
 	weight.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	w.add_child(weight)
 	col.add_child(w)
+	col.add_child(_heading("SOUND AND VIEW"))
+	var heard := HBoxContainer.new()
+	heard.add_theme_constant_override("separation", 14)
+	heard.add_child(_label("Sound", 17))
+	volume.max_value = 100
+	volume.step = 5
+	volume.value = 70
+	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	volume.tooltip_text = "M switches the sound off and on during a ride."
+	heard.add_child(volume)
+	var when := HBoxContainer.new()
+	when.add_theme_constant_override("separation", 14)
+	when.add_child(_label("Time of day", 17))
+	for id: String in Daylight.MODES:
+		times.add_item(Daylight.MODES[id])
+		times.set_item_metadata(-1, id)
+	times.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	times.tooltip_text = "L goes to the next one during a ride."
+	when.add_child(times)
+	col.add_child(when)
+	shaking.text = "Rough roads shake"
+	shaking.tooltip_text = "Stones and gravel shake the first-person view a little."
+	shaking.button_pressed = true
+	heard.add_child(shaking)
+	col.add_child(heard)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(gap)
@@ -542,8 +588,8 @@ func show_pace(group, mode: String, can_sprint: bool) -> void:
 	choose_pace.add_theme_color_override("font_disabled_color", group.COLORS[i])
 	var alone: bool = group.stage == group.Stage.ALONE
 	var here: bool = group.stage == group.Stage.MEETING
-	choose_pace.disabled = not alone and group.stage != group.Stage.PARTING
-	follow.disabled = group.racing or not here and not alone
+	choose_pace.disabled = group.quiet or not alone and group.stage != group.Stage.PARTING
+	follow.disabled = group.racing or not here and (not alone or group.quiet)      # nobody comes during a workout
 	follow.text = "Call %s  (F)" % group.NAMES[i] if not here else "Leave  (F)" if group.following else "Follow  ·  %d W  (F)" % group.target()
 	sprint.visible = here
 	sprint.text = "Cancel  (S)" if group.racing else "Sprint  ·  %d W  (S)" % group.challenge()
@@ -553,7 +599,7 @@ func show_pace(group, mode: String, can_sprint: bool) -> void:
 	if group.following:
 		pace_info.text = "%s  ·  %d W" % [mode, group.target()]
 	pace_info.visible = false                    # the card says it
-	slider_wanted = mode == "Sim ERG" and not group.following
+	slider_wanted = mode == "Sim ERG" and not group.following and workout == null
 	_show_meeting(group)
 
 
@@ -564,7 +610,13 @@ func _show_meeting(group) -> void:
 	var title := ""
 	var text := ""
 	var left := 0.0
-	match group.stage:
+	var tone: Color = group.COLORS[i]
+	match group.stage if workout == null else -1:
+		-1:
+			title = workout.title()
+			text = workout.note(watts)
+			left = 1.0 - workout.gone / workout.steps[workout.index][1]
+			tone = ZONE_COLORS[clampi(roundi((float(workout.target()) / workout.ftp - 0.45) / 0.18), 0, 4)]
 		group.Stage.AHEAD:
 			title = "Three riders ahead" if many else "%s is up ahead" % group.NAMES[i]
 			text = "%d m   ·   level %d of %d" % [roundi(group.gaps[i]), i + 1, group.NAMES.size()]
@@ -578,6 +630,7 @@ func _show_meeting(group) -> void:
 			elif group.racing:
 				title = "%+.1f m" % group.margin
 				text = "You lead" if group.margin > 0.05 else "%s leads" % group.NAMES[i] if group.margin < -0.05 else "Side by side"
+				if group.shelter() > 0.03: text += "     Slipstream  -%d %% wind" % roundi(group.shelter() * 100.0)
 				left = group.remaining / group.SECONDS
 			elif group.result_time > 0.0:
 				title = group.result.get_slice("  ·  ", 0)
@@ -585,6 +638,7 @@ func _show_meeting(group) -> void:
 			elif group.following:
 				title = "Following %s" % group.NAMES[i]
 				text = "%s     F  leave     S  sprint" % pace_info.text
+				if group.shelter() > 0.03: text = "Slipstream  -%d %% wind     " % roundi(group.shelter() * 100.0) + text
 			else:
 				title = "“%s”" % group.words
 				text = "%s     F  follow  %d W     S  sprint  %d W     or ride on" % ["Mika, Liv and Sam" if many else group.NAMES[i], group.target(), group.challenge()]
@@ -596,10 +650,10 @@ func _show_meeting(group) -> void:
 	meeting_title.text = title
 	meeting_title.add_theme_font_size_override("font_size", 34 if group.racing and not group.lining_up else 16 if group.following else 21)
 	meeting_text.text = text
-	meeting_title.add_theme_color_override("font_color", group.COLORS[i])
+	meeting_title.add_theme_color_override("font_color", tone)
 	meeting_bar.modulate.a = 1.0 if left > 0.0 else 0.0
 	meeting_bar.value = left
-	(meeting_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = group.COLORS[i]
+	(meeting_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = tone
 	var wanted := title != ""
 	if wanted == _meeting_shown:
 		return
@@ -806,6 +860,11 @@ static func select(button: OptionButton, value: String) -> void:
 	for i in button.item_count:
 		if button.get_item_metadata(i) == value:
 			button.select(i)
+
+
+## A short time or difference: "8.4 s" or "2:31".
+static func gap(seconds: float) -> String:
+	return "%.1f s" % seconds if seconds < 59.95 else clock(seconds)
 
 
 static func clock(seconds: float) -> String:
