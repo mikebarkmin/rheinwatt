@@ -2,8 +2,8 @@
 
     python3 tools/mend_streets.py land       # paths that cut metres deep into a hillside, or run on a dam that nobody built, go back onto the land
     python3 tools/mend_streets.py room FILE  # at the places in FILE (a line "LAT LON" each) streets give way to the houses, or become narrower there; needs shapely and zstandard too
-
     python3 tools/mend_streets.py passage LAT LON [METRES]      # the street there leads through a house, which gets a gate
+    python3 tools/mend_streets.py slope LAT LON HEIGHT LAT LON HEIGHT ...   # new heights for a street, even from place to place; - keeps the height there
 
 A second run finds nothing more to do. Single places: tools/edit_streets.py."""
 import heapq, sys
@@ -199,12 +199,28 @@ def passage(head, s, lat, lon, far="6"):
     return packed(head, own_way(s, k, flags=int(s["flags"][way]) | 32))
 
 
+def slope(head, s, *at):
+    """The street from the first place to the last (LAT LON HEIGHT each) rises and falls evenly from one to the next. What meets it on the way moves with it at that point."""
+    P = s["nodes"].reshape(-1, 3).astype(float); A, B, k = s["sa"], s["sb"], s["kind"][s["sway"]]; use = np.flatnonzero(k < RAIL); F = np.r_[A[use], B[use]]; T = np.r_[B[use], A[use]]
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.sparse import csr_matrix
+    long = np.hypot(*(P[F] - P[T])[:, [0, 2]].T) + .01; net = csr_matrix((long, (F, T)), shape=(len(P), len(P))); on = np.zeros(len(P), bool); on[F] = True; stops = []
+    for lat, lon, y in zip(at[::3], at[1::3], at[2::3]):
+        n = int(np.where(on, np.hypot(*(P[:, [0, 2]] - place(lat, lon)).T), 1e9).argmin()); stops.append((n, P[n, 1] if y == "-" else float(y)))
+    for (a, y), (b, z) in zip(stops, stops[1:]):
+        far, before = dijkstra(net, directed=False, indices=a, return_predecessors=True, limit=3000); n = b
+        if not np.isfinite(far[b]): sys.exit("no way from one place to the next")
+        while n >= 0:
+            old = P[n, 1]; P[n, 1] = y + (z - y) * far[n] / far[b]; print("  %6.1f m: %.2f -> %.2f" % (far[n], old, P[n, 1])); n = before[n] if n != a else -1
+    return {**s, "nodes": P.astype("f4")}
+
+
 def main(what, *rest):
     path = rest[-1] if rest and rest[-1].endswith(".bin") else FILE; head, s = read(path)
-    s = {"land": lay, "room": room, "passage": passage}[what](head, s, *(x for x in rest if x != path))
+    s = {"land": lay, "room": room, "passage": passage, "slope": slope}[what](head, s, *(x for x in rest if x != path))
     write(path, head, s)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage"): sys.exit(__doc__)
+    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage", "slope"): sys.exit(__doc__)
     main(*sys.argv[1:])
