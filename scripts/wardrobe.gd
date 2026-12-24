@@ -75,7 +75,7 @@ func _init() -> void:
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint.position += Vector2(-20, -14)
+	hint.position += Vector2(-20, -34)      # above the line that names the map data
 	add_child(hint)
 
 
@@ -178,7 +178,7 @@ func show_slot(id: String) -> void:
 		var three := _grid(3)
 		for p: String in RiderKit.PATTERNS: patterns[p] = _choice(three, RiderKit.PATTERNS[p], _pick_pattern.bind(p), 14)
 	for i in RiderKit.COLOURS[slot].size():
-		_label(choices, RiderKit.COLOURS[slot][i].to_upper(), 14, BLUE)
+		_label(choices, Lang.t(RiderKit.COLOURS[slot][i]).to_upper(), 14, BLUE)
 		var row := _grid(8)
 		var all := {}
 		for html: String in _palette(i):

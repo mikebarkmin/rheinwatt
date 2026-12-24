@@ -53,14 +53,13 @@ func _init() -> void:
 	hours.min_value = 1.0
 	hours.max_value = 12.0
 	hours.step = 0.5
-	hours.suffix = "h a week"
 	hours.custom_minimum_size.x = 150
 	hours.value_changed.connect(func(_v: float) -> void: _take())
 	row.add_child(hours)
 	row.add_child(UI._label("on", 17))
 	for i in 7:
 		var b := Button.new()
-		b.text = Plan.DAYS[i].left(2)
+		b.text = Lang.t(Plan.DAYS[i]).left(2)
 		b.tooltip_text = Plan.DAYS[i]
 		b.toggle_mode = true
 		b.custom_minimum_size.x = 44
@@ -116,6 +115,7 @@ func _switch() -> void:
 
 
 func refresh() -> void:
+	hours.suffix = Lang.t("h a week")
 	switch.text = "Stop the plan" if plan.on else "Start this plan"
 	switch.disabled = plan.days.is_empty()
 	var first := maxi(plan.number_of(today), 0) if plan.on else 0
@@ -123,7 +123,7 @@ func refresh() -> void:
 	if not plan.on: plan.start = Plan.monday(today)              # a look at what it would be
 	var sum := 0
 	for o: Dictionary in plan.week(first): sum += o.minutes
-	why.text = "Choose at least one day." if plan.days.is_empty() else "%s: %s. Three weeks grow, the fourth is easy, and every eight weeks a test shows what it has brought.%s" % [Plan.GOALS[plan.goal][0], Plan.GOALS[plan.goal][2], "" if absf(sum / 60.0 - plan.hours) < 1.0 else "  With these days it comes to about %.1f h a week." % (sum / 60.0)]
+	why.text = "Choose at least one day." if plan.days.is_empty() else Lang.t("%s: %s. Three weeks grow, the fourth is easy, and every eight weeks a test shows what it has brought.%s", [Plan.GOALS[plan.goal][0], Plan.GOALS[plan.goal][2], "" if absf(sum / 60.0 - plan.hours) < 1.0 else Lang.t("  With these days it comes to about %.1f h a week.", (sum / 60.0))])
 	for c in grid.get_children(): c.free()
 	grid.add_child(UI._label("", 14))
 	for d: String in Plan.DAYS:
@@ -134,7 +134,7 @@ func refresh() -> void:
 		var week := plan.week(w)
 		var minutes := 0
 		for o: Dictionary in week: minutes += o.minutes
-		grid.add_child(UI._label("Week %d%s\n%.1f h" % [w + 1, "\neasy" if w % 4 == 3 else "", minutes / 60.0], 15, SOFT))
+		grid.add_child(UI._label(Lang.t("Week %d", w + 1) + ("\n" + Lang.t("easy") if w % 4 == 3 else "") + Lang.t("\n%.1f h", minutes / 60.0), 15, SOFT))
 		for d in 7:
 			var day := plan.start + w * 7 + d
 			var here := week.filter(func(o: Dictionary) -> bool: return o.day == day)
@@ -156,7 +156,7 @@ func refresh() -> void:
 				var name := UI._label(Workout.name_of(o.workout), 15, Color("ffb27a") if Plan.is_hard(o.workout) else Color.WHITE)
 				name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				col.add_child(name)
-				col.add_child(UI._label("%d min" % o.minutes, 13, SOFT))
+				col.add_child(UI._label(Lang.t("%d min", o.minutes), 13, SOFT))
 				var mark: Array = MARKS[Plan.state(o, book, today)] if plan.on and day >= plan.begun else MARKS.open
 				if mark[0] != "": col.add_child(UI._label(mark[0], 13, mark[1]))
 				cell.tooltip_text = Workout.LIST[o.workout][1]

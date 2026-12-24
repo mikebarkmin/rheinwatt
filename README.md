@@ -158,6 +158,7 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
 - **Pause when I stop:** four seconds without pedalling stop the clock and the workout until you go on. Rolling downhill counts as riding.
   Not with simulated power, and not in races.
 - **Spoken cues** says intervals, climbs and pauses. The sentences are put together from recordings, so nothing is needed from your system or from the internet. The language can be chosen beside the switch.
+- **Language** is at the top of the menu: English or German, at first the one of your system. The spoken cues go along, but have their own choice as well.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
 - **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.
@@ -332,6 +333,7 @@ To check both sensors without the game, use one of these commands.
 | `scripts/ride_page.gd` | One ride in detail, and the list of all rides |
 | `scripts/own_workouts.gd`, `workout_page.gd` | Own workouts and `.zwo` files |
 | `scripts/voice.gd`, `tools/make_voice.py`, `voice/` | Spoken cues: the player, the tool that made the recordings, one file for each language |
+| `scripts/lang.gd`, `translations/`, `tools/strings.py` | The interface in German; the tool finds texts without a translation |
 | `scripts/daily.gd`, `chase.gd` | Task of the day, somebody to catch during intervals |
 | `scripts/race.gd`, `rivals.gd` | Races, and what the others remember |
 | `scripts/polar.gd` | Reads workouts from Polar Flow |
@@ -374,6 +376,10 @@ the open survey data of North Rhine-Westphalia (Geobasis NRW, Datenlizenz Deutsc
 3D map (Landeshauptstadt Düsseldorf, Vermessungs- und Katasteramt, Datenlizenz Deutschland – Zero 2.0).
 Some facades were described after photos on Wikimedia Commons and the lists of protected buildings in the German Wikipedia
 (CC BY-SA 4.0); authors are named in `tools/facades.txt`. No photos are in the game.
+
+The spoken cues are made by computer voices. English: "Jane" by Mistral (Voxtral TTS). German: "Livia" by ElevenLabs
+(elevenlabs.io), recorded with the free plan: **`voice/de.voice` must not be used commercially**, and whoever passes the game on has
+to name elevenlabs.io. Recorded again with a paid plan it would be free of that.
 Each script says at the top what it needs. In this order:
 
     uv run --script tools/build_city.py           # ground and buildings; downloads 5.5 GB, about 10 minutes

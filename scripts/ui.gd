@@ -49,6 +49,7 @@ var ride_plan := HBoxContainer.new()
 var length_box := HBoxContainer.new()
 var auto_rest := CheckButton.new()
 var spoken := CheckButton.new()
+var language := OptionButton.new()     # of everything that can be read
 var tongue := OptionButton.new()       # the language of the spoken cues
 var drink := CheckButton.new()
 var pulse_limit := SpinBox.new()
@@ -242,7 +243,17 @@ func _build_menu() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
-	col.add_child(_label("CYCLORIDE", 36))
+	var top := HBoxContainer.new()
+	var name := _label("CYCLORIDE", 36)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(name)
+	for id: String in Lang.ALL:
+		language.add_item(Lang.ALL[id])
+		language.set_item_metadata(-1, id)
+	language.tooltip_text = "Language"
+	language.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(language)
+	col.add_child(top)
 	var account := HBoxContainer.new()
 	riders.clip_text = true
 	riders.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -725,19 +736,19 @@ func show_pace(group, mode: String, can_sprint: bool) -> void:
 	var i: int = group.selected
 	var pace := roundi(group.PACE[i] * 100)
 	var challenge := roundi(100.0 * group.challenge() / group.ftp)
-	choose_pace.text = "Lv %d  ·  %s  ·  %d%%  (R)" % [i + 1, group.NAMES[i], pace]
-	choose_pace.tooltip_text = "Level %d of %d  ·  Follow at %d%% FTP  ·  Sprint against %d%% FTP\nSelect the next cyclist (R)" % [i + 1, group.NAMES.size(), pace, challenge]
+	choose_pace.text = Lang.t("Lv %d  ·  %s  ·  %d%%  (R)", [i + 1, group.NAMES[i], pace])
+	choose_pace.tooltip_text = Lang.t("Level %d of %d  ·  Follow at %d%% FTP  ·  Sprint against %d%% FTP\nSelect the next cyclist (R)", [i + 1, group.NAMES.size(), pace, challenge])
 	choose_pace.add_theme_color_override("font_color", group.COLORS[i])
 	choose_pace.add_theme_color_override("font_disabled_color", group.COLORS[i])
 	var alone: bool = group.stage == group.Stage.ALONE
 	var here: bool = group.stage == group.Stage.MEETING
 	choose_pace.disabled = group.quiet or not alone and group.stage != group.Stage.PARTING
 	follow.disabled = group.racing or not here and (not alone or group.quiet)      # nobody comes during a workout
-	follow.text = "Call %s  (F)" % group.NAMES[i] if not here else "Leave  (F)" if group.following else "Follow  ·  %d W  (F)" % group.target()
+	follow.text = Lang.t("Call %s  (F)", group.NAMES[i]) if not here else "Leave  (F)" if group.following else Lang.t("Follow  ·  %d W  (F)", group.target())
 	sprint.visible = here
-	sprint.text = "Cancel  (S)" if group.racing else "Sprint  ·  %d W  (S)" % group.challenge()
+	sprint.text = "Cancel  (S)" if group.racing else Lang.t("Sprint  ·  %d W  (S)", group.challenge())
 	sprint.disabled = not can_sprint and not group.racing
-	sprint.tooltip_text = "15 seconds against %s at %d%% FTP" % [group.NAMES[i], challenge]
+	sprint.tooltip_text = Lang.t("15 seconds against %s at %d%% FTP", [group.NAMES[i], challenge])
 	pace_info.text = ""
 	if group.following:
 		pace_info.text = "%s  ·  %d W" % [mode, group.target()]
@@ -768,12 +779,12 @@ func _show_meeting(group) -> void:
 				title = race.result.get_slice("  ·  ", 0)
 				text = race.result.get_slice("  ·  ", 1) if "  ·  " in race.result else ""
 			elif race.countdown > 0.0:
-				title = "Race!   %d" % ceili(race.countdown)
-				text = "%.1f km against eight others     E  stop" % (race.left / 1000.0)
+				title = Lang.t("Race!   %d", ceili(race.countdown))
+				text = Lang.t("%.1f km against eight others     E  stop", (race.left / 1000.0))
 			else:
-				title = "%s of %d" % [Race.nth(race.place_now), race.riders.size() + 1]
-				text = "%.1f km to go" % (race.left / 1000.0) if race.left > 1000.0 else "%d m to go" % maxi(roundi(race.left / 10.0) * 10, 0)
-				if slipstream > 0.03: text += "     Slipstream  -%d %% wind" % roundi(slipstream * 100.0)
+				title = Lang.t("%s of %d", [Race.nth(race.place_now), race.riders.size() + 1])
+				text = Lang.t("%.1f km to go", (race.left / 1000.0)) if race.left > 1000.0 else Lang.t("%d m to go", maxi(roundi(race.left / 10.0) * 10, 0))
+				if slipstream > 0.03: text += Lang.t("     Slipstream  -%d %% wind", roundi(slipstream * 100.0))
 				left = clampf(race.left / Race.LONG, 0.0, 1.0)
 		-1:
 			title = workout.title()
@@ -782,34 +793,34 @@ func _show_meeting(group) -> void:
 			left = 1.0 - workout.gone / workout.steps[workout.index][1]
 			tone = ZONE_COLORS[clampi(roundi((float(workout.target()) / workout.ftp - 0.45) / 0.18), 0, 4)]
 		group.Stage.AHEAD:
-			title = "Three riders ahead" if many else "%s is up ahead" % group.NAMES[i]
-			text = "%d m   ·   level %d of %d" % [roundi(group.gaps[i]), i + 1, group.NAMES.size()]
+			title = "Three riders ahead" if many else Lang.t("%s is up ahead", group.NAMES[i])
+			text = Lang.t("%d m   ·   level %d of %d", [roundi(group.gaps[i]), i + 1, group.NAMES.size()])
 		group.Stage.MEETING:
 			if group.racing and group.lining_up:
 				title = "Sprint!"
-				text = "Catch up   %.0f m" % group.gaps[i]
+				text = Lang.t("Catch up   %.0f m", group.gaps[i])
 			elif group.racing and group.countdown > 0.0:
 				title = str(ceili(group.countdown))
 				text = "Get ready     S  cancel"
 			elif group.racing:
-				title = "%+.1f m" % group.margin
-				text = "You lead" if group.margin > 0.05 else "%s leads" % group.NAMES[i] if group.margin < -0.05 else "Side by side"
-				if group.shelter() > 0.03: text += "     Slipstream  -%d %% wind" % roundi(group.shelter() * 100.0)
+				title = Lang.t("%+.1f m", group.margin)
+				text = "You lead" if group.margin > 0.05 else Lang.t("%s leads", group.NAMES[i]) if group.margin < -0.05 else "Side by side"
+				if group.shelter() > 0.03: text += Lang.t("     Slipstream  -%d %% wind", roundi(group.shelter() * 100.0))
 				left = group.remaining / group.SECONDS
 			elif group.result_time > 0.0:
 				title = group.result.get_slice("  ·  ", 0)
 				text = group.result.get_slice("  ·  ", 1) if "  ·  " in group.result else ""
 			elif group.following:
-				title = "Following %s" % group.NAMES[i]
-				text = "%s     F  leave     S  sprint" % pace_info.text
-				if group.shelter() > 0.03: text = "Slipstream  -%d %% wind     " % roundi(group.shelter() * 100.0) + text
+				title = Lang.t("Following %s", group.NAMES[i])
+				text = Lang.t("%s     F  leave     S  sprint", pace_info.text)
+				if group.shelter() > 0.03: text = Lang.t("Slipstream  -%d %% wind     ", roundi(group.shelter() * 100.0)) + text
 			else:
-				title = "“%s”" % group.words
-				text = "%s     F  follow  %d W     S  sprint  %d W%s     or ride on" % ["Mika, Liv and Sam" if many else group.NAMES[i], group.target(), group.challenge(), "     E  race" if many else ""]
+				title = "“%s”" % Lang.t(group.words)
+				text = Lang.t("%s     F  follow  %d W     S  sprint  %d W%s     or ride on", ["Mika, Liv and Sam" if many else group.NAMES[i], group.target(), group.challenge(), "     E  race" if many else ""])
 				left = 1.0 - group.waited / group.DECIDE
 		group.Stage.PARTING:
 			if group.waited < 4.0:
-				title = "“%s”" % group.words
+				title = "“%s”" % Lang.t(group.words)
 				text = "Mika, Liv and Sam" if many else group.NAMES[i]
 	meeting_title.text = title
 	meeting_title.add_theme_font_size_override("font_size", 34 if group.racing and not group.lining_up else 16 if group.following else 21)
@@ -915,9 +926,9 @@ func add_route(path: String, label: String) -> void:
 func show_route(r: Route) -> void:
 	for v: ProfileView in [menu_profile, profile, map]:
 		v.show_route(r)
-	route_info.text = "%.1f km   ·   %d m climbing" % [r.length / 1000.0, roundi(r.ascent)]
+	route_info.text = Lang.t("%.1f km   ·   %d m climbing", [r.length / 1000.0, roundi(r.ascent)])
 	if r.warning != "":
-		route_info.text += "\n" + r.warning
+		route_info.text += "\n" + Lang.t(r.warning)
 
 
 ## Switches the display between a route and free roam.
@@ -963,7 +974,7 @@ func set_turns(j: Dictionary, far: float) -> void:
 	if j.is_empty():
 		return
 	var way: Dictionary = j.options[j.pick]
-	turns_info.text = "%s   %d m" % [way.name if way.name != "" else "path" if way.small else "street", roundi(far / 10.0) * 10] + ("   dead end" if way.dead_end else "")
+	turns_info.text = "%s   %d m" % [way.name if way.name != "" else Lang.t("path" if way.small else "street"), roundi(far / 10.0) * 10] + ("   " + Lang.t("dead end") if way.dead_end else "")
 	var key := "%s %d" % [j.arc, j.pick]
 	if turns.get_meta("shown", "") == key:
 		return
@@ -983,7 +994,7 @@ func set_turns(j: Dictionary, far: float) -> void:
 		b.tooltip_text = text
 		if o.dead_end:
 			b.icon = _dead_end_sign()
-			b.tooltip_text += ", dead end"
+			b.tooltip_text = Lang.t(text) + ", " + Lang.t("dead end")
 			b.add_theme_constant_override("h_separation", 3)
 		for state in ["normal", "hover", "pressed"]:
 			var style := _box(Color("178254") if chosen else Color("2a3170"))
@@ -997,7 +1008,7 @@ func set_turns(j: Dictionary, far: float) -> void:
 ## The lengths of a tour; none for other routes.
 func show_lengths(all: Array, now: int) -> void:
 	lengths.clear()
-	for km: int in all: lengths.add_item("%d km" % km, km)
+	for km: int in all: lengths.add_item(Lang.t("%d km", km), km)
 	if not all.is_empty(): lengths.select(all.find(now))
 	length_box.visible = not all.is_empty()
 	real.visible = all.is_empty()                 # tours lie in the city map in any case
@@ -1044,7 +1055,7 @@ static func select(button: OptionButton, value: String) -> void:
 
 ## A short time or difference: "8.4 s" or "2:31".
 static func gap(seconds: float) -> String:
-	return "%.1f s" % seconds if seconds < 59.95 else clock(seconds)
+	return Lang.t("%.1f s", seconds) if seconds < 59.95 else clock(seconds)
 
 
 static func clock(seconds: float) -> String:

@@ -210,17 +210,17 @@ func _end() -> void:
 	on = false
 	linger = 14.0
 	var first := time
-	var winner := "You"
+	var winner := ""
 	for r in riders:
 		if r.time > 0.0 and r.time < first:
 			first = r.time
 			winner = FIELD[r.id][0]
-	result = "You win the race!" if place_now == 1 else "%s of %d  ·  %s wins, %.1f s ahead" % [nth(place_now), riders.size() + 1, winner, time - first]
+	result = Lang.t("You win the race!") if place_now == 1 else Lang.t("%s of %d  ·  %s wins, %.1f s ahead", [nth(place_now), riders.size() + 1, winner, time - first])
 	over.emit(place_now)
 
 
 static func nth(n: int) -> String:
-	return "%d%s" % [n, {1: "st", 2: "nd", 3: "rd"}.get(n, "th")]
+	return "%d." % n if Lang.current() == "de" else "%d%s" % [n, {1: "st", 2: "nd", 3: "rd"}.get(n, "th")]
 
 
 func place(route: Route, d: float, own: float, speed: float, dt: float) -> void:

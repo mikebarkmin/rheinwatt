@@ -188,43 +188,43 @@ func advice(today: int, night := 0, plan_of: Plan = null) -> Array:
 		since_ride = mini(since_ride, ago)
 		if ago == 0: now += r.load
 		if was_hard(r):
-			if ago <= since_hard: what = "did hard %s" % str(r.sport).to_lower() if r.has("sport") else "rode"
+			if ago <= since_hard: what = str(r.sport) if r.has("sport") else ""
 			since_hard = mini(since_hard, ago)
 			hard_before += 1
 		if r.plan in ["ramp", "twenty"]: since_test = mini(since_test, ago)
-	if now >= 40.0: return ["", "That was today's training", "Load %d so far. Your legs get stronger while you rest; an easy spin is fine too." % roundi(now)]
+	if now >= 40.0: return ["", "That was today's training", Lang.t("Load %d so far. Your legs get stronger while you rest; an easy spin is fine too.", roundi(now))]
 	if plan_of and plan_of.on: return _planned(today, night, plan_of, since_hard)
 	if real.filter(func(r: Dictionary) -> bool: return r.real).size() < 2 and since_hard > 1: return ["easy", "An easy start", "A few relaxed rides first, then the FTP test. All targets follow from it."]
 	var tired := shape(7, today)
 	var fit := shape(42, today)
 	if tired > 25.0 and tired > fit * 1.5: return ["easy", "Easy today", "The last days were a lot more than you are used to."]
-	if since_hard <= 1: return ["endurance", "Steady and long", "You %s %s. Today a pace at which you could talk." % [what if what != "rode" else "rode hard", "today" if since_hard == 0 else "yesterday"]]
-	if night in [1, 2]: return ["easy", "Easy today", "Your night was %s, says Polar. Hard training does more good after a better one." % Polar.NIGHTS[night]]
-	if since_test > 42: return ["ramp", "Time for an FTP test", "The last one was %s. It takes about 25 minutes." % ("never" if since_test > 5000 else "%d weeks ago" % (since_test / 7)) if since_test < 5000 else "You have not done one yet. It takes about 25 minutes, and all targets follow from it."]
-	if since_ride > 10: return ["easy", "Welcome back", "After %d days off, begin gently." % since_ride]
+	if since_hard <= 1: return ["endurance", "Steady and long", (Lang.t("You rode hard today.") if since_hard == 0 else Lang.t("You rode hard yesterday.")) + Lang.t(" Today a pace at which you could talk.") if what == "" else (Lang.t("You did hard %s today.", Lang.low(what)) if since_hard == 0 else Lang.t("You did hard %s yesterday.", Lang.low(what))) + Lang.t(" Today a pace at which you could talk.")]
+	if night in [1, 2]: return ["easy", "Easy today", Lang.t("Your night was %s, says Polar. Hard training does more good after a better one.", Polar.NIGHTS[night])]
+	if since_test > 42: return ["ramp", "Time for an FTP test", Lang.t("The last one was %d weeks ago. It takes about 25 minutes.", since_test / 7) if since_test < 5000 else "You have not done one yet. It takes about 25 minutes, and all targets follow from it."]
+	if since_ride > 10: return ["easy", "Welcome back", Lang.t("After %d days off, begin gently.", since_ride)]
 	var plan: String = ["sweetspot", "vo2", "threshold", "short"][hard_before % 4]
-	return [plan, "Ready for something hard", "%s: %s." % [Workout.LIST[plan][0].get_slice(" · ", 0), Workout.LIST[plan][1].to_lower()]]
+	return [plan, "Ready for something hard", "%s: %s." % [Lang.t(Workout.name_of(plan)), Lang.on(Workout.LIST[plan][1])]]
 
 
 ## The same with a plan: that comes first, unless the body says otherwise.
 func _planned(today: int, night: int, plan_of: Plan, since_hard: int) -> Array:
 	var o := plan_of.at(today)
 	var next := plan_of.next_after(today)
-	var then := "" if next.is_empty() else "Next: %s, %s." % [Plan.day_name(next.day), Workout.name_of(next.workout)]
-	if o.is_empty(): return ["", "A day off", "Rest is part of the plan. " + then]
+	var then := "" if next.is_empty() else Lang.t("Next: %s, %s.", [Plan.day_name(next.day), Workout.name_of(next.workout)])
+	if o.is_empty(): return ["", "A day off", Lang.t("Rest is part of the plan. ") + then]
 	if Plan.state(o, self, today) == "done": return ["", "Done for today", then]
 	var tired := shape(7, today)
 	var what: String = o.workout
-	var why := "Week %d of your plan%s. %s" % [plan_of.number_of(today) + 1, ", an easy one" if plan_of.number_of(today) % 4 == 3 else "", then]
+	var why := Lang.t("Week %d of your plan, an easy one. " if plan_of.number_of(today) % 4 == 3 else "Week %d of your plan. ", plan_of.number_of(today) + 1) + then
 	var owed := plan_of.owed(self, today)
 	if owed != "" and not Plan.is_hard(what):
 		what = owed
-		why = "It was planned earlier this week and has not happened yet. " + then
+		why = Lang.t("It was planned earlier this week and has not happened yet. ") + then
 	if Plan.is_hard(what):
-		if tired > 25.0 and tired > shape(42, today) * 1.5: return ["easy", "Easy instead of %s" % Workout.name_of(what), "The last days were a lot more than you are used to. " + then]
-		if since_hard <= 1: return ["endurance", "Steady instead of %s" % Workout.name_of(what), "You rode hard %s. %s" % ["today" if since_hard == 0 else "yesterday", then]]
-		if night in [1, 2]: return ["easy", "Easy instead of %s" % Workout.name_of(what), "Your night was %s, says Polar. %s" % [Polar.NIGHTS[night], then]]
-	return [what, "Planned for today: %s" % Workout.name_of(what), why]
+		if tired > 25.0 and tired > shape(42, today) * 1.5: return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("The last days were a lot more than you are used to.") + " " + then]
+		if since_hard <= 1: return ["endurance", Lang.t("Steady instead of %s", Workout.name_of(what)), (Lang.t("You rode hard today.") if since_hard == 0 else Lang.t("You rode hard yesterday.")) + " " + then]
+		if night in [1, 2]: return ["easy", Lang.t("Easy instead of %s", Workout.name_of(what)), Lang.t("Your night was %s, says Polar. %s", [Polar.NIGHTS[night], then])]
+	return [what, Lang.t("Planned for today: %s", Workout.name_of(what)), why]
 
 
 ## Watts for each heartbeat in steady riding: [now (4 weeks), the 8 weeks before], 0 where nothing is known.

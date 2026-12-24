@@ -1,0 +1,2411 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "     E  race"
+msgstr "     E  Rennen"
+
+msgid "     Slipstream  -%d %% wind"
+msgstr "     Windschatten  -%d %% Wind"
+
+msgid "   %d days in a row"
+msgstr "   %d Tage in Folge"
+
+msgid "   height %.1f m   %.0f m away"
+msgstr "   Höhe %.1f m   %.0f m entfernt"
+
+msgid "   pause to take it over as your FTP"
+msgstr "   halte an, um es als deine FTP zu übernehmen"
+
+msgid "   ·   %d days in a row"
+msgstr "   ·   %d Tage in Folge"
+
+msgid "   ·   %d other"
+msgstr "   ·   %d andere"
+
+msgid "   ·   %s of %s%s"
+msgstr "   ·   %s von %s%s"
+
+msgid "   ·   done"
+msgstr "   ·   geschafft"
+
+msgid "   ·   new landmarks  %d"
+msgstr "   ·   neue Sehenswürdigkeiten  %d"
+
+msgid "   ·   sprints won  %d of %d"
+msgstr "   ·   Sprints gewonnen  %d von %d"
+
+msgid "   ·   your best  %s %s"
+msgstr "   ·   zur Bestzeit  %s %s"
+
+msgid "  (best %s)"
+msgstr "  (Bestzeit %s)"
+
+msgid "  With these days it comes to about %.1f h a week."
+msgstr "  Mit diesen Tagen werden es etwa %.1f h pro Woche."
+
+msgid "  ·  %.1f m"
+msgstr "  ·  %.1f m"
+
+msgid "  ·  Buildings, terrain and trees: Geobasis NRW, Landeshauptstadt Düsseldorf"
+msgstr "  ·  Gebäude, Gelände und Bäume: Geobasis NRW, Landeshauptstadt Düsseldorf"
+
+msgid " (no heart rate sensor)"
+msgstr " (kein Pulssensor)"
+
+msgid " / %.1f"
+msgstr " / %.1f"
+
+msgid " Today a pace at which you could talk."
+msgstr " Heute ein Tempo, bei dem du reden könntest."
+
+msgid " at %d %%"
+msgstr " mit %d %%"
+
+msgid " bpm"
+msgstr " bpm"
+
+msgid " level"
+msgstr " Stufe"
+
+msgid " rpm"
+msgstr " U/min"
+
+msgid " with simulated power"
+msgstr " mit simulierter Leistung"
+
+msgid " with simulated power, so it does not count"
+msgstr " mit simulierter Leistung, zählt also nicht"
+
+msgid "#%d (%d open): %s"
+msgstr "#%d (%d offen): %s"
+
+msgid "%.0f km"
+msgstr "%.0f km"
+
+msgid "%.1f"
+msgstr "%.1f"
+
+msgid "%.1f km"
+msgstr "%.1f km"
+
+msgid "%.1f km   ·   %d m climbing"
+msgstr "%.1f km   ·   %d Höhenmeter"
+
+msgid "%.1f km   ·   %d m climbing   ·   about %d min"
+msgstr "%.1f km   ·   %d Höhenmeter   ·   etwa %d min"
+
+msgid "%.1f km against eight others     E  stop"
+msgstr "%.1f km gegen acht andere     E  abbrechen"
+
+msgid "%.1f km to go"
+msgstr "noch %.1f km"
+
+msgid "%.1f km/h"
+msgstr "%.1f km/h"
+
+msgid "%.1f m"
+msgstr "%.1f m"
+
+msgid "%.1f m wide"
+msgstr "%.1f m breit"
+
+msgid "%.1f of %.1f km"
+msgstr "%.1f von %.1f km"
+
+msgid "%.1f of %d km of named streets\n%d of %d landmarks"
+msgstr "%.1f von %d km Straßen mit Namen\n%d von %d Sehenswürdigkeiten"
+
+msgid "%.1f s"
+msgstr "%.1f s"
+
+msgid "%.2f km in %s"
+msgstr "%.2f km in %s"
+
+msgid "%.2f watts for each heartbeat in the steady parts"
+msgstr "%.2f Watt pro Herzschlag in den gleichmäßigen Teilen"
+
+msgid "%.2f%s km   ·   %s"
+msgstr "%.2f%s km   ·   %s"
+
+msgid "%d %% of the plan   %d W   (+ / -)"
+msgstr "%d %% der Vorgabe   %d W   (+ / -)"
+
+msgid "%d FPS   slowest frame %.0f ms   %s"
+msgstr "%d FPS   langsamstes Bild %.0f ms   %s"
+
+msgid "%d W less"
+msgstr "%d W weniger"
+
+msgid "%d W more"
+msgstr "%d W mehr"
+
+msgid "%d bpm"
+msgstr "%d bpm"
+
+msgid "%d km"
+msgstr "%d km"
+
+msgid "%d m   ·   level %d of %d"
+msgstr "%d m   ·   Stufe %d von %d"
+
+msgid "%d m climbing"
+msgstr "%d Höhenmeter"
+
+msgid "%d m to go"
+msgstr "noch %d m"
+
+msgid "%d min"
+msgstr "%d min"
+
+msgid "%d min   ·   load about %d   ·   at your FTP of %d W"
+msgstr "%d min   ·   Belastung etwa %d   ·   bei deiner FTP von %d W"
+
+msgid "%d minutes   time for a drink"
+msgstr "%d Minuten   Zeit zu trinken"
+
+msgid "%d of %d pieces of land loading"
+msgstr "%d von %d Landstücken laden noch"
+
+msgid "%d rpm"
+msgstr "%d U/min"
+
+msgid "%d to %d for me. Rematch?"
+msgstr "%d zu %d für mich. Revanche?"
+
+msgid "%d to %d for you. Not for long!"
+msgstr "%d zu %d für dich. Nicht mehr lange!"
+
+msgid "%d to %d rpm"
+msgstr "%d bis %d U/min"
+
+msgid "%s     F  follow  %d W     S  sprint  %d W%s     or ride on"
+msgstr "%s     F  mitfahren  %d W     S  Sprint  %d W%s     oder weiterfahren"
+
+msgid "%s     F  leave     S  sprint"
+msgstr "%s     F  trennen     S  Sprint"
+
+msgid "%s   %.1f km"
+msgstr "%s   %.1f km"
+
+msgid "%s   %d %% of the streets ridden"
+msgstr "%s   %d %% der Straßen gefahren"
+
+msgid "%s   %d W for %d   %d rpm ±%d"
+msgstr "%s   %d W bei Ziel %d   %d U/min ±%d"
+
+msgid "%s   every street ridden!"
+msgstr "%s   jede Straße gefahren!"
+
+msgid "%s   ·   %.0f m above ground   ·   speed %.0f m/s"
+msgstr "%s   ·   %.0f m über dem Boden   ·   Tempo %.0f m/s"
+
+msgid "%s   ·   %d %% on target%s"
+msgstr "%s   ·   zu %d %% im Ziel%s"
+
+msgid "%s   ·   %s   ·   click to start there"
+msgstr "%s   ·   %s   ·   klicken, um dort zu starten"
+
+msgid "%s   ·   hold it as long as you can   ·   then %d W"
+msgstr "%s   ·   halte es, so lange du kannst   ·   dann %d W"
+
+msgid "%s   ·   mean so far %d W"
+msgstr "%s   ·   Schnitt bisher %d W"
+
+msgid "%s ahead  %+.0f %%   add resistance"
+msgstr "%s voraus  %+.0f %%   mehr Widerstand"
+
+msgid "%s ahead  %+.0f %%   reduce resistance"
+msgstr "%s voraus  %+.0f %%   weniger Widerstand"
+
+msgid "%s at %d %%   because of how the last one went"
+msgstr "%s mit %d %%   nach dem Ergebnis vom letzten Mal"
+
+msgid "%s behind your best"
+msgstr "%s hinter deiner Bestzeit"
+
+msgid "%s got away by %d m"
+msgstr "%s ist um %d m entkommen"
+
+msgid "%s is up ahead"
+msgstr "%s fährt voraus"
+
+msgid "%s last time. I have trained since!"
+msgstr "%s beim letzten Mal. Seitdem habe ich trainiert!"
+
+msgid "%s leads"
+msgstr "%s führt"
+
+msgid "%s of %d"
+msgstr "%s von %d"
+
+msgid "%s of %d  ·  %s wins, %.1f s ahead"
+msgstr "%s von %d  ·  %s gewinnt mit %.1f s Vorsprung"
+
+msgid "%s wins"
+msgstr "%s gewinnt"
+
+msgid "%s · %d min"
+msgstr "%s · %d min"
+
+msgid "%s, trying again …"
+msgstr "%s, neuer Versuch …"
+
+msgid "%s: %s. Three weeks grow, the fourth is easy, and every eight weeks a test shows what it has brought.%s"
+msgstr "%s: %s. Drei Wochen steigern sich, die vierte ist leicht, und alle acht Wochen zeigt ein Test, was es gebracht hat.%s"
+
+msgid "(0 is off)"
+msgstr "(0 ist aus)"
+
+msgid ", %+.0f %% against the weeks before%s"
+msgstr ", %+.0f %% gegenüber den Wochen davor%s"
+
+msgid ", not finished"
+msgstr ", nicht beendet"
+
+msgid "0 is off. Your own choice: ask a doctor if you have a reason to be careful."
+msgstr "0 schaltet es aus. Deine eigene Wahl: Frag ärztlichen Rat, wenn du Grund zur Vorsicht hast."
+
+msgid "1 min"
+msgstr "1 min"
+
+msgid "1 minute"
+msgstr "1 Minute"
+
+msgid "1.  Make your own key on Polar's page. Enter this address there as the redirect URL:"
+msgstr "1.  Erstelle auf der Seite von Polar deinen eigenen Schlüssel. Trage dort diese Adresse als Redirect-URL ein:"
+
+msgid "15 seconds against %s at %d%% FTP"
+msgstr "15 Sekunden gegen %s mit %d%% FTP"
+
+msgid "2 minutes"
+msgstr "2 Minuten"
+
+msgid "2.  Copy the key from there to here, connect, and log in with your browser:"
+msgstr "2.  Kopiere den Schlüssel von dort hierher, verbinde dich und melde dich im Browser an:"
+
+msgid "20 min"
+msgstr "20 min"
+
+msgid "4 km against eight others"
+msgstr "4 km gegen acht andere"
+
+msgid "4 minutes"
+msgstr "4 Minuten"
+
+msgid "5 min"
+msgstr "5 min"
+
+msgid "5 s"
+msgstr "5 s"
+
+msgid ": your heart does the same with less"
+msgstr ": Dein Herz schafft dasselbe mit weniger"
+
+msgid "A day off"
+msgstr "Ruhetag"
+
+msgid "A few relaxed rides first, then the FTP test. All targets follow from it."
+msgstr "Erst ein paar entspannte Fahrten, dann der FTP-Test. Aus ihm folgen alle Vorgaben."
+
+msgid "A little more"
+msgstr "Etwas mehr"
+
+msgid "A pace at which you can still talk, climbs with some pressure"
+msgstr "Ein Tempo, bei dem du noch reden kannst, Anstiege mit etwas Druck"
+
+msgid "ANT+ · Heart"
+msgstr "ANT+ · Puls"
+
+msgid "ANT+ · Power"
+msgstr "ANT+ · Leistung"
+
+msgid "ANT+: no USB stick found"
+msgstr "ANT+: kein USB-Stick gefunden"
+
+msgid "ARAG tower"
+msgstr "ARAG-Tower"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Add manually"
+msgstr "Von Hand hinzufügen"
+
+msgid "Added. Choose which measurements to use below."
+msgstr "Hinzugefügt. Wähle unten, welche Messwerte du nutzen willst."
+
+msgid "Aero"
+msgstr "Aero"
+
+msgid "After %d days off, begin gently."
+msgstr "Fang nach %d Tagen Pause sanft an."
+
+msgid "Airport tower"
+msgstr "Flughafentower"
+
+msgid "All rides"
+msgstr "Alle Fahrten"
+
+msgid "All you have"
+msgstr "Alles, was du hast"
+
+msgid "Already added. Select its measurements below."
+msgstr "Schon vorhanden. Wähle unten seine Messwerte."
+
+msgid "Already turning round"
+msgstr "Du wendest schon"
+
+msgid "Alter Bahnhof Oberkassel"
+msgstr "Alter Bahnhof Oberkassel"
+
+msgid "An easy start"
+msgstr "Locker anfangen"
+
+msgid "Arena"
+msgstr "Arena"
+
+msgid "As I like"
+msgstr "Wie ich mag"
+
+msgid "As outside now"
+msgstr "Wie jetzt draußen"
+
+msgid "As the calendar says"
+msgstr "Wie im Kalender"
+
+msgid "As you like"
+msgstr "Wie du magst"
+
+msgid "Autumn leaves"
+msgstr "Herbstlaub"
+
+msgid "Autumn rain"
+msgstr "Herbstregen"
+
+msgid "Average  %.1f km/h   ·   %d W"
+msgstr "Durchschnitt  %.1f km/h   ·   %d W"
+
+msgid "Average heart rate  %d bpm"
+msgstr "Durchschnittspuls  %d bpm"
+
+msgid "Aylin"
+msgstr "Aylin"
+
+msgid "BEST POWER"
+msgstr "BESTLEISTUNG"
+
+msgid "BIKE AND RIDER"
+msgstr "RAD UND FAHRER"
+
+msgid "Back"
+msgstr "Handrücken"
+
+msgid "Back for more?"
+msgstr "Noch nicht genug?"
+
+msgid "Back to menu"
+msgstr "Zurück zum Menü"
+
+msgid "Back to the clothes the game starts with, without glasses. Hair and eyes stay as they are"
+msgstr "Zurück zur Kleidung vom Anfang, ohne Brille. Haare und Augen bleiben, wie sie sind"
+
+msgid "Below the knee"
+msgstr "Kniehose"
+
+msgid "Bibs"
+msgstr "Hose"
+
+msgid "Bluetooth · Cadence"
+msgstr "Bluetooth · Trittfrequenz"
+
+msgid "Bluetooth · FTMS / GR7"
+msgstr "Bluetooth · FTMS / GR7"
+
+msgid "Bluetooth · Heart"
+msgstr "Bluetooth · Puls"
+
+msgid "Bluetooth · Power"
+msgstr "Bluetooth · Leistung"
+
+msgid "Bob"
+msgstr "Bob"
+
+msgid "Body"
+msgstr "Körper"
+
+msgid "Brisk"
+msgstr "Zügig"
+
+msgid "Brisk ride"
+msgstr "Zügige Fahrt"
+
+msgid "Building up: good training, but plan a rest."
+msgstr "Im Aufbau: gutes Training, aber plane eine Pause ein."
+
+msgid "Bunkerkirche"
+msgstr "Bunkerkirche"
+
+msgid "Burg Linn"
+msgstr "Burg Linn"
+
+msgid "By pulse"
+msgstr "Nach Puls"
+
+msgid "CYCLORIDE"
+msgstr "CYCLORIDE"
+
+msgid "Cadence"
+msgstr "Trittfrequenz"
+
+msgid "Call %s  (F)"
+msgstr "%s rufen  (F)"
+
+msgid "Cancel  (S)"
+msgstr "Abbrechen  (S)"
+
+msgid "Cannot open sensor port"
+msgstr "Der Anschluss für die Sensoren lässt sich nicht öffnen"
+
+msgid "Catch up   %.0f m"
+msgstr "Aufschließen   %.0f m"
+
+msgid "Caught %s!"
+msgstr "%s eingeholt!"
+
+msgid "Chest stripe"
+msgstr "Bruststreifen"
+
+msgid "Choose a device above and press Connect."
+msgstr "Wähle oben ein Gerät und drücke Verbinden."
+
+msgid "Choose at least one day."
+msgstr "Wähle mindestens einen Tag."
+
+msgid "Christmas"
+msgstr "Weihnachten"
+
+msgid "City, round"
+msgstr "Stadt, rund"
+
+msgid "Classic"
+msgstr "Klassisch"
+
+msgid "Client ID"
+msgstr "Client ID"
+
+msgid "Client secret"
+msgstr "Client secret"
+
+msgid "Climb"
+msgstr "Anstieg"
+
+msgid "Climb better"
+msgstr "Besser klettern"
+
+msgid "Clock and workout wait while nobody pedals. Rolling downhill still counts as riding.\nNot with simulated power, and not in a race."
+msgstr "Uhr und Training warten, solange niemand tritt. Bergab rollen zählt als Fahren.\nNicht bei simulierter Leistung und nicht im Rennen."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Close  (Esc)"
+msgstr "Schließen  (Esc)"
+
+msgid "Cloth"
+msgstr "Stoff"
+
+msgid "Cloud Pass"
+msgstr "Wolkenpass"
+
+msgid "Colour"
+msgstr "Farbe"
+
+msgid "Come along, no rush."
+msgstr "Komm mit, ganz ohne Eile."
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connected   ·   %d new workouts"
+msgstr "Verbunden   ·   %d neue Trainings"
+
+msgid "Connected   ·   nothing new"
+msgstr "Verbunden   ·   nichts Neues"
+
+msgid "Connected   ·   one new workout"
+msgstr "Verbunden   ·   ein neues Training"
+
+msgid "Connected. Workouts that you synchronise from now on appear here"
+msgstr "Verbunden. Trainings, die du ab jetzt synchronisierst, erscheinen hier"
+
+msgid "Connected: "
+msgstr "Verbunden: "
+
+msgid "Connecting"
+msgstr "Verbinde"
+
+msgid "Connecting to "
+msgstr "Verbinde mit "
+
+msgid "Connecting…"
+msgstr "Verbinde …"
+
+msgid "Connection lost, retrying"
+msgstr "Verbindung verloren, neuer Versuch"
+
+msgid "Cool down"
+msgstr "Ausrollen"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy an image first"
+msgstr "Kopiere zuerst ein Bild"
+
+msgid "Could not open the file."
+msgstr "Die Datei ließ sich nicht öffnen."
+
+msgid "Could not save the reference image"
+msgstr "Das Vergleichsbild ließ sich nicht speichern"
+
+msgid "Could not start the bridge. Check uv."
+msgstr "Die Sensorbrücke ließ sich nicht starten. Prüfe uv."
+
+msgid "Could not write to the list"
+msgstr "Die Liste ließ sich nicht schreiben"
+
+msgid "Counts your other workouts too, and how well you slept"
+msgstr "Zählt auch deine anderen Trainings und wie gut du geschlafen hast"
+
+msgid "Cross bike, grey and orange"
+msgstr "Crosser, grau und orange"
+
+msgid "Cross: "
+msgstr "Fadenkreuz: "
+
+msgid "Cross: nothing within 600 m"
+msgstr "Fadenkreuz: nichts innerhalb von 600 m"
+
+msgid "Curls"
+msgstr "Locken"
+
+msgid "Cut off"
+msgstr "Abgebrochen"
+
+msgid "Cycling"
+msgstr "Radfahren"
+
+msgid "Cycling cap"
+msgstr "Radmütze"
+
+msgid "DEVICES"
+msgstr "GERÄTE"
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Descent"
+msgstr "Abfahrt"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Dicker Turm, Ratingen"
+msgstr "Dicker Turm, Ratingen"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Done for today"
+msgstr "Für heute erledigt"
+
+msgid "Done. You can go back to Cycloride."
+msgstr "Fertig. Du kannst zu Cycloride zurückkehren."
+
+msgid "Dots"
+msgstr "Punkte"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Downloads buildings, woods, water and roads along the route.\nThis sends the route's position to the public server overpass-api.de."
+msgstr "Lädt Gebäude, Wälder, Wasser und Straßen entlang der Strecke.\nDabei geht die Lage der Strecke an den öffentlichen Server overpass-api.de."
+
+msgid "Drag to move, scroll to come closer, click a landmark to start there"
+msgstr "Ziehen verschiebt, Scrollen vergrößert. Klick auf eine Sehenswürdigkeit, um dort zu starten"
+
+msgid "Drag to turn, scroll to come closer"
+msgstr "Ziehen dreht, Scrollen holt näher heran"
+
+msgid "Dreischeibenhaus"
+msgstr "Dreischeibenhaus"
+
+msgid "Drink reminder"
+msgstr "Ans Trinken erinnern"
+
+msgid "Düsseldorf"
+msgstr "Düsseldorf"
+
+msgid "EXPLORER"
+msgstr "ENTDECKERKARTE"
+
+msgid "Easier  (-)"
+msgstr "Leichter  (-)"
+
+msgid "Easy"
+msgstr "Locker"
+
+msgid "Easy instead of %s"
+msgstr "Locker statt %s"
+
+msgid "Easy ride"
+msgstr "Lockere Fahrt"
+
+msgid "Easy spin"
+msgstr "Lockeres Kurbeln"
+
+msgid "Easy spin · 30 min"
+msgstr "Lockeres Kurbeln · 30 min"
+
+msgid "Easy today"
+msgstr "Heute locker"
+
+msgid "Easy, spin"
+msgstr "Locker, kurbeln"
+
+msgid "Effort"
+msgstr "Intensität"
+
+msgid "Eight times a minute at 105 to 120 rpm, with little power"
+msgstr "Achtmal eine Minute mit 105 bis 120 U/min bei wenig Leistung"
+
+msgid "Endurance"
+msgstr "Ausdauer"
+
+msgid "Endurance by pulse"
+msgstr "Ausdauer nach Puls"
+
+msgid "Endurance by pulse · 60 min"
+msgstr "Ausdauer nach Puls · 60 min"
+
+msgid "Endurance with three pieces of ten minutes at 78 %"
+msgstr "Ausdauer mit drei Stücken von zehn Minuten bei 78 %"
+
+msgid "Endurance · 60 min"
+msgstr "Ausdauer · 60 min"
+
+msgid "Enter a device name, address or ANT+ number."
+msgstr "Gib einen Gerätenamen, eine Adresse oder eine ANT+-Nummer ein."
+
+msgid "Enter an ANT+ number from 1 to 65535"
+msgstr "Gib eine ANT+-Nummer von 1 bis 65535 ein"
+
+msgid "Enter both parts of the key first"
+msgstr "Gib zuerst beide Teile des Schlüssels ein"
+
+msgid "Enter the first value of each zone. Zone 1 covers lower values."
+msgstr "Gib den ersten Wert jeder Zone ein. Zone 1 umfasst die Werte darunter."
+
+msgid "Evening sun"
+msgstr "Abendsonne"
+
+msgid "Every 15 minutes"
+msgstr "Alle 15 Minuten"
+
+msgid "Every minute a little harder until you can no more"
+msgstr "Jede Minute etwas härter, bis nichts mehr geht"
+
+msgid "Explorer map"
+msgstr "Entdeckerkarte"
+
+msgid "Eyes"
+msgstr "Augen"
+
+msgid "F3, also during a ride: free camera with coordinates and the rideable streets in colour"
+msgstr "F3, auch während der Fahrt: freie Kamera mit Koordinaten und farbig markierten befahrbaren Straßen"
+
+msgid "FINISH"
+msgstr "ZIEL"
+
+msgid "FORM"
+msgstr "FORM"
+
+msgid "FTP"
+msgstr "FTP"
+
+msgid "FTP test   %d W%s   (now %d W)"
+msgstr "FTP-Test   %d W%s   (bisher %d W)"
+
+msgid "FTP test, 20 minutes"
+msgstr "FTP-Test, 20 Minuten"
+
+msgid "FTP test, 20 minutes · 45 min"
+msgstr "FTP-Test, 20 Minuten · 45 min"
+
+msgid "FTP test, ramp"
+msgstr "FTP-Test, Rampe"
+
+msgid "FTP test, ramp · 25 min"
+msgstr "FTP-Test, Rampe · 25 min"
+
+msgid "Fancy a little race?"
+msgstr "Lust auf ein kleines Rennen?"
+
+msgid "Fast"
+msgstr "Schnell"
+
+msgid "Finally, some competition!"
+msgstr "Endlich mal Konkurrenz!"
+
+msgid "Finish a race"
+msgstr "Fahre ein Rennen zu Ende"
+
+msgid "Finished!"
+msgstr "Geschafft!"
+
+msgid "First finish the workout"
+msgstr "Erst das Training beenden"
+
+msgid "Fitness %d     Tiredness %d\n%s"
+msgstr "Fitness %d     Ermüdung %d\n%s"
+
+msgid "Five minutes at 90 rpm or more"
+msgstr "Fünf Minuten mit mindestens 90 U/min"
+
+msgid "Five times five minutes at 82 % with only 55 to 65 rpm"
+msgstr "Fünfmal fünf Minuten mit 82 % bei nur 55 bis 65 U/min"
+
+msgid "Five times three minutes at 115 %"
+msgstr "Fünfmal drei Minuten mit 115 %"
+
+msgid "Flat"
+msgstr "Ebene"
+
+msgid "Flat and long: Burg Linn, the Rhine at Krefeld and the ferry of Langst"
+msgstr "Flach und lang: Burg Linn, der Rhein bei Krefeld und die Fähre von Langst"
+
+msgid "Flat and open: villages, windmills and long lanes between the fields"
+msgstr "Flach und offen: Dörfer, Windmühlen und lange Wege zwischen den Feldern"
+
+msgid "Flat, along the river to the ruins of the imperial palace"
+msgstr "Flach, am Fluss entlang zur Ruine der Kaiserpfalz"
+
+msgid "Flat, on the left bank: Rhine meadows, Niederkassel, Lörick and Heerdt"
+msgstr "Flach, linksrheinisch: Rheinwiesen, Niederkassel, Lörick und Heerdt"
+
+msgid "Flat, over the river and back: skyline, promenade and harbour"
+msgstr "Flach, über den Fluss und zurück: Skyline, Promenade und Hafen"
+
+msgid "Flat: the minster of Neuss, two bridges, the gardens of the south"
+msgstr "Flach: das Neusser Münster, zwei Brücken, die Gärten im Süden"
+
+msgid "Fleher Brücke"
+msgstr "Fleher Brücke"
+
+msgid "Flughafenbrücke"
+msgstr "Flughafenbrücke"
+
+msgid "Fly over the map"
+msgstr "Über die Karte fliegen"
+
+msgid "Follow  ·  %d W  (F)"
+msgstr "Mitfahren  ·  %d W  (F)"
+
+msgid "Following %s"
+msgstr "Hinter %s"
+
+msgid "For example Luegallee, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
+msgstr "Zum Beispiel Luegallee, Kaiserswerth oder ein kopierter Link von openstreetmap.org.\nMit Enter geht es dorthin."
+
+msgid "Frame"
+msgstr "Fassung"
+
+msgid "Free roam"
+msgstr "Freie Fahrt"
+
+msgid "Free roam: Düsseldorf, Meerbusch, Ratingen"
+msgstr "Freie Fahrt: Düsseldorf, Meerbusch, Ratingen"
+
+msgid "Fresh: a good day for something hard."
+msgstr "Frisch: ein guter Tag für etwas Hartes."
+
+msgid "Friday"
+msgstr "Freitag"
+
+msgid "Functional threshold power sets the pace and sprint targets for this rider."
+msgstr "Die Schwellenleistung (FTP) bestimmt Tempo- und Sprintvorgaben für diesen Fahrer."
+
+msgid "Gehry buildings"
+msgstr "Gehry-Bauten"
+
+msgid "Get fitter"
+msgstr "Fitter werden"
+
+msgid "Get ready     S  cancel"
+msgstr "Mach dich bereit     S  abbrechen"
+
+msgid "Give it a name first"
+msgstr "Gib ihm zuerst einen Namen"
+
+msgid "Glasses"
+msgstr "Brille"
+
+msgid "Glove"
+msgstr "Handschuh"
+
+msgid "Gloves"
+msgstr "Handschuhe"
+
+msgid "Go"
+msgstr "Los"
+
+msgid "Go on riding"
+msgstr "Weiterfahren"
+
+msgid "Go to: street, district, map link or copied position"
+msgstr "Gehe zu: Straße, Stadtteil, Kartenlink oder kopierte Position"
+
+msgid "Good pace! Shall we?"
+msgstr "Gutes Tempo! Wollen wir?"
+
+msgid "Grafenberg and Aaper Wald"
+msgstr "Grafenberg und Aaper Wald"
+
+msgid "Hair"
+msgstr "Haare"
+
+msgid "Hair, eyes, glasses, helmet, jersey, bibs, gloves and shoes, and their colours"
+msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe und Schuhe und ihre Farben"
+
+msgid "Half rim"
+msgstr "Halbrand"
+
+msgid "Hammer Brücke"
+msgstr "Hammer Brücke"
+
+msgid "Harbour pavilion"
+msgstr "Hafenpavillon"
+
+msgid "Hard"
+msgstr "Hart"
+
+msgid "Hard 5 × 3"
+msgstr "Hart 5 × 3"
+
+msgid "Hard 5 × 3 · 40 min"
+msgstr "Hart 5 × 3 · 40 min"
+
+msgid "Hard ride"
+msgstr "Harte Fahrt"
+
+msgid "Harder  (+)"
+msgstr "Härter  (+)"
+
+msgid "Hauptbahnhof"
+msgstr "Hauptbahnhof"
+
+msgid "Haus Meer"
+msgstr "Haus Meer"
+
+msgid "Heart monitor"
+msgstr "Pulsmesser"
+
+msgid "Heart rate"
+msgstr "Puls"
+
+msgid "Heart rate (bpm)"
+msgstr "Puls (bpm)"
+
+msgid "Heavy gear"
+msgstr "Dicker Gang"
+
+msgid "Height"
+msgstr "Höhe"
+
+msgid "Helmet"
+msgstr "Helm"
+
+msgid "Hey! Easy day today?"
+msgstr "Hey! Heute ganz locker?"
+
+msgid "High gravel boot"
+msgstr "Hoher Gravelschuh"
+
+msgid "Hills in the woods, the way of the Tour de France 2017"
+msgstr "Hügel im Wald, auf dem Weg der Tour de France 2017"
+
+msgid "Hills on quiet lanes east of the town"
+msgstr "Hügel auf ruhigen Wegen östlich der Stadt"
+
+msgid "Hills, up the valley of the Düssel to where the Neanderthal was found"
+msgstr "Hügel, das Düsseltal hinauf bis zum Fundort des Neandertalers"
+
+msgid "Hoops"
+msgstr "Ringe"
+
+msgid "Hours"
+msgstr "Stunden"
+
+msgid "How far the tour goes. It always ends where it began."
+msgstr "Wie weit die Tour geht. Sie endet immer dort, wo sie begonnen hat."
+
+msgid "I had you by %s. Once more?"
+msgstr "Ich war %s vor dir. Noch mal?"
+
+msgid "I want to"
+msgstr "Ziel:"
+
+msgid "Ida"
+msgstr "Ida"
+
+msgid "In balance: you are keeping your fitness."
+msgstr "Im Gleichgewicht: Du hältst deine Fitness."
+
+msgid "In the second half your heart had to work %d %% more for the same power. Long steady rides improve that; so does drinking enough."
+msgstr "In der zweiten Hälfte musste dein Herz für dieselbe Leistung %d %% mehr arbeiten. Lange gleichmäßige Fahrten verbessern das, genug zu trinken auch."
+
+msgid "Intervals"
+msgstr "Intervalle"
+
+msgid "Invalid ANT+ number"
+msgstr "Ungültige ANT+-Nummer"
+
+msgid "It could not be moved to the bin."
+msgstr "Es ließ sich nicht in den Papierkorb legen."
+
+msgid "It was planned earlier this week and has not happened yet. "
+msgstr "Das war schon früher in dieser Woche geplant und steht noch aus. "
+
+msgid "Jersey"
+msgstr "Trikot"
+
+msgid "Johanneskirche"
+msgstr "Johanneskirche"
+
+msgid "Join the bunch!"
+msgstr "Komm mit in die Gruppe!"
+
+msgid "Jonas"
+msgstr "Jonas"
+
+msgid "Josef-Kardinal-Frings-Brücke"
+msgstr "Josef-Kardinal-Frings-Brücke"
+
+msgid "K goes to the next one during a ride. Rain and snow do not make you slower."
+msgstr "K wechselt während der Fahrt zur nächsten. Regen und Schnee machen dich nicht langsamer."
+
+msgid "Kaiserpfalz"
+msgstr "Kaiserpfalz"
+
+msgid "Kaiserswerth"
+msgstr "Kaiserswerth"
+
+msgid "Kilometres"
+msgstr "Kilometer"
+
+msgid "Kö-Bogen"
+msgstr "Kö-Bogen"
+
+msgid "L goes to the next one during a ride."
+msgstr "L wechselt während der Fahrt zur nächsten."
+
+msgid "Lace-up"
+msgstr "Mit Schnürung"
+
+msgid "Landtag"
+msgstr "Landtag"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Last night: %s\n"
+msgstr "Letzte Nacht: %s\n"
+
+msgid "Lauvenburg"
+msgstr "Lauvenburg"
+
+msgid "Leave  (F)"
+msgstr "Trennen  (F)"
+
+msgid "Length"
+msgstr "Länge"
+
+msgid "Lens"
+msgstr "Glas"
+
+msgid "Level %d"
+msgstr "Stufe %d"
+
+msgid "Level %d of %d  ·  Follow at %d%% FTP  ·  Sprint against %d%% FTP\nSelect the next cyclist (R)"
+msgstr "Stufe %d von %d  ·  Mitfahren bei %d%% FTP  ·  Sprint gegen %d%% FTP\nNächsten Radler wählen (R)"
+
+msgid "Linn and Uerdingen"
+msgstr "Linn und Uerdingen"
+
+msgid "Liv"
+msgstr "Liv"
+
+msgid "Load %d so far. Your legs get stronger while you rest; an easy spin is fine too."
+msgstr "Belastung bisher %d. Stärker werden die Beine in der Pause; lockeres Kurbeln geht aber auch."
+
+msgid "Load 100 is one hour at your FTP. The load of other sports is estimated from the pulse; the first value of your heart rate zone 5 counts as the threshold.\nFitness is the mean load a day over about six weeks, tiredness over about one week."
+msgstr "Belastung 100 ist eine Stunde an deiner FTP. Die Belastung anderer Sportarten wird aus dem Puls geschätzt; der erste Wert deiner Pulszone 5 gilt als Schwelle.\nFitness ist die mittlere Belastung pro Tag über etwa sechs Wochen, Ermüdung über etwa eine Woche."
+
+msgid "Loading the map …"
+msgstr "Karte wird geladen …"
+
+msgid "Log in on the page that has opened in your browser"
+msgstr "Melde dich auf der Seite an, die sich in deinem Browser geöffnet hat"
+
+msgid "Long fingers"
+msgstr "Lange Finger"
+
+msgid "Long pieces at 88 % of your FTP, easy in between"
+msgstr "Lange Stücke mit 88 % deiner FTP, dazwischen locker"
+
+msgid "Long ride"
+msgstr "Lange Fahrt"
+
+msgid "Long ride · 90 min"
+msgstr "Lange Fahrt · 90 min"
+
+msgid "Long sleeves"
+msgstr "Langarm"
+
+msgid "Long tights"
+msgstr "Lange Hose"
+
+msgid "Long, loose"
+msgstr "Lang, offen"
+
+msgid "Look at this ride"
+msgstr "Diese Fahrt ansehen"
+
+msgid "Look for new workouts"
+msgstr "Neue Trainings suchen"
+
+msgid "Looking for new workouts…"
+msgstr "Suche neue Trainings …"
+
+msgid "Loose gravel shirt"
+msgstr "Lockeres Gravelshirt"
+
+msgid "Loose gravel shorts"
+msgstr "Lockere Shorts"
+
+msgid "Loosens the legs, 55 to 65 %"
+msgstr "Lockert die Beine, 55 bis 65 %"
+
+msgid "Low bun"
+msgstr "Tiefer Dutt"
+
+msgid "Lv %d  ·  %s  ·  %d%%  (R)"
+msgstr "St. %d  ·  %s  ·  %d%%  (R)"
+
+msgid "M switches the sound off and on during a ride."
+msgstr "M schaltet den Ton während der Fahrt aus und an."
+
+msgid "MODEL"
+msgstr "MODELL"
+
+msgid "Make your own workouts, or bring .zwo files along"
+msgstr "Eigene Trainings anlegen oder .zwo-Dateien mitbringen"
+
+msgid "Man"
+msgstr "Mann"
+
+msgid "Mannesmann tower"
+msgstr "Mannesmann-Hochhaus"
+
+msgid "Map data was damaged"
+msgstr "Die Kartendaten waren beschädigt"
+
+msgid "Map data © OpenStreetMap contributors"
+msgstr "Kartendaten © OpenStreetMap-Mitwirkende"
+
+msgid "Marked with reference: "
+msgstr "Mit Vergleichsbild markiert: "
+
+msgid "Marked: "
+msgstr "Markiert: "
+
+msgid "Meadow Loop"
+msgstr "Wiesenrunde"
+
+msgid "Meerbusch"
+msgstr "Meerbusch"
+
+msgid "Meerbusch fields"
+msgstr "Meerbuscher Felder"
+
+msgid "Meet two other riders"
+msgstr "Triff zwei andere Radler"
+
+msgid "Met other riders  %d times"
+msgstr "Andere Radler getroffen  %d-mal"
+
+msgid "Met other riders  once"
+msgstr "Andere Radler getroffen  einmal"
+
+msgid "Midday"
+msgstr "Mittag"
+
+msgid "Mika"
+msgstr "Mika"
+
+msgid "Mika, Liv and Sam"
+msgstr "Mika, Liv und Sam"
+
+msgid "Misty morning"
+msgstr "Nebliger Morgen"
+
+msgid "Monday"
+msgstr "Montag"
+
+msgid "Move to the bin"
+msgstr "In den Papierkorb"
+
+msgid "NO RIDES YET"
+msgstr "NOCH KEINE FAHRTEN"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Name, address or ANT+ ID"
+msgstr "Name, Adresse, ID"
+
+msgid "Neanderthal"
+msgstr "Neandertal"
+
+msgid "Neanderthal Museum"
+msgstr "Neanderthal-Museum"
+
+msgid "Neuss and the south"
+msgstr "Neuss und der Süden"
+
+msgid "New %s record   %d W   +%d"
+msgstr "Neuer Rekord über %s   %d W   +%d"
+
+msgid "New best!   %s faster"
+msgstr "Neue Bestzeit!   %s schneller"
+
+msgid "New landmark   %s   %d of %d"
+msgstr "Neue Sehenswürdigkeit   %s   %d von %d"
+
+msgid "New rider"
+msgstr "Neuer Fahrer"
+
+msgid "New streets  %.1f km%s"
+msgstr "Neue Straßen  %.1f km%s"
+
+msgid "New workout"
+msgstr "Neues Training"
+
+msgid "Next: %s, %s."
+msgstr "Als Nächstes: %s, %s."
+
+msgid "Nice day for a ride!"
+msgstr "Schöner Tag zum Radfahren!"
+
+msgid "Night"
+msgstr "Nacht"
+
+msgid "No connection"
+msgstr "Keine Verbindung"
+
+msgid "No devices added for this rider."
+msgstr "Für diesen Fahrer gibt es noch keine Geräte."
+
+msgid "No gloves"
+msgstr "Ohne Handschuhe"
+
+msgid "No open faults"
+msgstr "Keine offenen Fehler"
+
+msgid "No rides in these weeks yet."
+msgstr "In diesen Wochen gibt es noch keine Fahrten."
+
+msgid "No rides with measured power in these weeks yet."
+msgstr "In diesen Wochen gibt es noch keine Fahrten mit gemessener Leistung."
+
+msgid "No sensors found. Wake the device and retry."
+msgstr "Keine Sensoren gefunden. Wecke das Gerät und versuche es noch einmal."
+
+msgid "No signal · %s"
+msgstr "Kein Signal · %s"
+
+msgid "Nobody logged in. Try again"
+msgstr "Niemand hat sich angemeldet. Versuche es noch einmal"
+
+msgid "None"
+msgstr "Ohne"
+
+msgid "None, just ride"
+msgstr "Keins, einfach fahren"
+
+msgid "Noor"
+msgstr "Noor"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Nothing here."
+msgstr "Hier ist nichts."
+
+msgid "Now I am in form. Again?"
+msgstr "Jetzt bin ich in Form. Noch mal?"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OUTFIT"
+msgstr "KLEIDUNG"
+
+msgid "OWN WORKOUTS"
+msgstr "EIGENE TRAININGS"
+
+msgid "Oberkassel"
+msgstr "Oberkassel"
+
+msgid "Oberkassel lap"
+msgstr "Oberkasseler Runde"
+
+msgid "Oberkasseler Brücke"
+msgstr "Oberkasseler Brücke"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Old tower of Büderich"
+msgstr "Alter Kirchturm Büderich"
+
+msgid "One long steady hour at 65 to 75 %"
+msgstr "Eine lange gleichmäßige Stunde bei 65 bis 75 %"
+
+msgid "Only save it"
+msgstr "Nur speichern"
+
+msgid "Open GPX"
+msgstr "GPX öffnen"
+
+msgid "Open Polar's page"
+msgstr "Seite von Polar öffnen"
+
+msgid "Open a .zwo file"
+msgstr ".zwo-Datei öffnen"
+
+msgid "Open a GPX track"
+msgstr "GPX-Track öffnen"
+
+msgid "Open a workout"
+msgstr "Training öffnen"
+
+msgid "Opener"
+msgstr "Kurz antreten"
+
+msgid "Osterath windmill"
+msgstr "Osterather Windmühle"
+
+msgid "Other sports"
+msgstr "Andere Sportarten"
+
+msgid "Outfit"
+msgstr "Kleidung"
+
+msgid "Own"
+msgstr "Eigene"
+
+msgid "PATTERN"
+msgstr "MUSTER"
+
+msgid "PROGRESS"
+msgstr "FORTSCHRITT"
+
+msgid "Pass five landmarks"
+msgstr "Komm an fünf Sehenswürdigkeiten vorbei"
+
+msgid "Pass three landmarks"
+msgstr "Komm an drei Sehenswürdigkeiten vorbei"
+
+msgid "Pause  (Space)"
+msgstr "Pause  (Leertaste)"
+
+msgid "Pause when I stop"
+msgstr "Pause, wenn ich anhalte"
+
+msgid "Paused"
+msgstr "Pause"
+
+msgid "Paused   pedal to go on"
+msgstr "Pause   tritt weiter, um fortzufahren"
+
+msgid "Pegeluhr"
+msgstr "Pegeluhr"
+
+msgid "Plain"
+msgstr "Einfarbig"
+
+msgid "Plan:  %s"
+msgstr "Plan:  %s"
+
+msgid "Planned for today: %s"
+msgstr "Heute geplant: %s"
+
+msgid "Polar Flow"
+msgstr "Polar Flow"
+
+msgid "Polar answered with error %d"
+msgstr "Polar meldet Fehler %d"
+
+msgid "Polar asks for a pause. Try again later"
+msgstr "Polar bittet um eine Pause. Versuche es später noch einmal"
+
+msgid "Polar asks you to accept its terms first, in Polar Flow"
+msgstr "Polar möchte, dass du zuerst in Polar Flow den Bedingungen zustimmst"
+
+msgid "Polar cannot be reached"
+msgstr "Polar ist nicht erreichbar"
+
+msgid "Polar did not accept the key. Check both parts"
+msgstr "Polar hat den Schlüssel nicht angenommen. Prüfe beide Teile"
+
+msgid "Polar gave no permission"
+msgstr "Polar hat keine Erlaubnis gegeben"
+
+msgid "Polar gave no permission. Go back to Cycloride and try again."
+msgstr "Polar hat keine Erlaubnis gegeben. Kehre zu Cycloride zurück und versuche es noch einmal."
+
+msgid "Polar no longer gives permission. Connect again"
+msgstr "Polar gibt keine Erlaubnis mehr. Verbinde dich neu"
+
+msgid "Ponytail"
+msgstr "Pferdeschwanz"
+
+msgid "Port %d is in use by another program"
+msgstr "Port %d wird von einem anderen Programm benutzt"
+
+msgid "Position copied"
+msgstr "Position kopiert"
+
+msgid "Power"
+msgstr "Leistung"
+
+msgid "Power  (Up / Down)"
+msgstr "Leistung  (Hoch / Runter)"
+
+msgid "Power (W)"
+msgstr "Leistung (W)"
+
+msgid "Power signal lost"
+msgstr "Leistungssignal verloren"
+
+msgid "Power signal lost   the race is off"
+msgstr "Leistungssignal verloren   das Rennen ist abgebrochen"
+
+msgid "Power zones from the FTP"
+msgstr "Leistungszonen aus der FTP"
+
+msgid "Preparing sensor software"
+msgstr "Bereite die Sensorsoftware vor"
+
+msgid "Progress"
+msgstr "Fortschritt"
+
+msgid "Pulse %d   above your limit of %d   ease off"
+msgstr "Puls %d   über deiner Grenze von %d   nimm etwas raus"
+
+msgid "Pyramid"
+msgstr "Pyramide"
+
+msgid "Pyramid · 38 min"
+msgstr "Pyramide · 38 min"
+
+msgid "Quick legs 8 × 1"
+msgstr "Schnelle Beine 8 × 1"
+
+msgid "Quick legs 8 × 1 · 35 min"
+msgstr "Schnelle Beine 8 × 1 · 35 min"
+
+msgid "RIDE"
+msgstr "LOSFAHREN"
+
+msgid "ROUTE"
+msgstr "STRECKE"
+
+msgid "Race"
+msgstr "Rennen"
+
+msgid "Race  (E)"
+msgstr "Rennen  (E)"
+
+msgid "Race shorts"
+msgstr "Rennhose kurz"
+
+msgid "Race!   %d"
+msgstr "Rennen!   %d"
+
+msgid "Rain overshoe"
+msgstr "Regenüberschuh"
+
+msgid "Ramp"
+msgstr "Rampe"
+
+msgid "Rathaus"
+msgstr "Rathaus"
+
+msgid "Ratingen and Angertal"
+msgstr "Ratingen und Angertal"
+
+msgid "Ready for something hard"
+msgstr "Bereit für etwas Hartes"
+
+msgid "Ready to suffer?"
+msgstr "Bereit zu leiden?"
+
+msgid "Real surroundings (OpenStreetMap)"
+msgstr "Echte Umgebung (OpenStreetMap)"
+
+msgid "Record over %s   %d W   (+%d)"
+msgstr "Rekord über %s   %d W   (+%d)"
+
+msgid "Reference attached (%d × %d) · Paste to replace · Ctrl+Backspace to remove"
+msgstr "Vergleichsbild angehängt (%d × %d) · Einfügen ersetzt es · Strg+Rücktaste entfernt es"
+
+msgid "Relaxed all the way, a little more uphill"
+msgstr "Durchgehend entspannt, bergauf etwas mehr"
+
+msgid "Rematch?"
+msgstr "Revanche?"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Removed. Any measurements using this device are now off."
+msgstr "Entfernt. Alle Messwerte dieses Geräts sind jetzt aus."
+
+msgid "Resistance"
+msgstr "Widerstand"
+
+msgid "Resistance  %d / 11"
+msgstr "Widerstand  %d / 11"
+
+msgid "Rest is part of the plan. "
+msgstr "Pausen gehören zum Plan. "
+
+msgid "Resume"
+msgstr "Weiter"
+
+msgid "Rheinkniebrücke"
+msgstr "Rheinkniebrücke"
+
+msgid "Rheinturm"
+msgstr "Rheinturm"
+
+msgid "Rheinufer"
+msgstr "Rheinufer"
+
+msgid "Rhine and bridges"
+msgstr "Rhein und Brücken"
+
+msgid "Ride a few times with a power meter to see how you are doing."
+msgstr "Fahre ein paar Mal mit Leistungsmesser, dann siehst du, wie es um dich steht."
+
+msgid "Ride a timed stretch from end to end"
+msgstr "Fahre einen gestoppten Abschnitt ganz durch"
+
+msgid "Ride again from the start"
+msgstr "Noch einmal von vorn"
+
+msgid "Ride longer"
+msgstr "Länger fahren"
+
+msgid "Ride over two bridges of the Rhine"
+msgstr "Fahre über zwei Rheinbrücken"
+
+msgid "Ride safe!"
+msgstr "Gute Fahrt!"
+
+msgid "Rides saved before each rider had a logbook. Take them only if they are yours."
+msgstr "Fahrten aus der Zeit, bevor jeder Fahrer ein eigenes Fahrtenbuch hatte. Übernimm sie nur, wenn es deine sind."
+
+msgid "Road bike, red and white"
+msgstr "Rennrad, rot und weiß"
+
+msgid "Road closed   turning round"
+msgstr "Straße gesperrt   du wendest"
+
+msgid "Road closed in %d m   you turn round there"
+msgstr "Straße in %d m gesperrt   dort wendest du"
+
+msgid "Road, dial"
+msgstr "Straße, Drehrad"
+
+msgid "Road, vented"
+msgstr "Straße, belüftet"
+
+msgid "Rolling Hills"
+msgstr "Sanfte Hügel"
+
+msgid "Room for one more!"
+msgstr "Hier ist noch Platz!"
+
+msgid "Rough roads shake"
+msgstr "Raue Wege rütteln"
+
+msgid "Round, retro"
+msgstr "Rund, retro"
+
+msgid "SENSORS"
+msgstr "SENSOREN"
+
+msgid "SOUND AND VIEW"
+msgstr "TON UND ANSICHT"
+
+msgid "START"
+msgstr "START"
+
+msgid "STYLE"
+msgstr "FRISUR"
+
+msgid "Sam"
+msgstr "Sam"
+
+msgid "Sash"
+msgstr "Schärpe"
+
+msgid "Saturday"
+msgstr "Samstag"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save and use"
+msgstr "Speichern und nutzen"
+
+msgid "Saved as %s, and as FIT for Strava and others"
+msgstr "Gespeichert als %s und als FIT für Strava und andere"
+
+msgid "Says intervals, climbs and pauses aloud."
+msgstr "Sagt Intervalle, Anstiege und Pausen laut an."
+
+msgid "Scan Bluetooth"
+msgstr "Bluetooth suchen"
+
+msgid "Scan Bluetooth first or enter the device below."
+msgstr "Suche zuerst über Bluetooth oder gib das Gerät unten ein."
+
+msgid "Schauspielhaus"
+msgstr "Schauspielhaus"
+
+msgid "Schlossturm"
+msgstr "Schlossturm"
+
+msgid "Searching (ANT+)"
+msgstr "Suche läuft (ANT+)"
+
+msgid "Searching (Bluetooth)"
+msgstr "Suche läuft (Bluetooth)"
+
+msgid "Searching for Bluetooth cycling sensors…"
+msgstr "Suche Fahrradsensoren über Bluetooth …"
+
+msgid "Searching…"
+msgstr "Suche läuft …"
+
+msgid "Season"
+msgstr "Jahreszeit"
+
+msgid "See you around!"
+msgstr "Man sieht sich!"
+
+msgid "Select sensors   ·   Power: %s"
+msgstr "Sensoren wählen   ·   Leistung: %s"
+
+msgid "Sensor"
+msgstr "Sensor"
+
+msgid "Sensor bridge stopped"
+msgstr "Die Sensorbrücke wurde beendet"
+
+msgid "Sensors"
+msgstr "Sensoren"
+
+msgid "Shares are of your FTP. 0 rpm: any cadence."
+msgstr "Prozente beziehen sich auf deine FTP. 0 U/min: beliebige Trittfrequenz."
+
+msgid "Shell"
+msgstr "Schale"
+
+msgid "Shoe"
+msgstr "Schuh"
+
+msgid "Shoes"
+msgstr "Schuhe"
+
+msgid "Short"
+msgstr "Kurz"
+
+msgid "Short 30/30"
+msgstr "Kurz 30/30"
+
+msgid "Short 30/30 · 32 min"
+msgstr "Kurz 30/30 · 32 min"
+
+msgid "Short fingers"
+msgstr "Kurze Finger"
+
+msgid "Short pieces above your FTP, on the climbs if there are any"
+msgstr "Kurze Stücke über deiner FTP, an den Anstiegen, wenn es welche gibt"
+
+msgid "Short sleeves"
+msgstr "Kurzarm"
+
+msgid "Side by side"
+msgstr "Gleichauf"
+
+msgid "Simulated"
+msgstr "Simuliert"
+
+msgid "Simulated power: it counts as time and distance only."
+msgstr "Simulierte Leistung: zählt nur als Zeit und Strecke."
+
+msgid "Sky Office"
+msgstr "Sky Office"
+
+msgid "Sleeves"
+msgstr "Ärmel"
+
+msgid "Slipstream  -%d %% wind     "
+msgstr "Windschatten  -%d %% Wind     "
+
+msgid "Snow"
+msgstr "Schnee"
+
+msgid "Socks"
+msgstr "Socken"
+
+msgid "Some elevation is missing and was filled in."
+msgstr "Einige Höhen fehlten und wurden ergänzt."
+
+msgid "Something else to wear; in Hair and Eyes, other hair and eyes"
+msgstr "Etwas anderes zum Anziehen; bei Haare und Augen andere Haare und Augen"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Sound off   (M)"
+msgstr "Ton aus   (M)"
+
+msgid "Sound on   (M)"
+msgstr "Ton an   (M)"
+
+msgid "Spoken cues"
+msgstr "Ansagen"
+
+msgid "Sport shield"
+msgstr "Sportbrille"
+
+msgid "Spreads targets from your FTP over the route, hard pieces where the road goes up or runs straight."
+msgstr "Verteilt Vorgaben aus deiner FTP über die Strecke, harte Stücke dort, wo es bergauf oder geradeaus geht."
+
+msgid "Sprint  ·  %d W  (S)"
+msgstr "Sprint  ·  %d W  (S)"
+
+msgid "Sprint!"
+msgstr "Sprint!"
+
+msgid "St. Antonius"
+msgstr "St. Antonius"
+
+msgid "St. Benediktus"
+msgstr "St. Benediktus"
+
+msgid "St. Lambertus"
+msgstr "St. Lambertus"
+
+msgid "St. Margareta"
+msgstr "St. Margareta"
+
+msgid "St. Mauritius"
+msgstr "St. Mauritius"
+
+msgid "St. Quirin, Neuss"
+msgstr "St. Quirin, Neuss"
+
+msgid "Stadttor"
+msgstr "Stadttor"
+
+msgid "Start this plan"
+msgstr "Diesen Plan starten"
+
+msgid "Start: %s\nPress Enter after typing another place."
+msgstr "Start: %s\nFür einen anderen Ort eintippen und Enter drücken."
+
+msgid "Start: a street, a district or a map link"
+msgstr "Start: eine Straße, ein Stadtteil oder ein Kartenlink"
+
+msgid "Steady"
+msgstr "Gleichmäßig"
+
+msgid "Steady and long"
+msgstr "Gleichmäßig und lang"
+
+msgid "Steady instead of %s"
+msgstr "Gleichmäßig statt %s"
+
+msgid "Steady ride"
+msgstr "Gleichmäßige Fahrt"
+
+msgid "Step %d"
+msgstr "Stufe %d"
+
+msgid "Stones and gravel shake the first-person view a little."
+msgstr "Pflaster und Schotter rütteln etwas an der Ich-Ansicht."
+
+msgid "Stop the plan"
+msgstr "Plan beenden"
+
+msgid "Stop the race  (E)"
+msgstr "Rennen abbrechen  (E)"
+
+msgid "Straps"
+msgstr "Riemen"
+
+msgid "Stripe"
+msgstr "Streifen"
+
+msgid "Strong legs 5 × 5"
+msgstr "Starke Beine 5 × 5"
+
+msgid "Strong legs 5 × 5 · 50 min"
+msgstr "Starke Beine 5 × 5 · 50 min"
+
+msgid "Ständehaus"
+msgstr "Ständehaus"
+
+msgid "Summer rain"
+msgstr "Sommerregen"
+
+msgid "Summer, dry"
+msgstr "Sommer, trocken"
+
+msgid "Sunday"
+msgstr "Sonntag"
+
+msgid "Surprise me"
+msgstr "Überrasch mich"
+
+msgid "Sweet spot"
+msgstr "Sweet Spot"
+
+msgid "Sweet spot 3 × 8"
+msgstr "Sweet Spot 3 × 8"
+
+msgid "Sweet spot 3 × 8 · 45 min"
+msgstr "Sweet Spot 3 × 8 · 45 min"
+
+msgid "THE LAST TWELVE WEEKS"
+msgstr "DIE LETZTEN ZWÖLF WOCHEN"
+
+msgid "TIME IN POWER ZONES"
+msgstr "ZEIT IN LEISTUNGSZONEN"
+
+msgid "TIME IN PULSE ZONES"
+msgstr "ZEIT IN PULSZONEN"
+
+msgid "TODAY"
+msgstr "HEUTE"
+
+msgid "Tail"
+msgstr "Heck"
+
+msgid "Take my wheel if you like."
+msgstr "Häng dich ruhig an mein Hinterrad."
+
+msgid "Take over %d older rides"
+msgstr "%d ältere Fahrten übernehmen"
+
+msgid "Take over one older ride"
+msgstr "Eine ältere Fahrt übernehmen"
+
+msgid "Targets follow your FTP. A trainer with automatic resistance is set to them."
+msgstr "Die Vorgaben folgen deiner FTP. Ein Trainer mit automatischem Widerstand wird darauf eingestellt."
+
+msgid "Team kit"
+msgstr "Teamtrikot"
+
+msgid "Tell me when my pulse goes above"
+msgstr "Warne mich bei einem Puls über"
+
+msgid "Teloy-Mühle"
+msgstr "Teloy-Mühle"
+
+msgid "Tempo"
+msgstr "Tempo"
+
+msgid "Ten minutes along the Rhine"
+msgstr "Zehn Minuten am Rhein entlang"
+
+msgid "Ten minutes in power zone 2"
+msgstr "Zehn Minuten in Leistungszone 2"
+
+msgid "Test done   %d W%s"
+msgstr "Test geschafft   %d W%s"
+
+msgid "That was today's training"
+msgstr "Das war das Training für heute"
+
+msgid "The file of this ride is gone."
+msgstr "Die Datei dieser Fahrt ist nicht mehr da."
+
+msgid "The format that most training programs and websites can write"
+msgstr "Das Format, das die meisten Trainingsprogramme und Webseiten schreiben können"
+
+msgid "The language of the spoken cues"
+msgstr "Die Sprache der Ansagen"
+
+msgid "The last days were a lot more than you are used to."
+msgstr "Die letzten Tage waren viel mehr, als du gewohnt bist."
+
+msgid "The last one was %d weeks ago. It takes about 25 minutes."
+msgstr "Der letzte ist %d Wochen her. Er dauert etwa 25 Minuten."
+
+msgid "The last ride of %s ended without being saved:\n%.1f km in %s.\n\nDo you want to go on with it?"
+msgstr "Die letzte Fahrt von %s endete, ohne gespeichert zu werden:\n%.1f km in %s.\n\nMöchtest du sie fortsetzen?"
+
+msgid "The map could not be loaded (%d)"
+msgstr "Die Karte ließ sich nicht laden (%d)"
+
+msgid "The map could not be saved"
+msgstr "Die Karte ließ sich nicht speichern"
+
+msgid "The map server is busy"
+msgstr "Der Kartenserver ist ausgelastet"
+
+msgid "The power follows your heart: pulse zone 2 for fifty minutes"
+msgstr "Die Leistung folgt deinem Herzen: fünfzig Minuten in Pulszone 2"
+
+msgid "The streets you have ridden and the landmarks you have been to"
+msgstr "Die Straßen, die du gefahren bist, und die Sehenswürdigkeiten, an denen du warst"
+
+msgid "The tram"
+msgstr "Die Bahn"
+
+msgid "The way is set until the race is over"
+msgstr "Bis zum Ende des Rennens ist der Weg vorgegeben"
+
+msgid "The workout could not be saved."
+msgstr "Das Training ließ sich nicht speichern."
+
+msgid "Theo"
+msgstr "Theo"
+
+msgid "Theodor-Heuss-Brücke"
+msgstr "Theodor-Heuss-Brücke"
+
+msgid "There is no list of faults yet"
+msgstr "Es gibt noch keine Fehlerliste"
+
+msgid "There is no workout in this file that the game understands."
+msgstr "In dieser Datei ist kein Training, das das Spiel versteht."
+
+msgid "Think you can hold this?"
+msgstr "Meinst du, du hältst das durch?"
+
+msgid "Thirty minutes in the saddle"
+msgstr "Dreißig Minuten im Sattel"
+
+msgid "This file has no elevation, so the ride will be flat."
+msgstr "Diese Datei enthält keine Höhen, die Fahrt wird also flach."
+
+msgid "This file has no track with at least two points."
+msgstr "Diese Datei enthält keinen Track mit mindestens zwei Punkten."
+
+msgid "This is a one-way street"
+msgstr "Das ist eine Einbahnstraße"
+
+msgid "This ride leaves the city map. You get the %.1f of %.1f km inside it."
+msgstr "Diese Fahrt verlässt die Stadtkarte. Du bekommst die %.1f von %.1f km, die darauf liegen."
+
+msgid "This track is too short to ride (under 30 m)."
+msgstr "Dieser Track ist zu kurz zum Fahren (unter 30 m)."
+
+msgid "This week  %.1f h   ·   %.0f km   ·   rides  %d%s          last week  %.1f h   ·   %.0f km"
+msgstr "Diese Woche  %.1f h   ·   %.0f km   ·   Fahrten  %d%s          letzte Woche  %.1f h   ·   %.0f km"
+
+msgid "This workout was recorded by your watch; only its summary is known here."
+msgstr "Dieses Training hat deine Uhr aufgezeichnet; hier ist nur die Zusammenfassung bekannt."
+
+msgid "Three riders ahead"
+msgstr "Drei Radler voraus"
+
+msgid "Three times eight minutes at 90 %"
+msgstr "Dreimal acht Minuten mit 90 %"
+
+msgid "Threshold"
+msgstr "Schwelle"
+
+msgid "Threshold 2 × 12"
+msgstr "Schwelle 2 × 12"
+
+msgid "Threshold 2 × 12 · 45 min"
+msgstr "Schwelle 2 × 12 · 45 min"
+
+msgid "Thursday"
+msgstr "Donnerstag"
+
+msgid "Tie"
+msgstr "Unentschieden"
+
+msgid "Time for an FTP test"
+msgstr "Zeit für einen FTP-Test"
+
+msgid "Time of day"
+msgstr "Tageszeit"
+
+msgid "Timed stretches  %d"
+msgstr "Gestoppte Abschnitte  %d"
+
+msgid "Today's task done   %s%s"
+msgstr "Aufgabe von heute geschafft   %s%s"
+
+msgid "Today's task is done"
+msgstr "Die Aufgabe von heute ist geschafft"
+
+msgid "Today:  %s"
+msgstr "Heute:  %s"
+
+msgid "Tonhalle"
+msgstr "Tonhalle"
+
+msgid "Too close to the finish for a race"
+msgstr "Zu nah am Ziel für ein Rennen"
+
+msgid "Tour: Grafenberg and Aaper Wald"
+msgstr "Tour: Grafenberg und Aaper Wald"
+
+msgid "Tour: Kaiserswerth"
+msgstr "Tour: Kaiserswerth"
+
+msgid "Tour: Linn and Uerdingen"
+msgstr "Tour: Linn und Uerdingen"
+
+msgid "Tour: Meerbusch fields"
+msgstr "Tour: Meerbuscher Felder"
+
+msgid "Tour: Neanderthal"
+msgstr "Tour: Neandertal"
+
+msgid "Tour: Neuss and the south"
+msgstr "Tour: Neuss und der Süden"
+
+msgid "Tour: Oberkassel lap"
+msgstr "Tour: Oberkasseler Runde"
+
+msgid "Tour: Ratingen and Angertal"
+msgstr "Tour: Ratingen und Angertal"
+
+msgid "Tour: Rhine and bridges"
+msgstr "Tour: Rhein und Brücken"
+
+msgid "Trail, with visor"
+msgstr "Trail, mit Schirm"
+
+msgid "Training load"
+msgstr "Trainingsbelastung"
+
+msgid "Training zones"
+msgstr "Trainingszonen"
+
+msgid "Tram"
+msgstr "Bahn"
+
+msgid "Triton fountain"
+msgstr "Tritonenbrunnen"
+
+msgid "Tuesday"
+msgstr "Dienstag"
+
+msgid "Turn round  (B)"
+msgstr "Wenden  (B)"
+
+msgid "Twenty minutes as hard as you can hold evenly"
+msgstr "Zwanzig Minuten so hart, wie du es gleichmäßig halten kannst"
+
+msgid "Twice twelve minutes at your FTP"
+msgstr "Zweimal zwölf Minuten an deiner FTP"
+
+msgid "Two braids"
+msgstr "Zwei Zöpfe"
+
+msgid "Two halves"
+msgstr "Zwei Hälften"
+
+msgid "Two hours at 62 to 72 %"
+msgstr "Zwei Stunden bei 62 bis 72 %"
+
+msgid "Two kilometres of streets that are new to you"
+msgstr "Zwei Kilometer auf Straßen, die neu für dich sind"
+
+msgid "Two rounds of ten times 30 seconds hard, 30 easy"
+msgstr "Zwei Runden mit zehnmal 30 Sekunden hart, 30 locker"
+
+msgid "USE FOR"
+msgstr "VERWENDEN FÜR"
+
+msgid "Uerdinger Brücke"
+msgstr "Uerdinger Brücke"
+
+msgid "Undercut"
+msgstr "Undercut"
+
+msgid "Unfinished ride"
+msgstr "Unterbrochene Fahrt"
+
+msgid "Until next time!"
+msgstr "Bis zum nächsten Mal!"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Up to 110 % and down again"
+msgstr "Hoch bis 110 % und wieder herunter"
+
+msgid "Use %d W as my FTP"
+msgstr "%d W als meine FTP übernehmen"
+
+msgid "Use an ANT+ number between 1 and 65535."
+msgstr "Nimm eine ANT+-Nummer zwischen 1 und 65535."
+
+msgid "Use positive whole numbers that increase from left to right."
+msgstr "Nimm positive ganze Zahlen, die von links nach rechts größer werden."
+
+msgid "Very long ride"
+msgstr "Sehr lange Fahrt"
+
+msgid "Very long ride · 120 min"
+msgstr "Sehr lange Fahrt · 120 min"
+
+msgid "Very tired: give yourself a rest."
+msgstr "Sehr müde: Gönn dir eine Pause."
+
+msgid "Victoria-Turm"
+msgstr "Victoria-Turm"
+
+msgid "View  (V)"
+msgstr "Ansicht  (V)"
+
+msgid "W/kg"
+msgstr "W/kg"
+
+msgid "WASD move · Q / E down, up · Shift fast · Ctrl slow · Wheel speed · Mouse look · Tab free the mouse\nG go to a place · C copy position · M mark · Ctrl+V paste image · N next fault · H colours on/off · F3 / Esc back"
+msgstr "WASD fliegen · Q / E runter, hoch · Umschalt schnell · Strg langsam · Mausrad Tempo · Maus umsehen · Tab Maus freigeben\nG zu einem Ort · C Position kopieren · M markieren · Strg+V Bild einfügen · N nächster Fehler · H Farben an/aus · F3 / Esc zurück"
+
+msgid "WEEKLY PLAN"
+msgstr "WOCHENPLAN"
+
+msgid "Wake your sensors, then scan or enter a device manually."
+msgstr "Wecke deine Sensoren, dann suche sie oder gib ein Gerät von Hand ein."
+
+msgid "Warm up"
+msgstr "Einrollen"
+
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+msgid "Week %d"
+msgstr "Woche %d"
+
+msgid "Week %d of your plan, an easy one. "
+msgstr "Woche %d deines Plans, eine leichte. "
+
+msgid "Week %d of your plan. "
+msgstr "Woche %d deines Plans. "
+
+msgid "Weekly plan"
+msgstr "Wochenplan"
+
+msgid "Weight"
+msgstr "Gewicht"
+
+msgid "Welcome back"
+msgstr "Willkommen zurück"
+
+msgid "What is wrong here? Enter saves it with a picture"
+msgstr "Was stimmt hier nicht? Enter speichert es mit Bild"
+
+msgid "What to ride today, your weeks and your best power"
+msgstr "Was du heute fahren kannst, deine Wochen und deine Bestleistung"
+
+msgid "Wilhelm-Marx-Haus"
+msgstr "Wilhelm-Marx-Haus"
+
+msgid "Win a sprint"
+msgstr "Gewinne einen Sprint"
+
+msgid "Wind vest over jersey"
+msgstr "Windweste"
+
+msgid "Winter, padded"
+msgstr "Winter, gefüttert"
+
+msgid "Woman"
+msgstr "Frau"
+
+msgid "Workout"
+msgstr "Training"
+
+msgid "Workout done   ride on as you like"
+msgstr "Training geschafft   fahr weiter, wie du magst"
+
+msgid "You again! I want my rematch."
+msgstr "Du schon wieder! Ich will meine Revanche."
+
+msgid "You are catching up. Again?"
+msgstr "Du holst auf. Noch mal?"
+
+msgid "You did hard %s today."
+msgstr "Du hattest heute schon ein hartes Training: %s."
+
+msgid "You did hard %s yesterday."
+msgstr "Du hattest gestern ein hartes Training: %s."
+
+msgid "You have not done one yet. It takes about 25 minutes, and all targets follow from it."
+msgstr "Du hast noch keinen gemacht. Er dauert etwa 25 Minuten, und aus ihm folgen alle Vorgaben."
+
+msgid "You lead"
+msgstr "Du führst"
+
+msgid "You rode hard today."
+msgstr "Du bist heute schon hart gefahren."
+
+msgid "You rode hard yesterday."
+msgstr "Du bist gestern hart gefahren."
+
+msgid "You win"
+msgstr "Du gewinnst"
+
+msgid "You win the race!"
+msgstr "Du gewinnst das Rennen!"
+
+msgid "Your last ride was cut off. It is saved: %.1f km."
+msgstr "Deine letzte Fahrt wurde abgebrochen. Sie ist gespeichert: %.1f km."
+
+msgid "Your night was %s, says Polar. %s"
+msgstr "Deine Nacht war laut Polar %s. %s"
+
+msgid "Your night was %s, says Polar. Hard training does more good after a better one."
+msgstr "Deine Nacht war laut Polar %s. Hartes Training bringt nach einer besseren mehr."
+
+msgid "Your own workout"
+msgstr "Dein eigenes Training"
+
+msgid "Your pulse stayed calm to the end: good endurance."
+msgstr "Dein Puls blieb bis zum Ende ruhig: gute Ausdauer."
+
+msgid "Your rides will be listed here."
+msgstr "Hier stehen später deine Fahrten."
+
+msgid "Your workouts of all sports and your Nightly Recharge then count for\nthe training load and today's suggestion. The game only reads them, and keeps them on\nthis computer. If your watch records a ride in the game as well, it is counted once."
+msgstr "Dann zählen deine Trainings aller Sportarten und dein Nightly Recharge für\ndie Trainingsbelastung und den Vorschlag für heute. Das Spiel liest sie nur und behält sie\nauf diesem Computer. Zeichnet deine Uhr eine Fahrt im Spiel mit auf, zählt sie nur einmal."
+
+msgid "[color=#ff5ce0]■[/color] can be ridden   [color=#ffe600]■[/color] junction   [color=#ff3b30]■[/color] dead end"
+msgstr "[color=#ff5ce0]■[/color] befahrbar   [color=#ffe600]■[/color] Kreuzung   [color=#ff3b30]■[/color] Sackgasse"
+
+msgid "\n%.1f h"
+msgstr "\n%.1f h"
+
+msgid "\n%.2f watts for each heartbeat%s"
+msgstr "\n%.2f Watt pro Herzschlag%s"
+
+msgid "\nShorter than the workout, which takes %d min"
+msgstr "\nKürzer als das Training, das %d min dauert"
+
+msgid "\nYour best on this route  %s   (%s ahead)"
+msgstr "\nDeine Bestzeit auf dieser Strecke  %s   (%s schneller)"
+
+msgid "a bit of everything, the FTP rises"
+msgstr "von allem etwas, die FTP steigt"
+
+msgid "a day off"
+msgstr "Ruhetag"
+
+msgid "ahead"
+msgstr "vor"
+
+msgid "been there"
+msgstr "schon da gewesen"
+
+msgid "behind"
+msgstr "zurück"
+
+msgid "bridge"
+msgstr "Brücke"
+
+msgid "can be ridden"
+msgstr "befahrbar"
+
+msgid "compromised"
+msgstr "beeinträchtigt"
+
+msgid "dead end"
+msgstr "Sackgasse"
+
+msgid "done"
+msgstr "geschafft"
+
+msgid "easy"
+msgstr "leicht"
+
+msgid "ever"
+msgstr "insgesamt"
+
+msgid "faster"
+msgstr "schneller"
+
+msgid "first time"
+msgstr "zum ersten Mal"
+
+msgid "from %d"
+msgstr "ab %d"
+
+msgid "good"
+msgstr "gut"
+
+msgid "h a week"
+msgstr "h pro Woche"
+
+msgid "km/h"
+msgstr "km/h"
+
+msgid "land complete"
+msgstr "Landschaft vollständig"
+
+msgid "last 6 weeks"
+msgstr "letzte 6 Wochen"
+
+msgid "last one"
+msgstr "letztes Stück"
+
+msgid "level %d"
+msgstr "Stufe %d"
+
+msgid "load %d"
+msgstr "Belastung %d"
+
+msgid "long efforts near your FTP, and strong legs"
+msgstr "lange Belastungen nahe deiner FTP und starke Beine"
+
+msgid "long steady rides, fewer hard ones"
+msgstr "lange gleichmäßige Fahrten, weniger harte"
+
+msgid "marked without a remark"
+msgstr "ohne Bemerkung markiert"
+
+msgid "missed"
+msgstr "verpasst"
+
+msgid "new best, %s faster"
+msgstr "neue Bestzeit, %s schneller"
+
+msgid "no name"
+msgstr "ohne Namen"
+
+msgid "not rideable"
+msgstr "nicht befahrbar"
+
+msgid "not yet"
+msgstr "noch nicht"
+
+msgid "on"
+msgstr "am"
+
+msgid "on target"
+msgstr "im Ziel"
+
+msgid "one-way"
+msgstr "Einbahnstraße"
+
+msgid "outside the known districts"
+msgstr "außerhalb der bekannten Stadtteile"
+
+msgid "partly"
+msgstr "teilweise"
+
+msgid "path"
+msgstr "Weg"
+
+msgid "poor"
+msgstr "schlecht"
+
+msgid "pulse %d to %d"
+msgstr "Puls %d bis %d"
+
+msgid "rpm"
+msgstr "U/min"
+
+msgid "s easy"
+msgstr "s locker"
+
+msgid "s hard"
+msgstr "s hart"
+
+msgid "slower"
+msgstr "langsamer"
+
+msgid "steady"
+msgstr "gleichmäßig"
+
+msgid "street"
+msgstr "Straße"
+
+msgid "the tram"
+msgstr "Die Bahn"
+
+msgid "then %s  %d W"
+msgstr "dann %s  %d W"
+
+msgid "this week"
+msgstr "diese Woche"
+
+msgid "times"
+msgstr "mal"
+
+msgid "to"
+msgstr "bis"
+
+msgid "tunnel"
+msgstr "Tunnel"
+
+msgid "uneven"
+msgstr "unruhig"
+
+msgid "very good"
+msgstr "sehr gut"
+
+msgid "very poor"
+msgstr "sehr schlecht"
+
+msgid "very steady"
+msgstr "sehr gleichmäßig"
+
+msgid "with"
+msgstr "mit"
+
+msgid "“%s”   %s   (way %d, segment %d)"
+msgstr "„%s“   %s   (Weg %d, Stück %d)"
+
+msgid "“%s” is not on the map"
+msgstr "„%s“ ist nicht auf der Karte"
+
+msgid "“%s” is not on the map of Düsseldorf, Meerbusch and Ratingen."
+msgstr "„%s“ ist nicht auf der Karte von Düsseldorf, Meerbusch und Ratingen."
+

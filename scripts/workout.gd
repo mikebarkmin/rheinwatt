@@ -256,29 +256,31 @@ func _judge() -> void:
 
 func title() -> String:
 	var s: Array = steps[index]
-	if target() == 0: return s[0]
-	return "%s%s   %d W" % [s[0], " " + s[4] if s[4] != "" else "", target()]
+	var name: String = Lang.t("Step %d", s[0].to_int()) if s[0].begins_with("Step ") else Lang.t(s[0])
+	if target() == 0: return name
+	return "%s%s   %d W" % [name, " " + s[4] if s[4] != "" else "", target()]
 
 
 func note(power: float) -> String:
 	if testing():
 		var time := "%d:%02d" % [ceili(left()) / 60, ceili(left()) % 60]
-		if id == "ramp": return "%s   ·   hold it as long as you can   ·   then %d W" % [time, roundi(ftp * steps[index + 1][2] / 5.0) * 5] if index + 2 < steps.size() else time
+		if id == "ramp": return Lang.t("%s   ·   hold it as long as you can   ·   then %d W", [time, roundi(ftp * steps[index + 1][2] / 5.0) * 5]) if index + 2 < steps.size() else time
 		var sum := 0.0
 		for w in _watts: sum += w
-		return "%s   ·   mean so far %d W" % [time, roundi(sum / maxf(_watts.size(), 1))]
+		return Lang.t("%s   ·   mean so far %d W", [time, roundi(sum / maxf(_watts.size(), 1))])
 	var off := power - target()
-	var hint := "on target" if absf(off) <= maxf(0.06 * target(), 8.0) else "%d W more" % roundi(-off) if off < 0.0 else "%d W less" % roundi(off)
+	var good := absf(off) <= maxf(0.06 * target(), 8.0)
+	var hint := Lang.t("on target") if good else Lang.t("%d W more", roundi(-off)) if off < 0.0 else Lang.t("%d W less", roundi(off))
 	var next := roundi(ftp * steps[index + 1][2] * _turned(index + 1) / 5.0) * 5 if index + 1 < steps.size() else 0
-	var after: String = "then %s  %d W" % [steps[index + 1][0].to_lower(), next] if index + 1 < steps.size() else "last one"
+	var after: String = Lang.t("then %s  %d W", [Lang.low(steps[index + 1][0]), next]) if index + 1 < steps.size() else Lang.t("last one")
 	if advice.is_valid():
 		var now: String = advice.call(target())
 		var then: String = advice.call(next) if next > 0 else ""
 		if now != "": hint += ", " + now
 		if then != "": after += ", " + then
 	var rpm := rpm_goal()
-	if rpm != Vector2i.ZERO: hint = "%d to %d rpm" % [rpm.x, rpm.y] + ("" if _rpm < 20.0 else "   on target" if _rpm >= rpm.x - 2 and _rpm <= rpm.y + 2 else "   faster" if _rpm < rpm.x else "   slower") + ("" if hint.begins_with("on target") else ", " + hint)
+	if rpm != Vector2i.ZERO: hint = Lang.t("%d to %d rpm", [rpm.x, rpm.y]) + ("" if _rpm < 20.0 else "   " + Lang.t("on target" if _rpm >= rpm.x - 2 and _rpm <= rpm.y + 2 else "faster" if _rpm < rpm.x else "slower")) + ("" if good else ", " + hint)
 	var pulse := pulse_goal()
-	if pulse != Vector2i.ZERO: hint = "pulse %d to %d" % [pulse.x, pulse.y] + ("" if _pulse > 0.0 else " (no heart rate sensor)")
-	if by_place: return "%s   ·   %s   ·   %s" % ["%.1f km" % (_metres / 1000.0) if _metres > 950.0 else "%d m" % (ceili(maxf(_metres, 0.0) / 10.0) * 10), hint, after]
+	if pulse != Vector2i.ZERO: hint = Lang.t("pulse %d to %d", [pulse.x, pulse.y]) + ("" if _pulse > 0.0 else Lang.t(" (no heart rate sensor)"))
+	if by_place: return "%s   ·   %s   ·   %s" % [Lang.t("%.1f km", (_metres / 1000.0)) if _metres > 950.0 else "%d m" % (ceili(maxf(_metres, 0.0) / 10.0) * 10), hint, after]
 	return "%d:%02d   ·   %s   ·   %s" % [ceili(left()) / 60, ceili(left()) % 60, hint, after]

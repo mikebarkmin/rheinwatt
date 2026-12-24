@@ -184,7 +184,7 @@ func load_route(r: Route) -> void:
 			horizon.position = Vector3(-route.origin.x, 0, -route.origin.y)
 			add_child(horizon)
 		source.stop()
-		source.status = OsmSource.ATTRIBUTION + ("  ·  Buildings, terrain and trees: Geobasis NRW, Landeshauptstadt Düsseldorf" if Streets.terrain() else "")
+		source.status = Lang.t(OsmSource.ATTRIBUTION) + (Lang.t("  ·  Buildings, terrain and trees: Geobasis NRW, Landeshauptstadt Düsseldorf") if Streets.terrain() else "")
 	elif real:
 		source.start(route)
 	else:

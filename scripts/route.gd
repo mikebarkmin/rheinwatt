@@ -144,7 +144,7 @@ func _part_in_city(track: Array) -> String:
 	if most < minf(total * 0.5, 8000.0) or best == Vector2i(0, track.size()):
 		return ""
 	track.assign(track.slice(best.x, best.y))
-	return "This ride leaves the city map. You get the %.1f of %.1f km inside it." % [most / 1000.0, total / 1000.0]
+	return Lang.t("This ride leaves the city map. You get the %.1f of %.1f km inside it.", [most / 1000.0, total / 1000.0])
 
 
 ## Where a track turns back on the spot, the rider gets a loop to turn on. below: a number for each sample, kept in step.

@@ -4,14 +4,16 @@ cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export XDG_DATA_HOME="$tmp/data"      # keeps your own settings and rides out of it
+export LC_ALL= LANG=en_US.UTF-8       # the tests read English texts
 godot --headless --path . --import >/dev/null 2>&1
 run() { name=$1; shift; "$@" >"$tmp/$name.log" 2>&1 || touch "$tmp/failed"; }
 run python python3 tests/test_bridge.py &
 run streets python3 tests/test_streets.py &
+run strings python3 tools/strings.py &
 for t in run ride bridge_link; do run $t godot --headless --path . -s tests/$t.gd & done
 run bikes env XDG_DATA_HOME="$tmp/bikes" godot --headless --path . -s tests/bikes.gd &
 run osm env XDG_DATA_HOME="$tmp/osm" godot --headless --path . -s tests/osm.gd &
-for t in tours houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life; do
+for t in german tours houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life; do
 	[ -f tests/$t.gd ] && run $t env XDG_DATA_HOME="$tmp/$t" godot --headless --path . -s tests/$t.gd &
 done
 run city_ground godot --headless --path . -s tests/terrain.gd -- roam:Luegallee roam:Burgplatz roam:Dorfstraße roam:Gerresheim roam:Theodor-Heuss-Brücke roam:Rheinkniebrücke roam:Ehrenhof roam:Doppenbergweg &

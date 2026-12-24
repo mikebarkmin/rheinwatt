@@ -65,9 +65,9 @@ func save() -> void:
 
 
 func line() -> String:
-	if finished: return "Today's task is done%s" % ("   ·   %d days in a row" % streak if streak > 1 else "")
+	if finished: return Lang.t("Today's task is done") + (Lang.t("   ·   %d days in a row", streak) if streak > 1 else "")
 	var so_far := ""
 	if done > 0.0:
 		var by: float = {"min": 60.0, "km": 1000.0}.get(task[3], 1.0)
-		so_far = "   ·   %s of %s%s" % [String.num(floorf(done / by * 10.0) / 10.0, 1 if task[3] == "km" else 0), String.num(task[2] / by, 0), " " + task[3] if task[3] != "" else ""]
-	return "Today:  " + task[1] + so_far
+		so_far = Lang.t("   ·   %s of %s%s", [Lang.num(floorf(done / by * 10.0) / 10.0, 1 if task[3] == "km" else 0), String.num(task[2] / by, 0), " " + task[3] if task[3] != "" else ""])
+	return Lang.t("Today:  %s", task[1]) + so_far

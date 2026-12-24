@@ -24,6 +24,7 @@ var coloured := true
 var tiles := {}                    # Vector2i -> MeshInstance3D
 var jobs := {}                     # Vector2i -> [task, holder]
 var goto := LineEdit.new()
+var _marks := 0                         # made since the start
 var marking := false               # the field takes a remark about a fault instead of a place
 var reference: Image
 var attachment := Label.new()
@@ -77,14 +78,14 @@ func _ready() -> void:
 	goto.visible = false
 	goto.text_submitted.connect(func(t: String) -> void:
 		if marking:
+			var before := _marks
 			var result := mark(t)
-			if result.begins_with("Marked"):
-				_close_goto()
+			if _marks > before: _close_goto()
 			_say(result)
 		elif go_to(t):
 			_close_goto()
 		else:
-			_say("“%s” is not on the map" % t))
+			_say(Lang.t("“%s” is not on the map", t)))
 	col.add_child(goto)
 	attachment.hide()
 	attachment.add_theme_font_size_override("font_size", 14)
@@ -184,7 +185,8 @@ func mark(text: String, dir := REVIEW) -> String:
 	var image := get_viewport().get_texture().get_image() if DisplayServer.get_name() != "headless" else null
 	if image:
 		image.save_jpg(dir + "marks/%s.jpg" % id, 0.9)
-	return ("Marked with reference: " if reference else "Marked: ") + (text if text != "" else code())
+	_marks += 1
+	return Lang.t("Marked with reference: " if reference else "Marked: ") + (text if text != "" else code())
 
 
 ## Flies to the next open fault in the list, the worst first.
@@ -206,7 +208,7 @@ func next_fault(dir := REVIEW) -> String:
 			at = (i + 1) % open.size()
 	shown = int(open[at].id)
 	go_to(open[at].view)
-	return "#%d (%d open): %s" % [shown, open.size(), open[at].text]
+	return Lang.t("#%d (%d open): %s", [shown, open.size(), open[at].text])
 
 
 func _open_goto(for_mark := false) -> void:
@@ -236,7 +238,7 @@ func _attach(image: Image) -> void:
 	if not goto.visible:
 		_open_goto(true)
 	reference = image
-	attachment.text = "Reference attached (%d × %d) · Paste to replace · Ctrl+Backspace to remove" % [image.get_width(), image.get_height()]
+	attachment.text = Lang.t("Reference attached (%d × %d) · Paste to replace · Ctrl+Backspace to remove", [image.get_width(), image.get_height()])
 	attachment.show()
 
 
@@ -485,23 +487,23 @@ func _write() -> void:
 	var here := Vector2(pos.x, pos.z)
 	if net:
 		_place = net.place(here)
-	var rows := ["%d FPS   slowest frame %.0f ms   %s" % [Engine.get_frames_per_second(), _worst * 1000.0, world_state], code(),
-		"%s   ·   %.0f m above ground   ·   speed %.0f m/s" % [", ".join(_place.filter(func(t: String) -> bool: return t != "")) if _place[0] + _place[1] != "" else "outside the known districts",
-			pos.y - (city.height(here) if city else 0.0), speed]]
+	var rows := [Lang.t("%d FPS   slowest frame %.0f ms   %s", [Engine.get_frames_per_second(), _worst * 1000.0, world_state]), code(),
+		Lang.t("%s   ·   %.0f m above ground   ·   speed %.0f m/s", [", ".join(_place.filter(func(t: String) -> bool: return t != "")) if _place[0] + _place[1] != "" else "outside the known districts",
+			pos.y - (city.height(here) if city else 0.0), speed])]
 	if target.is_empty():
-		rows.append("Cross: nothing within 600 m")
+		rows.append(Lang.t("Cross: nothing within 600 m"))
 	else:
 		var m := Landmarks.to_map(Vector2(target.at.x, target.at.z))
-		rows.append("Cross: %.6f, %.6f   height %.1f m   %.0f m away" % [m.x, m.y, target.at.y, target.away])
+		rows.append(Lang.t("Cross: ") + "%.6f, %.6f" % [m.x, m.y] + Lang.t("   height %.1f m   %.0f m away", [target.at.y, target.away]))
 		if target.has("seg"):
 			var s: int = target.seg
 			var way := net.sway[s]
-			var traits := [net.kinds[net.kind[way]], "%.1f m wide" % (net.width[way] / 10.0)]
+			var traits := [net.kinds[net.kind[way]], Lang.t("%.1f m wide", net.width[way] / 10.0)]
 			for f: Array in [[Streets.BRIDGE, "bridge"], [Streets.TUNNEL, "tunnel"], [Streets.ONEWAY, "one-way"]]:
 				if net.has_flag(s, f[0]):
-					traits.append(f[1])
-			traits.append("can be ridden" if net.sride[s] == 1 else "not rideable")
-			rows.append("“%s”   %s   (way %d, segment %d)" % [net.name_of(s) if net.name_of(s) != "" else "no name", ", ".join(traits), way, s])
+					traits.append(Lang.t(f[1]))
+			traits.append(Lang.t("can be ridden" if net.sride[s] == 1 else "not rideable"))
+			rows.append(Lang.t("“%s”   %s   (way %d, segment %d)", [net.name_of(s) if net.name_of(s) != "" else "no name", ", ".join(traits), way, s]))
 	if _time < _said_until:
 		rows.append(_said)
 	info.text = "\n".join(rows)

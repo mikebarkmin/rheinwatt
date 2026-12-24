@@ -190,10 +190,10 @@ func add_row(kind: String, values := []) -> void:
 		box.max_value = f[2]
 		box.step = f[3]
 		if f[0] == "to %":
-			box.prefix = "to"
+			box.prefix = Lang.t("to")
 			box.suffix = "%"
-		else: box.suffix = f[0]
-		box.custom_minimum_size.x = 128 if f[0].length() > 3 else 108
+		else: box.suffix = Lang.t(f[0])
+		box.custom_minimum_size.x = 144 if f[0].length() > 3 else 108
 		box.value = values[i] if i < values.size() else f[4]
 		box.value_changed.connect(func(_v: float) -> void: refresh())
 		row.add_child(box)
@@ -239,7 +239,7 @@ func refresh() -> void:
 		time += s[1]
 		load += pow((s[2] + s[3]) / 2.0, 2.0) * s[1] / 36.0
 	picture.queue_redraw()
-	info.text = "%d min   ·   load about %d   ·   at your FTP of %d W" % [roundi(time / 60.0), roundi(load), roundi(ftp)]
+	info.text = Lang.t("%d min   ·   load about %d   ·   at your FTP of %d W", [roundi(time / 60.0), roundi(load), roundi(ftp)])
 	save.disabled = title.text.strip_edges() == "" or time < 30.0 or time > 8 * 3600.0
 	save.tooltip_text = "Give it a name first" if title.text.strip_edges() == "" else ""
 

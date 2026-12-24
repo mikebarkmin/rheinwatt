@@ -57,7 +57,7 @@ func _keep(name: String, m: Dictionary) -> void:
 func words(name: String) -> String:
 	var m := of(name)
 	if m.won + m.lost == 0: return ""
-	var far := "%.1f m" % absf(m.margin) if absf(m.margin) < 10.0 else "%.0f m" % absf(m.margin)
+	var far := Lang.t("%.1f m", absf(m.margin)) if absf(m.margin) < 10.0 else "%.0f m" % absf(m.margin)
 	if m.margin > 0.0:
-		return ["%s last time. I have trained since!" % far, "You again! I want my rematch.", "%d to %d for you. Not for long!" % [m.won, m.lost] if m.won > m.lost else "You are catching up. Again?"].pick_random()
-	return ["I had you by %s. Once more?" % far, "%d to %d for me. Rematch?" % [m.lost, m.won] if m.lost > m.won else "Now I am in form. Again?", "Back for more?"].pick_random()
+		return [Lang.t("%s last time. I have trained since!", far), "You again! I want my rematch.", Lang.t("%d to %d for you. Not for long!", [m.won, m.lost]) if m.won > m.lost else "You are catching up. Again?"].pick_random()
+	return [Lang.t("I had you by %s. Once more?", far), Lang.t("%d to %d for me. Rematch?", [m.lost, m.won]) if m.lost > m.won else "Now I am in form. Again?", "Back for more?"].pick_random()

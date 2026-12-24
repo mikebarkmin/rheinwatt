@@ -1,0 +1,129 @@
+# The texts that Godot itself brings along: file dialog, buttons, the menu of a text field.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Open a File"
+msgstr "Datei öffnen"
+
+msgid "Go to previous folder."
+msgstr "Zum vorigen Ordner"
+
+msgid "Go to next folder."
+msgstr "Zum nächsten Ordner"
+
+msgid "Go to parent folder."
+msgstr "Zum übergeordneten Ordner"
+
+msgid "Path:"
+msgstr "Pfad:"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Refresh files."
+msgstr "Dateien neu laden"
+
+msgid "(Un)favorite current folder."
+msgstr "Diesen Ordner als Favorit merken oder entfernen"
+
+msgid "Create a new folder."
+msgstr "Neuen Ordner anlegen"
+
+msgid "Favorites:"
+msgstr "Favoriten:"
+
+msgid "Recent:"
+msgstr "Zuletzt:"
+
+msgid "Directories & Files:"
+msgstr "Ordner und Dateien:"
+
+msgid "Toggle the visibility of hidden files."
+msgstr "Versteckte Dateien zeigen oder verbergen"
+
+msgid "View items as a grid of thumbnails."
+msgstr "Als Raster zeigen"
+
+msgid "View items as a list."
+msgstr "Als Liste zeigen"
+
+msgid "Toggle the visibility of the filter for file names."
+msgstr "Filter für Dateinamen zeigen oder verbergen"
+
+msgid "Sort files"
+msgstr "Dateien sortieren"
+
+msgid "Sort by Name (Ascending)"
+msgstr "Nach Name (aufsteigend)"
+
+msgid "Sort by Name (Descending)"
+msgstr "Nach Name (absteigend)"
+
+msgid "Sort by Type (Ascending)"
+msgstr "Nach Typ (aufsteigend)"
+
+msgid "Sort by Type (Descending)"
+msgstr "Nach Typ (absteigend)"
+
+msgid "Sort by Modified Time (Newest First)"
+msgstr "Nach Änderung (neueste zuerst)"
+
+msgid "Sort by Modified Time (Oldest First)"
+msgstr "Nach Änderung (älteste zuerst)"
+
+msgid "Filter:"
+msgstr "Filter:"
+
+msgid "File:"
+msgstr "Datei:"
+
+msgid "All Files"
+msgstr "Alle Dateien"
+
+msgid "Please Confirm..."
+msgstr "Bitte bestätigen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Delete the selected file?\nDepending on your filesystem configuration, the files will either be moved to the system trash or deleted permanently."
+msgstr "Die ausgewählte Datei löschen?\nJe nach System kommt sie in den Papierkorb oder wird endgültig gelöscht."
+
+msgid "Create Folder"
+msgstr "Ordner anlegen"
+
+msgid "Name:"
+msgstr "Name:"
+
+msgid "Alert!"
+msgstr "Achtung"
+
+msgid "Could not create folder."
+msgstr "Der Ordner ließ sich nicht anlegen."
+
+msgid "Invalid extension, or empty filename."
+msgstr "Falsche Endung oder leerer Dateiname."
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Select All"
+msgstr "Alles auswählen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Redo"
+msgstr "Wiederholen"
+

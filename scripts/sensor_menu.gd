@@ -203,7 +203,7 @@ func _choose(index: int, metric: String) -> void:
 
 func _summary() -> void:
 	var title: String = sensors.devices.get(sensors.power_source, {}).get("label", "Simulated" if sensors.power_source == "sim" else "Off")
-	summary.text = "Select sensors   ·   Power: " + title
+	summary.text = Lang.t("Select sensors   ·   Power: %s", title)
 
 
 func refresh() -> void:
@@ -252,7 +252,7 @@ func _process(_dt: float) -> void:
 		for metric in Sensors.METRICS:
 			if sensors._now() - sensors.readings.get(key, {}).get(metric + "_at", -INF) < Sensors.HOLD:
 				var number := roundi(sensors.value(key, metric))
-				metrics.append("Level %d" % number if metric == "resistance" else str(number) + UNITS[metric])
-		var text: String = "  ·  ".join(metrics) if metrics.size() else sensors.status.get(key, "Searching…")
+				metrics.append(Lang.t("Level %d", number) if metric == "resistance" else str(number) + Lang.t(UNITS[metric]))
+		var text: String = "  ·  ".join(metrics) if metrics.size() else Lang.status(sensors.status.get(key, "Searching…"))
 		values[key].text = text
 		values[key].tooltip_text = text

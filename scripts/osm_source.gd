@@ -97,7 +97,7 @@ func _fetch(k: int) -> void:
 	if FileAccess.file_exists(_file(k)):
 		_read(k)
 		return
-	status = "Loading the map …   " + ATTRIBUTION
+	status = Lang.t("Loading the map …") + "   " + Lang.t(ATTRIBUTION)
 	var body := "data=" + query(route, _span(k).x, _span(k).y).uri_encode()
 	if _http.request(SERVER, ["Content-Type: application/x-www-form-urlencoded", "User-Agent: cycling-game"], HTTPClient.METHOD_POST, body) != OK:
 		_retry(k, "No connection")
@@ -127,7 +127,7 @@ func _retry(k: int, why: String) -> void:
 	_wait = minf(5.0 * pow(2.0, _tries - 1), 120.0)   # growing pauses, as the server asks for
 	if _tries <= 8:
 		_done.erase(k)
-		status = why + ", trying again …"
+		status = Lang.t("%s, trying again …", why)
 	else:
 		status = why + ". This part stays plain."
 		_tries = 0

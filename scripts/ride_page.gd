@@ -88,7 +88,7 @@ class Lines extends Control:
 		var y := 0.0
 		for r: Array in _rows:
 			y += 14.0
-			draw_string(font, Vector2(LEFT, y - 1.0), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
+			draw_string(font, Vector2(LEFT, y - 1.0), Lang.t(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
 			var top := y + 6.0
 			var tall := each - 12.0
 			for g in 2:
@@ -123,7 +123,7 @@ class Lines extends Control:
 				draw_line(Vector2(p.x, top), Vector2(p.x, top + tall), Color(1, 1, 1, 0.4), 1.0)
 				draw_circle(p, 5.0, Color("1a1c45"))
 				draw_circle(p, 4.0, r[2])
-				draw_string(font, Vector2(LEFT + wide + 6.0, top + tall / 2.0 + 20.0), "%d %s" % [roundi(v), r[1]], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+				draw_string(font, Vector2(LEFT + wide + 6.0, top + tall / 2.0 + 20.0), "%d %s" % [roundi(v), Lang.t(r[1])], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 			y += each
 		var long := points.size()
 		var step := 60
@@ -131,10 +131,10 @@ class Lines extends Control:
 			step = s
 			if long / s <= 8: break
 		for t in range(0, long, step):
-			draw_string(font, Vector2(LEFT + wide * t / long - 30.0, size.y - 4.0), "%d min" % (t / 60), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 12, SOFT)
+			draw_string(font, Vector2(LEFT + wide * t / long - 30.0, size.y - 4.0), Lang.t("%d min", (t / 60)), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 12, SOFT)
 		if over >= 0.0:
 			var t := int(over * (long - 1))
-			draw_string(font, Vector2(LEFT + wide - 200.0, 13.0), "%s   %.1f km" % [UI.clock(t), points[t][1] / 1000.0], HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 14, Color.WHITE)
+			draw_string(font, Vector2(LEFT + wide - 200.0, 13.0), Lang.t("%s   %.1f km", [UI.clock(t), points[t][1] / 1000.0]), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 14, Color.WHITE)
 
 
 ## The way seen from above, and where the rider was at the moment under the mouse.
@@ -178,13 +178,13 @@ class Zones extends Control:
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
-		draw_string(font, Vector2(0, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
+		draw_string(font, Vector2(0, 12), Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
 		var most := 1
 		for s in seconds: most = maxi(most, s)
 		for i in 5:
 			var y := 20.0 + i * 19.0
 			draw_string(font, Vector2(0, y + 12.0), "Z%d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-			draw_string(font, Vector2(24, y + 12.0), "from %d" % limits[i - 1] if i > 0 else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(SOFT, 0.8))
+			draw_string(font, Vector2(24, y + 12.0), Lang.t("from %d", limits[i - 1]) if i > 0 else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(SOFT, 0.8))
 			var long := (size.x - 150.0) * seconds[i] / most
 			if seconds[i] > 0:
 				var b := StyleBoxFlat.new()
@@ -276,19 +276,19 @@ func open(from: Logbook, with_zones: Dictionary, when := 0) -> void:
 
 
 static func _title(r: Dictionary) -> String:
-	if r.has("sport"): return str(r.sport).capitalize()
-	if r.get("plan", "") != "" and Workout.name_of(r.plan) != "": return Workout.name_of(r.plan)
-	return r.get("route", "%.0f km" % (r.metres / 1000.0))
+	if r.has("sport"): return Lang.t(str(r.sport).capitalize())
+	if r.get("plan", "") != "" and Workout.name_of(r.plan) != "": return Lang.t(Workout.name_of(r.plan))
+	return Lang.route(r.get("route", "%.0f km" % (r.metres / 1000.0)))
 
 
 func _show(r: Dictionary) -> void:
 	var t := Time.get_datetime_dict_from_unix_time(int(r.when) + int(Time.get_time_zone_from_system().bias) * 60)
-	head.text = "%d.%d.%d  %d:%02d   %s" % [t.day, t.month, t.year, t.hour, t.minute, r.get("route", _title(r))]
+	head.text = "%d.%d.%d  %d:%02d   %s" % [t.day, t.month, t.year, t.hour, t.minute, Lang.route(r.route) if r.has("route") else _title(r)]
 	var file := Logbook.file_for(r)
 	var points := Logbook.read(file) if file != "" else []
-	var parts := ["%.1f km" % (r.metres / 1000.0), UI.clock(r.seconds)]
-	if r.metres > 0.0: parts.append("%.1f km/h" % (r.metres / maxf(r.seconds, 1.0) * 3.6))
-	if r.get("climb", 0.0) > 0.0: parts.append("%d m climbing" % roundi(r.climb))
+	var parts := [Lang.t("%.1f km", (r.metres / 1000.0)), UI.clock(r.seconds)]
+	if r.metres > 0.0: parts.append(Lang.t("%.1f km/h", (r.metres / maxf(r.seconds, 1.0) * 3.6)))
+	if r.get("climb", 0.0) > 0.0: parts.append(Lang.t("%d m climbing", roundi(r.climb)))
 	if not points.is_empty():
 		var sum := [0.0, 0.0, 0.0, 0.0, 0.0]
 		for p: Array in points:
@@ -300,9 +300,9 @@ func _show(r: Dictionary) -> void:
 				sum[3] += p[4]
 				sum[4] += 1.0
 		parts.append("%d W" % roundi(sum[0] / points.size()))
-		if sum[2] > 0.0: parts.append("%d rpm" % roundi(sum[1] / sum[2]))
-		if sum[4] > 0.0: parts.append("%d bpm" % roundi(sum[3] / sum[4]))
-	if r.load > 0.0: parts.append("load %d" % roundi(r.load))
+		if sum[2] > 0.0: parts.append(Lang.t("%d rpm", roundi(sum[1] / sum[2])))
+		if sum[4] > 0.0: parts.append(Lang.t("%d bpm", roundi(sum[3] / sum[4])))
+	if r.load > 0.0: parts.append(Lang.t("load %d", roundi(r.load)))
 	facts.text = "   ·   ".join(parts)
 	more.text = "\n".join(remarks(r))
 	more.visible = more.text != ""
@@ -333,15 +333,15 @@ static func remarks(r: Dictionary) -> Array:
 	var did: String = Workout.name_of(r.get("did", r.get("plan", "")))
 	var ratings: Array = r.get("ratings", [])
 	if did != "":
-		var text := did
-		if absf(r.get("ease", 1.0) - 1.0) > 0.005: text += " at %d %%" % roundi(r.ease * 100.0)
-		if r.get("plan", "") == "": text += ", not finished"
-		if not ratings.is_empty(): text += "     intervals  " + "   ".join(ratings.map(func(x: Dictionary) -> String: return "%d W %s" % [roundi(x.watts), Workout.WORDS[x.grade]]).slice(0, 6)) + ("   …" if ratings.size() > 6 else "")
+		var text := Lang.t(did)
+		if absf(r.get("ease", 1.0) - 1.0) > 0.005: text += Lang.t(" at %d %%", roundi(r.ease * 100.0))
+		if r.get("plan", "") == "": text += Lang.t(", not finished")
+		if not ratings.is_empty(): text += "     " + Lang.t("Intervals") + "  " + "   ".join(ratings.map(func(x: Dictionary) -> String: return "%d W %s" % [roundi(x.watts), Lang.t(Workout.WORDS[x.grade])]).slice(0, 6)) + ("   …" if ratings.size() > 6 else "")
 		out.append(text)
-	if not r.get("real", true): out.append("Simulated power: it counts as time and distance only.")
+	if not r.get("real", true): out.append(Lang.t("Simulated power: it counts as time and distance only."))
 	if r.get("beat", 0.0) > 0.0:
-		var text := "%.2f watts for each heartbeat in the steady parts" % r.beat
-		if r.get("drift", 0.0) != 0.0: text += ". " + ("Your pulse stayed calm to the end: good endurance." if r.drift < 0.05 else "In the second half your heart had to work %d %% more for the same power. Long steady rides improve that; so does drinking enough." % roundi(r.drift * 100.0))
+		var text := Lang.t("%.2f watts for each heartbeat in the steady parts", r.beat)
+		if r.get("drift", 0.0) != 0.0: text += ". " + (Lang.t("Your pulse stayed calm to the end: good endurance.") if r.drift < 0.05 else Lang.t("In the second half your heart had to work %d %% more for the same power. Long steady rides improve that; so does drinking enough.", roundi(r.drift * 100.0)))
 		out.append(text)
 	return out
 

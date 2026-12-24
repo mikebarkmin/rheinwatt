@@ -71,7 +71,7 @@ class Bars extends Control:
 		var top := 0.0
 		for w: Dictionary in weeks: top = maxf(top, amount(w))
 		if top <= 0.0:
-			draw_string(font, Vector2(0, size.y / 2.0), "No rides with measured power in these weeks yet." if kind == "load" else "No rides in these weeks yet.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, SOFT)
+			draw_string(font, Vector2(0, size.y / 2.0), Lang.t("No rides with measured power in these weeks yet." if kind == "load" else "No rides in these weeks yet."), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, SOFT)
 			return
 		var step := pow(10.0, floorf(log(top) / log(10.0)))
 		step = step if top / step >= 4.0 else step / 2.0 if top / step >= 2.0 else step / 4.0
@@ -81,7 +81,7 @@ class Bars extends Control:
 		while at <= top:
 			var y := floor_y - at * high
 			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.10), 1.0)
-			draw_string(font, Vector2(0, y - 3.0), String.num(at, 1 if step < 1.0 else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(SOFT, 0.7))
+			draw_string(font, Vector2(0, y - 3.0), Lang.num(at, 1 if step < 1.0 else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(SOFT, 0.7))
 			at += step
 		draw_line(Vector2(0, floor_y), Vector2(size.x, floor_y), Color(1, 1, 1, 0.25), 1.0)
 		var wide := (size.x - LEFT) / weeks.size()
@@ -100,9 +100,9 @@ class Bars extends Control:
 						b.corner_radius_top_right = 4
 					draw_style_box(b, part[0])
 			var date := Time.get_date_dict_from_unix_time(int(weeks[i].start) * 86400)
-			if i % 2 == (weeks.size() - 1) % 2: draw_string(font, Vector2(i * wide - 10.0, size.y - 5.0), "this week" if i == weeks.size() - 1 else "%d.%d." % [date.day, date.month], HORIZONTAL_ALIGNMENT_CENTER, wide + 20.0, 12, SOFT)
+			if i % 2 == (weeks.size() - 1) % 2: draw_string(font, Vector2(i * wide - 10.0, size.y - 5.0), Lang.t("this week") if i == weeks.size() - 1 else "%d.%d." % [date.day, date.month], HORIZONTAL_ALIGNMENT_CENTER, wide + 20.0, 12, SOFT)
 			if i == over or over < 0 and i == weeks.size() - 1 and v > 0.0:
-				draw_string(font, Vector2(i * wide - 30.0, bar.position.y - 6.0), String.num(v, 0 if v >= 10.0 or kind == "load" else 1) + SHOWN[kind][1], HORIZONTAL_ALIGNMENT_CENTER, wide + 60.0, 14, Color.WHITE)
+				draw_string(font, Vector2(i * wide - 30.0, bar.position.y - 6.0), Lang.num(v, 0 if v >= 10.0 or kind == "load" else 1) + SHOWN[kind][1], HORIZONTAL_ALIGNMENT_CENTER, wide + 60.0, 14, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 
 
@@ -274,9 +274,9 @@ func open(from: Logbook, kilos: float, older: int) -> void:
 
 
 func refresh(older: int) -> void:
-	head.text = "PROGRESS  ·  " + book.who
+	head.text = Lang.t("PROGRESS") + "  ·  " + Lang.t(book.who)
 	if older >= 0: old.visible = older > 0
-	if older > 0: old.text = "Take over %d older ride%s" % [older, "" if older == 1 else "s"]
+	if older > 0: old.text = Lang.t("Take over one older ride") if older == 1 else Lang.t("Take over %d older rides", older)
 	old.tooltip_text = "Rides saved before each rider had a logbook. Take them only if they are yours."
 	var tip := book.advice(today, polar.last_night(), plan)
 	_tip = tip[0]
@@ -288,7 +288,7 @@ func refresh(older: int) -> void:
 	bars.queue_redraw()
 	var now: Dictionary = bars.weeks[-1]
 	var before: Dictionary = bars.weeks[-2]
-	totals.text = "This week  %.1f h   ·   %.0f km   ·   %d ride%s%s          last week  %.1f h   ·   %.0f km" % [(now.seconds + now.seconds_other) / 3600.0, now.metres / 1000.0, now.rides, "" if now.rides == 1 else "s", "   ·   %d other" % now.others if now.others > 0 else "", (before.seconds + before.seconds_other) / 3600.0, before.metres / 1000.0]
+	totals.text = Lang.t("This week  %.1f h   ·   %.0f km   ·   rides  %d%s          last week  %.1f h   ·   %.0f km", [(now.seconds + now.seconds_other) / 3600.0, now.metres / 1000.0, now.rides, Lang.t("   ·   %d other", now.others) if now.others > 0 else "", (before.seconds + before.seconds_other) / 3600.0, before.metres / 1000.0])
 	legend.visible = bars.weeks.any(func(w: Dictionary) -> bool: return w.others > 0)
 	for n in table.get_children(): n.free()
 	for t: String in ["", "ever", "W/kg", "last 6 weeks"]: table.add_child(UI._label(t, 14, SOFT))
@@ -298,14 +298,14 @@ func refresh(older: int) -> void:
 		var late: float = book.record_since(w, since)[0]
 		table.add_child(UI._label(Logbook.WINDOWS[w], 18, SOFT))
 		table.add_child(UI._label("%d W" % roundi(best) if best > 0.0 else "–", 22))
-		table.add_child(UI._label("%.1f" % (best / weight) if best > 0.0 else "–", 18))
+		table.add_child(UI._label(Lang.t("%.1f", (best / weight)) if best > 0.0 else "–", 18))
 		table.add_child(UI._label("%d W" % roundi(late) if late > 0.0 else "–", 18))
 	var fit := book.shape(42, today)
 	var tired := book.shape(7, today)
 	var night := polar.last_night()
 	var beat := book.beat_trend(today)
-	state_text.text = ("Last night: %s\n" % Polar.NIGHTS[night] if night > 0 else "") + "Fitness %d     Tiredness %d\n%s" % [roundi(fit), roundi(tired), "Ride a few times with a power meter to see how you are doing." if fit < 3.0 else "Fresh: a good day for something hard." if tired < fit * 0.85 else "In balance: you are keeping your fitness." if tired < fit * 1.2 else "Building up: good training, but plan a rest." if tired < fit * 1.5 else "Very tired: give yourself a rest."]
-	if beat[0] > 0.0: state_text.text += "\n%.2f watts for each heartbeat%s" % [beat[0], "" if beat[1] <= 0.0 else ", %+.0f %% against the weeks before%s" % [(beat[0] / beat[1] - 1.0) * 100.0, ": your heart does the same with less" if beat[0] > beat[1] * 1.02 else ""]]
+	state_text.text = (Lang.t("Last night: %s\n", Polar.NIGHTS[night]) if night > 0 else "") + Lang.t("Fitness %d     Tiredness %d\n%s", [roundi(fit), roundi(tired), "Ride a few times with a power meter to see how you are doing." if fit < 3.0 else "Fresh: a good day for something hard." if tired < fit * 0.85 else "In balance: you are keeping your fitness." if tired < fit * 1.2 else "Building up: good training, but plan a rest." if tired < fit * 1.5 else "Very tired: give yourself a rest."])
+	if beat[0] > 0.0: state_text.text += Lang.t("\n%.2f watts for each heartbeat%s", [beat[0], "" if beat[1] <= 0.0 else Lang.t(", %+.0f %% against the weeks before%s", [(beat[0] / beat[1] - 1.0) * 100.0, ": your heart does the same with less" if beat[0] > beat[1] * 1.02 else ""])])
 
 
 func close() -> void:

@@ -78,7 +78,7 @@ func open(from: Explorer, here: Vector2) -> void:
 	for n: String in explorer.metres: km += explorer.metres[n] / 1000.0
 	var all := 0.0
 	for n: String in Explorer.totals(): all += Explorer.totals()[n] / 1000.0
-	sums.text = "%.1f of %d km of named streets\n%d of %d landmarks" % [km, roundi(all), explorer.stamps.size(), Explorer.STAMPS.size()]
+	sums.text = Lang.t("%.1f of %d km of named streets\n%d of %d landmarks", [km, roundi(all), explorer.stamps.size(), Explorer.STAMPS.size()])
 	for n in list.get_children(): n.free()
 	var names: Array = Explorer.totals().keys()
 	names.sort_custom(func(a: String, b: String) -> bool:
@@ -107,7 +107,7 @@ func _district(name: String) -> void:
 	var part := explorer.percent(name)
 	b.text = name
 	b.custom_minimum_size.y = 32
-	b.tooltip_text = "%.1f of %.1f km" % [explorer.metres.get(name, 0.0) / 1000.0, Explorer.totals()[name] / 1000.0]
+	b.tooltip_text = Lang.t("%.1f of %.1f km", [explorer.metres.get(name, 0.0) / 1000.0, Explorer.totals()[name] / 1000.0])
 	b.add_theme_color_override("font_color", Color.WHITE if part > 0.0 else SOFT)
 	var tail := UI._label("%.0f %%" % part if part >= 1.0 or part == 0.0 else "< 1 %", 15, GOLD if part > 0.0 else Color(SOFT, 0.6))
 	tail.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -162,13 +162,13 @@ func _paint() -> void:
 		view.draw_circle(p, 6.0, GOLD if been else Color("6b75b8"))
 		if been: view.draw_circle(p, 2.5, Color("10132f"))
 		if id == _over or zoom > 0.22:
-			view.draw_string_outline(font, p + Vector2(13, 6), Explorer.STAMPS[id], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 7, Color("10132f"))
-			view.draw_string(font, p + Vector2(13, 6), Explorer.STAMPS[id], HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+			view.draw_string_outline(font, p + Vector2(13, 6), Lang.t(Explorer.STAMPS[id]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 7, Color("10132f"))
+			view.draw_string(font, p + Vector2(13, 6), Lang.t(Explorer.STAMPS[id]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 
 
 func _say(id: String) -> void:
 	_over = id
-	hint.text = "Drag to move, scroll to come closer, click a landmark to start there" if id == "" else "%s   ·   %s   ·   click to start there" % [Explorer.STAMPS[id], "been there" if explorer.stamps.has(id) else "not yet"]
+	hint.text = "Drag to move, scroll to come closer, click a landmark to start there" if id == "" else Lang.t("%s   ·   %s   ·   click to start there", [Explorer.STAMPS[id], "been there" if explorer.stamps.has(id) else "not yet"])
 
 
 func _near(p: Vector2) -> String:

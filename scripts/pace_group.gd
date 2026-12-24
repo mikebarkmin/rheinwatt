@@ -36,6 +36,7 @@ var lining_up := false
 var countdown := 0.0
 var remaining := 0.0
 var result := ""
+var victory := false
 var result_time := 0.0
 var rival := RideEngine.new()
 var margin := 0.0
@@ -261,8 +262,9 @@ func step(route: Route, player: RideEngine, dt: float) -> void:
 			margin = player.distance - rival.distance
 			remaining -= dt
 			if remaining <= 0.0 or player.distance >= route.length - 6.0 or rival.distance >= route.length - 6.0:
-				result = "Tie" if absf(margin) < 0.05 else "You win" if margin > 0 else NAMES[selected] + " wins"
-				result += "  ·  %.1f m" % absf(margin)
+				victory = margin >= 0.05
+				result = Lang.t("Tie") if absf(margin) < 0.05 else Lang.t("You win") if margin > 0 else Lang.t("%s wins", NAMES[selected])
+				result += Lang.t("  ·  %.1f m", absf(margin))
 				if margin >= 0.05: won += 1
 				memory.sprinted(NAMES[selected], margin)
 				racing = false

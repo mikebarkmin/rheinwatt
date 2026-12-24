@@ -73,7 +73,7 @@ func connect_to(id: String, secret: String) -> void:
 	_keep()
 	_door.stop()
 	if _door.listen(PORT, "127.0.0.1") != OK:
-		_say("Port %d is in use by another program" % PORT)
+		_say(Lang.t("Port %d is in use by another program", PORT))
 		return
 	_state = Crypto.new().generate_random_bytes(16).hex_encode()
 	_until = Time.get_ticks_msec() / 1000.0 + PATIENCE
@@ -103,7 +103,7 @@ func _welcome(peer: StreamPeerTCP) -> void:
 	for pair in asked.get_slice("?", 1).split("&"): given[pair.get_slice("=", 0)] = pair.get_slice("=", 1).uri_decode()
 	var ours: bool = asked.begins_with("/polar?") and given.get("state", "") == _state and _state != ""
 	var good: bool = ours and given.get("code", "") != ""
-	var page := "<!doctype html><meta charset=utf-8><title>Cycloride</title><body style='font:20px sans-serif;background:#1a1c45;color:#fff;padding:3em'>%s" % ("Done. You can go back to Cycloride." if good else "Polar gave no permission. Go back to Cycloride and try again." if ours else "Nothing here.")
+	var page := "<!doctype html><meta charset=utf-8><title>Cycloride</title><body style='font:20px sans-serif;background:#1a1c45;color:#fff;padding:3em'>%s" % Lang.t("Done. You can go back to Cycloride." if good else "Polar gave no permission. Go back to Cycloride and try again." if ours else "Nothing here.")
 	peer.put_data(("HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % ["200 OK" if ours else "404 Not Found", page.to_utf8_buffer().size()]).to_utf8_buffer() + page.to_utf8_buffer())
 	await get_tree().create_timer(0.3).timeout
 	peer.disconnect_from_host()
@@ -168,7 +168,7 @@ func _ask(url: String, how: int, headers: Array, body := "") -> Array:
 
 
 func _trouble(code: int) -> String:
-	return "Polar cannot be reached" if code == 0 else "Polar asks for a pause. Try again later" if code == 429 else "Polar answered with error %d" % code
+	return "Polar cannot be reached" if code == 0 else "Polar asks for a pause. Try again later" if code == 429 else Lang.t("Polar answered with error %d", code)
 
 
 func due() -> bool:
@@ -202,7 +202,7 @@ func sync(book: Logbook, threshold: float) -> void:
 			if n is Dictionary and str(n.get("date", "")) >= str(night.get("date", "")): night = {date = str(n.get("date", "")), status = int(n.get("nightly_recharge_status", 0))}
 	synced = int(Time.get_unix_time_from_system())
 	_keep()
-	_say("Connected   ·   %s" % ("nothing new" if fresh == 0 else "%d new workout%s" % [fresh, "" if fresh == 1 else "s"]))
+	_say(Lang.t("Connected   ·   nothing new") if fresh == 0 else Lang.t("Connected   ·   one new workout") if fresh == 1 else Lang.t("Connected   ·   %d new workouts", fresh))
 
 
 ## How restful last night was, 1 to 6, or 0 if nobody knows.
