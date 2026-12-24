@@ -67,7 +67,7 @@ def hidden():
         a, b = rows[g], rows[h]
         if g == h or a[1] in CANOPIES or g in gone or h in gone or b[0] in named or size[h] > size[g] + .5 or size[g] < 1: continue
         same = size[h] > .9 * size[g]
-        if b[4] <= a[3] + (.05 if not same else .4) and b[2] >= a[2] - 2.5: gone.add(h)      # its highest point lies below the lowest of the other roof
+        if (b[4] <= a[3] + (.05 if not same else .4) or abs(b[4] - a[4]) < .15) and b[2] >= a[2] - 2.5: gone.add(h)      # its highest point lies below the lowest of the other roof
     print("canopies %d, others %d" % (sum(rows[h][1] in CANOPIES for h in gone), sum(rows[h][1] not in CANOPIES for h in gone)))
     return [rows[h][0] for h in gone]
 

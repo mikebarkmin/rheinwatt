@@ -6,6 +6,7 @@
     python3 tools/edit_streets.py join LAT LON                 # makes a junction where two streets cross without one
     python3 tools/edit_streets.py tidy                         # short paths that end nowhere: the tiny ones go, the others cannot be ridden any more
     python3 tools/edit_streets.py level                        # paths and side streets come to a street at its own height as far as its edge
+    python3 tools/edit_streets.py clean                        # takes out pieces of a few centimetres
     python3 tools/edit_streets.py set WAY FIELD=VALUE ...      # width, park_r, park_l, walk_r, walk_l, bike_r, bike_l in decimetres; made: 0 asphalt, 1 loose, 2 stones
 
 Fly mode (F3) shows the coordinates of a place."""
@@ -141,7 +142,8 @@ def with_points(head, s, P, split):
     A, B, W, R = s["sa"], s["sb"], s["sway"], s["sride"]
     new, parts, count = [], {}, len(P)       # parts: segment -> its nodes in turn
     for i, cuts in split.items():
-        cuts.sort(key=lambda c: c[0]); a, b = P[A[i]], P[B[i]]; run = [int(A[i])]
+        a, b = P[A[i]], P[B[i]]; run = [int(A[i])]; near = .5 / max(np.hypot(*(b - a)[[0, 2]]), .01)      # no crumbs at the ends
+        cuts = sorted((c for c in cuts if near < c[0] < 1 - near), key=lambda c: c[0])
         for share, y in cuts:
             p = a + (b - a) * share; p[1] = p[1] if y is None else y; new.append(p); run.append(count); count += 1
         parts[i] = run + [int(B[i])]
@@ -160,6 +162,33 @@ def with_points(head, s, P, split):
     return packed(head, {**s, "nodes": np.concatenate([P, np.array(new)]).astype("f4"), "sa": a2, "sb": b2, "sway": np.repeat(W, size), "sride": np.repeat(R, size),
         "first": np.concatenate([[0], np.cumsum(np.bincount(n3, minlength=count))]),
         "to": np.concatenate([T, np.array(t2, int)])[o], "eseg": np.concatenate([E, np.array(e2, int)])[o]})
+
+
+CRUMB = .4                                    # metres
+
+def clean(head, s):
+    """Takes out pieces of a few centimetres, which bend and jolt the way that is ridden, and points that nothing uses."""
+    A, B, W, R, F, T, E = (np.asarray(s[k]).copy() for k in ("sa", "sb", "sway", "sride", "first", "to", "eseg")); P = np.asarray(s["nodes"]).reshape(-1, 3).astype(float)
+    start = np.repeat(np.arange(len(F) - 1), np.diff(F)); ahead, back = np.zeros(len(A), bool), np.zeros(len(A), bool)
+    ahead[E[start == A[E]]] = True; back[E[start == B[E]]] = True; many = np.bincount(np.r_[A, B], minlength=len(P))
+    at = {}; keep = np.ones(len(A), bool); short = np.flatnonzero(np.hypot(*(P[A] - P[B])[:, [0, 2]].T) < CRUMB)
+    look = set(A[short].tolist()) | set(B[short].tolist())
+    for i in np.flatnonzero(np.isin(A, list(look)) | np.isin(B, list(look))): at.setdefault(int(A[i]), []).append(int(i)); at.setdefault(int(B[i]), []).append(int(i))
+    for i in short:
+        a, b = int(A[i]), int(B[i])
+        if a == b: keep[i] = False; continue
+        gone, stay = (a, b) if many[a] == 2 else (b, a)
+        if many[gone] != 2: continue
+        other = [j for j in at[gone] if j != i and keep[j]]
+        if len(other) != 1 or W[other[0]] != W[i] and (s["flags"][W[i]] ^ s["flags"][W[other[0]]]) & 6: continue      # where a bridge begins
+        j = other[0]
+        if stay in (A[j], B[j]) or R[i] != R[j]: continue
+        (A if A[j] == gone else B)[j] = stay; keep[i] = False; at[stay] = [k for k in at.get(stay, []) if k != i] + [j]
+        if many[stay] == 2: P[stay, 1] = (P[stay, 1] + P[gone, 1]) / 2
+    used = np.unique(np.r_[A[keep], B[keep]]); new = np.full(len(P), -1); new[used] = np.arange(len(used)); A, B = new[A], new[B]
+    i = np.flatnonzero(keep); f, b = i[ahead[i]], i[back[i]]; frm, to, seg = np.r_[A[f], B[b]], np.r_[B[f], A[b]], np.r_[f, b]; o = np.lexsort((seg, frm))
+    print(int((~keep).sum()), "crumbs and", len(P) - len(used), "unused points taken out")
+    return packed(head, {**s, "nodes": P[used].astype("f4"), "sa": A, "sb": B, "first": np.concatenate([[0], np.cumsum(np.bincount(frm, minlength=len(used)))]), "to": to[o], "eseg": seg[o]}, keep)
 
 
 STUB, SHORT = 8, 80                          # metres
@@ -205,6 +234,7 @@ def main(what, *rest):
             s[name] = s[name].copy(); print(name, s[name][way], "->", value); s[name][way] = int(value)
         return write(FILE, head, s)
     if what == "level": return write(FILE, head, level(head, s, s["nodes"].reshape(-1, 3)))
+    if what == "clean": return write(FILE, head, clean(head, s))
     if what == "tidy": return write(FILE, head, tidy(head, s, s["nodes"].reshape(-1, 3)))
     P = s["nodes"].reshape(-1, 3).copy(); p = place(*rest[:2]); far = np.hypot(*(P[:, [0, 2]] - p).T)
     if what == "join": return write(FILE, head, join(head, s, P, p))
@@ -230,5 +260,5 @@ def main(what, *rest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"]): sys.exit(__doc__)
+    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"], ["clean"]): sys.exit(__doc__)
     main(*sys.argv[1:])
