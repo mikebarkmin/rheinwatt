@@ -135,3 +135,36 @@ static func sign(i: MeshInstance3D, line: String, to: String) -> void:
 		l.transform = s[0]
 		l.visibility_range_end = 120.0
 		i.add_child(l)
+
+
+static var _beams := {}
+static var _glow: ShaderMaterial
+
+
+## The light of the lamps on the road, and round the lamps themselves. Goes on a vehicle that moves.
+static func beam(i: MeshInstance3D, what: String) -> void:
+	if not _beams.has(what):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var lamp: Vector3 = i.mesh.get_meta("lamp", Vector3(0.6, 0.7, 2.0))
+		var quad := func(p: Array, corner: Array, n: Vector3) -> void:
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.set_uv([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][k])
+				st.set_uv2(corner[k])
+				st.add_vertex(p[k])
+		var front := i.mesh.get_aabb().end.z
+		quad.call([Vector3(-3.4, 0.04, front - 0.3), Vector3(3.4, 0.04, front - 0.3), Vector3(3.4, 0.04, front + 13.0), Vector3(-3.4, 0.04, front + 13.0)], [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], Vector3.UP)
+		for s: float in [-1.0, 1.0]:
+			var at := Vector3(lamp.x * s, lamp.y, lamp.z)
+			quad.call([at, at, at, at], [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(0.7, 0.7), Vector2(-0.7, 0.7)], Vector3.BACK)
+		_beams[what] = st.commit()
+	if _glow == null:
+		_glow = ShaderMaterial.new()
+		_glow.shader = preload("res://shaders/headlight.gdshader")
+	var b := MeshInstance3D.new()
+	b.mesh = _beams[what]
+	b.material_override = _glow
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.extra_cull_margin = 1.0
+	i.add_child(b)

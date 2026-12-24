@@ -183,6 +183,13 @@ func mesh(ink := true) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if ink else 0)
 	if not signs.is_empty(): m.set_meta("signs", signs)
+	var lamp := Vector3.ZERO
+	var many := 0
+	for i in _verts.size():
+		if int(_codes[i].x) == Vehicles.Stuff.HEAD and _verts[i].x > 0.3:
+			lamp += _verts[i]
+			many += 1
+	if many > 0: m.set_meta("lamp", lamp / many)      # the left one, for its halo
 	return m
 
 

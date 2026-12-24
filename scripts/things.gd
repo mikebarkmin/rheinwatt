@@ -26,6 +26,19 @@ static func shared() -> Things:
 	return _shared
 
 
+## Places of one kind of thing (its number in Furniture.KINDS) within some metres.
+func stops(p: Vector2, far: float, kind: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var low := Vector2i(((p - Vector2(far, far)) / CELL).floor())
+	var top := Vector2i(((p + Vector2(far, far)) / CELL).floor())
+	for x in range(low.x, top.x + 1):
+		for y in range(low.y, top.y + 1):
+			for i: int in _grid.get(Vector2i(x, y), PackedInt32Array()):
+				var q := Vector2(spots[i * 3], spots[i * 3 + 1])
+				if kinds[i] == kind and q.distance_to(p) < far: out.append(q)
+	return out
+
+
 func _load() -> void:
 	var f := FileAccess.open(FILE, FileAccess.READ)
 	f.seek(4)

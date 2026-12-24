@@ -58,8 +58,9 @@ void fragment() {
 	if (stuff == 0) {          // three tones on the paint: what leans over the road, the sides, what looks at the sky
 		c *= coat;
 		c *= 0.80 + 0.13 * smoothstep(-0.03, 0.0, up) + 0.07 * smoothstep(0.30, 0.33, up);
-		c = mix(c, haze_paint.rgb, 0.10 * smoothstep(0.80, 0.83, up));
+		c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
 	}
+	else if (stuff == 1) c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
 	else if (stuff == 2 || stuff == 6) {      // glass: two slanting bands of sky that glide along as one passes
 		vec3 to = normalize(eye - local);
 		float s = local.z * 0.55 + local.y * 0.75 + local.x * 0.35 + to.z * 0.9;

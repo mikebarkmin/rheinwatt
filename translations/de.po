@@ -3038,3 +3038,6 @@ msgstr "Räder"
 
 msgid "Frame and wheels"
 msgstr "Rahmen und Räder"
+
+msgid "Not in service"
+msgstr "Betriebsfahrt"

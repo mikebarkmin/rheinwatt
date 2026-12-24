@@ -193,7 +193,7 @@ static func car(k: Kit, what: String, fine: bool) -> void:
 			line.append(Vector3(p.x * x, p.y + d.cabin[8] * (1.0 - pow(x, 3.0)) * (1.0 - pow(absf((p.z - zm) / zh), 4.0)), p.z))
 		walls.append(line)
 	var dark_from := (4 if fine else 2) if d.has("roof") else 99
-	k.grid(walls, func(p: Vector3) -> Vector3: return Vector3(0, d.cabin[4], clampf(p.z, -1.0, 0.4)), func(_i: int, j: int) -> Color: return BLACK if j >= dark_from - 1 else WHITE,
+	k.grid(walls, func(p: Vector3) -> Vector3: return Vector3(0, d.cabin[4], clampf(p.z, -1.0, 0.4)), func(_i: int, j: int) -> Color: return Color("3b4656") if j >= dark_from - 1 else WHITE,
 		func(_i: int, j: int) -> int: return S.FIXED if j >= dark_from - 1 else S.PAINT, true)
 	_glass(k, d, c, fine)
 	_face(k, d, b, h, c, fine)
