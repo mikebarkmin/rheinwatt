@@ -49,9 +49,20 @@ To ride your own tours from a Polar data export:
 They appear in the route list by date. The export and `my_rides/` stay on your computer: git ignores both.
 "Simulated" lets you try everything without hardware.
 
-There are two bikes: a red and white road bike and a grey and orange cross bike. The game
-remembers your choice. The cross bike counts as 1.3 kg heavier (10.3 kg instead of 9 kg), but loses only
-half as much on gravel and cobbles; on asphalt both roll the same.
+There are six bikes, and the game remembers your choice:
+
+![The six bikes](docs/bikes.jpg)
+
+| Bike | Weight | Air resistance | On gravel and cobbles |
+|---|---|---|---|
+| Road bike, red and white | 9.0 kg | as usual | as usual |
+| Cross bike, grey and orange | 10.3 kg | as usual | loses half as much |
+| Aero bike, mint | 8.4 kg | 5 % less | as usual |
+| Classic steel bike, petrol | 10.6 kg | 2 % more | as usual |
+| Gravel bike with bags, sand and olive | 11.4 kg | 5 % more | loses about a third |
+| Touring bike with panniers, green | 17.0 kg | 10 % more | loses about 60 % |
+
+The numbers are estimates that make the bikes feel different, not measurements. On smooth asphalt they all roll the same.
 
 There are also two riders, a woman and a man. Either can ride either bike, and the choice is
 remembered too. It only changes the look; your weight is a setting of its own.

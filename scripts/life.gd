@@ -530,7 +530,7 @@ func _new_bike() -> bool:
 	if _spare.is_empty():
 		Cyclist.folder = "light/"
 		var woman := bikes.is_empty()
-		var c := Cyclist.new("cross" if woman else "road", "woman" if woman else "man", {
+		var c := Cyclist.new("touring" if woman else "steel", "woman" if woman else "man", {
 			"hair": {"colors": ["6b4423"]}, "helmet": {"model": "urban" if woman else "vented", "colors": ["f2efe6", "2f3a55", "2f3a55"]},
 			"jersey": {"model": "loose" if woman else "short", "colors": ["4f8f7a" if woman else "c8553d", "2f3a55", "ffffff"], "pattern": "plain"},
 			"bibs": {"model": "loose" if woman else "shorts", "colors": ["2f3a55", "2f3a55", "ffffff"]}, "gloves": {"model": "none"}})

@@ -3011,3 +3011,15 @@ msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe, Schuhe, Lenkerband
 
 msgid "Tape"
 msgstr "Band"
+
+msgid "Aero bike, mint"
+msgstr "Aero-Rad, mint"
+
+msgid "Classic steel bike, petrol"
+msgstr "Klassisches Stahlrad, petrol"
+
+msgid "Gravel bike with bags, sand and olive"
+msgstr "Gravelbike mit Taschen, sand und oliv"
+
+msgid "Touring bike with panniers, green"
+msgstr "Reiserad mit Packtaschen, grün"

@@ -8,9 +8,9 @@ const LEAST := 1500.0                 # a route must have this much left
 const EASE := 0.98                    # so that somebody who rides at their FTP and uses the slipstream is in it for the win
 ## name, figure, colour, steady power, power of the sprint, metres from the finish at which it begins, bicycle
 const FIELD := [
-	["Mika", "man", "ffb633", 0.96, 1.40, 260.0, "road"], ["Liv", "woman", "21dabe", 1.00, 1.55, 240.0, "road"], ["Sam", "man", "f579c6", 1.04, 1.65, 220.0, "cross"],
+	["Mika", "man", "ffb633", 0.96, 1.40, 260.0, "steel"], ["Liv", "woman", "21dabe", 1.00, 1.55, 240.0, "aero"], ["Sam", "man", "f579c6", 1.04, 1.65, 220.0, "gravel"],
 	["Noor", "woman", "7aa7ff", 0.97, 1.70, 170.0, "road"], ["Jonas", "man", "8fd14f", 1.02, 1.35, 380.0, "road"], ["Aylin", "woman", "ff7a59", 0.99, 1.50, 300.0, "cross"],
-	["Theo", "man", "c9b6ff", 0.94, 1.60, 200.0, "road"], ["Ida", "woman", "f0f0f0", 1.03, 1.45, 330.0, "road"]]
+	["Theo", "man", "c9b6ff", 0.94, 1.60, 200.0, "road"], ["Ida", "woman", "f0f0f0", 1.03, 1.45, 330.0, "aero"]]
 const LANES := [0.0, 0.8, 1.5, 2.2]    # metres left of the rider's line
 
 class Rider:
@@ -176,7 +176,7 @@ func _ride(r: Rider, route: Route, player: RideEngine, front: float, dt: float) 
 		r.effort = 16.0
 	elif next < 7.0:                      # on a wheel: just enough to stay there
 		var grade := route.grade_at(minf(e.distance, route.length - 1.0))
-		var force := e.mass * RideEngine.G * (grade + e.crr) + 0.5 * RideEngine.AIR * RideEngine.CDA * (1.0 - e.shelter) * e.speed * e.speed
+		var force := e.mass * RideEngine.G * (grade + e.crr) + 0.5 * RideEngine.AIR * RideEngine.CDA * e.air * (1.0 - e.shelter) * e.speed * e.speed
 		power = clampf(force * e.speed / RideEngine.EFFICIENCY + (pace + (next - 2.4) * 0.35 - e.speed) * e.mass * 2.0, 0.0, steady * 1.22)
 		r.led = 0.0
 		if next < 3.5 and pace * 3.6 < 18.0 and grade < 0.02 or force * e.speed < steady * 0.45: power = maxf(power, steady)      # nobody waits behind a slow one

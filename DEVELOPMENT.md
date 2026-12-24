@@ -121,6 +121,14 @@ and `bottles` in the bike's entry says where they stand. To look at them: `tools
 `scripts/bike_kit.gd`: name, weight, colours, which parts turn together, cables, and where
 the hands and the bike computer go. A new entry there appears in the menu by itself.
 
+The aero, steel, gravel and touring bikes have no design. `art/bikes/make.py` makes their frames, forks, wheels and bags from a few lines of
+measurements and takes levers, bar and brakes from the exported parts of the two others:
+
+    uv run --with numpy,scipy,scikit-image python art/bikes/make.py ROAD_FOLDER CROSS_FOLDER OUT
+    godot --headless --path . -s tools/import_bike.gd -- aero OUT/aero      # and the same for the others, then the three scripts above
+
+Every bike keeps the saddle, the pedals and the grips of the road or the cross bike (`cockpit` in its entry), so the riders fit without further work.
+
 ## Changing a rider
 
 Both riders are one 3D Builds design as well, with its source in `art/riders/`. The part files are written by `art/riders/generate.py`, which holds

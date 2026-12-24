@@ -493,6 +493,7 @@ func start_ride() -> void:
 	calibration.reset()
 	engine.reset()
 	engine.mass = ui.weight.value + rider.kit.mass
+	engine.air = rider.kit.get("air", 1.0)
 	recorder = Recorder.new()
 	ghost.load_best(route, profiles[profile_index].name, rider)
 	stretches.reset(profiles[profile_index].name)

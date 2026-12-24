@@ -7,7 +7,7 @@ extends SceneTree
 
 const Kit := preload("res://scripts/bike_kit.gd")
 const Cad := preload("res://tools/cad_mesh.gd")
-const DROPS := {"road": Vector3(207.5, -627, 805), "cross": Vector3(208.56, -514.68, 834.92)}      # where the drops begin, CAD mm
+const DROPS := {"road": Vector3(207.5, -627, 805), "cross": Vector3(208.56, -514.68, 834.92)}      # where the drops begin, CAD mm, by cockpit
 const ROUND := 32
 
 ## Outlines of the turned parts, [radius, height] in mm; "flat": how much narrower it is from side to side.
@@ -96,9 +96,10 @@ func _near(line: Array, v: Vector3) -> Array:
 
 
 func _tape(bike: String, name: String) -> void:
-	var folder := "res://art/%s_bike/" % bike
+	var cockpit: String = Kit.BIKES[bike].cockpit
+	var folder := "res://art/%s_bike/" % cockpit
 	var line := _line(_points(folder + "tape.part.txt", "left_grip"))
-	var from: float = line[_near(line, DROPS[bike])[0]][1]
+	var from: float = line[_near(line, DROPS[cockpit])[0]][1]
 	# where the edge of the winding lies: turns = metres / pitch + rest, by the first turns on the straight part and then point by point
 	var edge := _points(folder + "tape_edge.part.txt", "left_edge")
 	if FileAccess.file_exists(folder + "tape_edge_orange.part.txt"): edge.append_array(_points(folder + "tape_edge_orange.part.txt", "left_edge"))

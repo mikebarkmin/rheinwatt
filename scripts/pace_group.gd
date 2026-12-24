@@ -60,7 +60,7 @@ func _init() -> void:
 	hide()
 	Cyclist.folder = "light/"         # only seen from some metres away
 	for i in NAMES.size():
-		var bike := Cyclist.new("cross" if i == 2 else "road", "woman" if i == 1 else "man", _outfit(i))
+		var bike := Cyclist.new(["steel", "aero", "gravel"][i], "woman" if i == 1 else "man", _outfit(i))
 		add_child(bike)
 		bikes.append(bike)
 		lines.append(Glide.new())

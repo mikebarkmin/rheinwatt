@@ -450,6 +450,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(is_equal_approx(main.engine.mass, main.ui.weight.value + BikeKit.BIKES.cross.mass), "the ride uses that bike's weight")
+	var fast := {}
+	for id: String in BikeKit.BIKES:      # ten minutes at 200 W on the flat
+		var e := RideEngine.new()
+		e.mass = 75.0 + BikeKit.BIKES[id].mass
+		e.air = BikeKit.BIKES[id].get("air", 1.0)
+		for i in 600: e.step(200.0, 0.0, 1.0)
+		fast[id] = e.speed * 3.6
+	check(fast.aero > fast.road + 0.3 and fast.aero < fast.road + 1.0 and fast.touring < fast.road - 0.6 and fast.touring > fast.road - 2.0, "the bikes differ, but not much: %s km/h" % ", ".join(fast.keys().map(func(k: String) -> String: return "%s %.1f" % [k, fast[k]])))
 	check(main.rider.body.all(func(n: Node3D) -> bool: return not n.visible), "first person hides the rider's body on it")
 	main.free()
 	main = load("res://main.tscn").instantiate()

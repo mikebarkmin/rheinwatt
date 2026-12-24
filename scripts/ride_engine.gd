@@ -13,6 +13,7 @@ const BRAKE := 2.5           # m/s2
 const SUBSTEPS := 4
 
 var mass := 84.0             # rider + bike, kg
+var air := 1.0               # share of the usual air resistance, by bike
 var speed := 0.0             # m/s
 var distance := 0.0          # m
 var crr := CRR
@@ -27,7 +28,7 @@ func step(power: float, grade: float, dt: float) -> void:
 	braking = speed > limit + 0.01
 	for i in SUBSTEPS:
 		var before := speed
-		var force := mass * G * (sin(angle) + crr * cos(angle)) + 0.5 * AIR * CDA * (1.0 - shelter) * speed * speed
+		var force := mass * G * (sin(angle) + crr * cos(angle)) + 0.5 * AIR * CDA * air * (1.0 - shelter) * speed * speed
 		# a downhill must be able to start a bike that stands still
 		var v := maxf(speed, 0.2) if force < 0.0 else speed
 		var energy := 0.5 * mass * speed * speed + (maxf(power, 0.0) * EFFICIENCY - force * v) * h
