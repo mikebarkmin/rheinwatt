@@ -26,6 +26,12 @@ bool shown(Who w, vec2 part) {
 }
 vec2 turned(vec2 q, float a) { float c = cos(a), s = sin(a); return vec2(q.x * c - q.y * s, q.x * s + q.y * c); }
 
+// hair lies flat under a hat
+vec3 pressed(Who w, vec2 part, vec3 p) {
+	if (w.hat > 0 && part.x > 0.5 && part.x < 1.5 && p.y > 1.66) { p.y = 1.66 + (p.y - 1.66) * 0.5; p.xz *= 0.88; }
+	return p;
+}
+
 // hip and knee of a leg; side: -1 left, 1 right
 vec2 leg_of(Who w, float side) {
 	float f = w.phase + (side > 0.0 ? 0.0 : PI);

@@ -1,6 +1,8 @@
 shader_type spatial;
-render_mode ambient_light_disabled, specular_disabled;
+render_mode ambient_light_disabled, specular_disabled, depth_draw_always;
 // People on foot, one MultiMesh. Built and dressed by scripts/folk.gd, moved by people.gdshaderinc.
+// Drawn with the see-through things though it is not: the depth pass before the picture reckons this much movement a hair differently and
+// would leave holes. Hence the shadow has a shader of its own, people_shadow.gdshader.
 #include "people.gdshaderinc"
 global uniform vec3 sun_light;
 global uniform vec3 sun_dim;
@@ -22,12 +24,12 @@ void vertex() {
 		: t == 8 ? vec3(0.022, 0.016, 0.035) : t == 9 ? (UV2.x > 0.5 ? vec3(0.70, 0.045, 0.05) : skin * vec3(0.92, 0.58, 0.55)) : t == 11 ? vec3(0.24, 0.10, 0.045) : t == 12 ? vec3(0.42, 0.46, 0.54) : t == 13 ? mix(top, extra, 0.65) * 0.85 : vec3(0.05, 0.055, 0.08);
 	if (t == 10) tone = w.lower == 0 || w.lower >= 4 && w.lower != 6 ? low : bare ? skin : low * 0.45;
 	if (shown(w, UV2)) {
-		vec3 p = posed(w, VERTEX, bone);
-		NORMAL = normalize(posed(w, VERTEX + NORMAL * 0.004, bone) - p);
+		vec3 p = posed(w, pressed(w, UV2, VERTEX), bone);
+		NORMAL = normalize(posed(w, pressed(w, UV2, VERTEX) + NORMAL * 0.004, bone) - p);
 		VERTEX = p;
 	} else VERTEX = vec3(0.0, 0.3, 0.0);
 }
-void fragment() { ALBEDO = tone; }
+void fragment() { ALBEDO = tone; ALPHA = 1.0; }
 void light() {
 	if (!LIGHT_IS_DIRECTIONAL) {
 		float a = ATTENUATION * max(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0);

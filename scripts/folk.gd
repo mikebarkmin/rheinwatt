@@ -26,6 +26,7 @@ const SHOES: PackedStringArray = ["2a2c34", "f0eee8", "7a4a30", "c8453a"]
 const EXTRAS: PackedStringArray = ["e0503f", "2f6f9f", "f2c33d", "3f9f6d", "f5efe0", "8a5fa8", "ef8fb0", "39435c"]
 
 static var _paint: ShaderMaterial
+static var _shade: ShaderMaterial
 static var _meshes := {}
 
 
@@ -33,13 +34,22 @@ static func paint() -> ShaderMaterial:
 	if _paint == null:
 		_paint = ShaderMaterial.new()
 		_paint.shader = preload("res://shaders/people.gdshader")
+		_paint.render_priority = -20         # before all that is really see-through
 		_paint.next_pass = ShaderMaterial.new()
+		_paint.next_pass.render_priority = -21
 		(_paint.next_pass as ShaderMaterial).shader = preload("res://shaders/people_ink.gdshader")
 		for x: Array in [["tops", TOPS], ["legwear", LEGWEAR], ["hairs", HAIRS], ["skins", SKINS], ["shoes", SHOES], ["extras", EXTRAS]]:
 			var list := PackedColorArray()
 			for c: String in x[1]: list.append(Color(c))
 			_paint.set_shader_parameter(x[0], list)
 	return _paint
+
+
+static func shadow_paint() -> ShaderMaterial:
+	if _shade == null:
+		_shade = ShaderMaterial.new()
+		_shade.shader = preload("res://shaders/people_shadow.gdshader")
+	return _shade
 
 
 ## One person, as numbers small enough for the half floats of the instance colour.
@@ -286,7 +296,7 @@ static func _body(s: Sewing) -> void:
 			var x := e * (0.172 if woman else 0.200)
 			s.choose(Group.BUILD, [woman])
 			var thick := 0.90 if woman else 1.06
-			s.loft([Vector3(x - e * 0.022, 1.400, 0), Vector3(x + e * 0.012, 1.335, 0.004), Vector3(x + e * 0.034, 1.12, 0.012)], [0.040 * thick, 0.050 * thick, 0.041 * thick], Tone.TOP, arm, 0.5)
+			s.loft([Vector3(x - e * 0.022, 1.385, 0), Vector3(x + e * 0.012, 1.325, 0.004), Vector3(x + e * 0.034, 1.12, 0.012)], [0.040 * thick, 0.050 * thick, 0.041 * thick], Tone.TOP, arm, 0.5)
 			s.loft([Vector3(x + e * 0.036, 1.13, 0.012), Vector3(x + e * 0.038, 1.02, 0.002), Vector3(x + e * 0.036, 0.90, -0.014)], [0.041 * thick, 0.038 * thick, 0.028 * thick], Tone.FOREARM, arm, 0.0)
 			s.loft([Vector3(x + e * 0.036, 0.905, -0.014), Vector3(x + e * 0.034, 0.855, -0.022), Vector3(x + e * 0.028, 0.80, -0.028)], [Vector2(0.024, 0.028), Vector2(0.026, 0.040), Vector2(0.018, 0.028)], Tone.SKIN, arm, 0.7)
 	s.choose(Group.BUILD, [0])
@@ -341,7 +351,7 @@ static func _head(s: Sewing) -> void:
 		s.flat(eye, Vector3(e * 0.35, 0, -1), Tone.INK, b)
 		s.flat(shine, Vector3(e * 0.35, 0, -1), Tone.WHITE, b)
 		s.flat([_on_face(e * 0.017, 1.6345, 0.006), _on_face(e * 0.061, 1.6335, 0.006), _on_face(e * 0.056, 1.6385, 0.006), _on_face(e * 0.036, 1.6425, 0.006), _on_face(e * 0.018, 1.6385, 0.006)], Vector3(e * 0.3, 0, -1), Tone.INK, b)      # the lid
-		s.flat([_on_face(e * 0.018, 1.655, 0.004), _on_face(e * 0.052, 1.660, 0.004), _on_face(e * 0.050, 1.666, 0.004), _on_face(e * 0.018, 1.663, 0.004)], Vector3(e * 0.3, 0, -1), Tone.HAIR, b)
+		s.flat([_on_face(e * 0.020, 1.661, 0.004), _on_face(e * 0.053, 1.657, 0.004), _on_face(e * 0.048, 1.665, 0.004), _on_face(e * 0.021, 1.669, 0.004)], Vector3(e * 0.3, 0, -1), Tone.HAIR, b)
 		s.flat([_on_face(e * 0.046, 1.576, 0.003), _on_face(e * 0.066, 1.578, 0.003), _on_face(e * 0.066, 1.588, 0.003), _on_face(e * 0.046, 1.588, 0.003)], Vector3(e * 0.4, 0, -1), Tone.LIPS, b)
 	s.flat([_on_face(-0.004, 1.583, 0.004), _on_face(0.005, 1.583, 0.004), Vector3(0.0, 1.594, _on_face(0, 1.59).z - 0.010)], Vector3(0, -0.6, -1), Tone.LIPS, b)
 	s.flat([_on_face(-0.018, 1.556, 0.004), _on_face(-0.007, 1.551, 0.004), _on_face(0.007, 1.551, 0.004), _on_face(0.018, 1.556, 0.004), _on_face(0.007, 1.5555, 0.004), _on_face(-0.007, 1.5555, 0.004)], Vector3.FORWARD, Tone.INK, b)
