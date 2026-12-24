@@ -3038,3 +3038,129 @@ msgstr "Räder"
 
 msgid "Frame and wheels"
 msgstr "Rahmen und Räder"
+
+msgid "Back to the districts"
+msgstr "Zurück zu den Stadtteilen"
+
+msgid "Secrets   %d of %d"
+msgstr "Geheimnisse   %d von %d"
+
+msgid "%d of %d garden gnomes on bicycles found by the road.%s"
+msgstr "%d von %d radelnden Gartenzwergen am Straßenrand gefunden.%s"
+
+msgid " Still missing: %s"
+msgstr " Es fehlen noch: %s"
+
+msgid "Wrong city. Here they shout something else."
+msgstr "Falsche Stadt. Hier ruft man etwas anderes."
+
+msgid "Helau! The ride begins with confetti."
+msgstr "Helau! Die Fahrt beginnt mit Konfetti."
+
+msgid "A cycling garden gnome!   %d of %d"
+msgstr "Ein radelnder Gartenzwerg!   %d von %d"
+
+msgid "Secret found   %s   %d of %d"
+msgstr "Geheimnis entdeckt   %s   %d von %d"
+
+msgid "The cartwheelers of Burgplatz"
+msgstr "Die Radschläger vom Burgplatz"
+
+msgid "On the castle square by the Rhine some people cannot keep their feet on the ground."
+msgstr "Auf dem Platz am Schlossturm können manche die Füße nicht am Boden halten."
+
+msgid "The very big duck"
+msgstr "Die sehr große Ente"
+
+msgid "By day something yellow swims past the Rheinpark."
+msgstr "Tagsüber schwimmt etwas Gelbes am Rheinpark vorbei."
+
+msgid "Rhenania, the lady of the river"
+msgstr "Rhenania, die Dame aus dem Fluss"
+
+msgid "After dark, near Kaiserswerth, it pays to watch the water."
+msgstr "Im Dunkeln lohnt sich bei Kaiserswerth ein Blick aufs Wasser."
+
+msgid "Visitors at the Rheinturm"
+msgstr "Besuch am Rheinturm"
+
+msgid "At night the tallest tower of the city is a landing light. For whom?"
+msgstr "Nachts ist der höchste Turm der Stadt ein Landelicht. Für wen bloß?"
+
+msgid "The sleigh above the roofs"
+msgstr "Der Schlitten über den Dächern"
+
+msgid "At Christmas, by night, one should look up now and then."
+msgstr "In der Weihnachtszeit sollte man nachts ab und zu nach oben schauen."
+
+msgid "The procession of lanterns"
+msgstr "Der Laternenzug"
+
+msgid "On an autumn night children sing in the lanes of Niederkassel."
+msgstr "In einer Herbstnacht ziehen Kinder durch die Gassen von Niederkassel."
+
+msgid "The flying glass of beer"
+msgstr "Das fliegende Altbier"
+
+msgid "In fair summer weather look up from the dyke at Lörick."
+msgstr "Bei schönem Sommerwetter hilft am Löricker Deich ein Blick nach oben."
+
+msgid "The neighbour from the ice age"
+msgstr "Der Nachbar aus der Eiszeit"
+
+msgid "In the Neander valley somebody has not noticed how late it is."
+msgstr "Im Neandertal hat jemand nicht gemerkt, wie spät es schon ist."
+
+msgid "The gentleman of 1884"
+msgstr "Der Herr von 1884"
+
+msgid "In the evening sun someone on a very tall wheel rides by the Rhine in Golzheim."
+msgstr "In der Abendsonne fährt in Golzheim jemand auf einem sehr hohen Rad am Rhein entlang."
+
+msgid "The laughing pot of mustard"
+msgstr "Der lachende Senftopf"
+
+msgid "It is as hot as it is cheerful, and it stands at the edge of the Hofgarten."
+msgstr "Er ist so scharf wie fröhlich und steht am Rand des Hofgartens."
+
+msgid "Helau!"
+msgstr "Helau!"
+
+msgid "Tell the game what people shout here at carnival, instead of a street."
+msgstr "Sag dem Spiel statt einer Straße, was man hier im Karneval ruft."
+
+msgid "The cycling club of the garden gnomes"
+msgstr "Der Radverein der Gartenzwerge"
+
+msgid "They stand by the road in every corner of the map. When all have been found, the club is complete."
+msgstr "Sie stehen überall auf der Karte am Straßenrand. Sind alle gefunden, ist der Verein komplett."
+
+msgid "Heerdt"
+msgstr "Heerdt"
+
+msgid "Lörick"
+msgstr "Lörick"
+
+msgid "Büderich"
+msgstr "Büderich"
+
+msgid "Langst-Kierst"
+msgstr "Langst-Kierst"
+
+msgid "Lank-Latum"
+msgstr "Lank-Latum"
+
+msgid "Angermund"
+msgstr "Angermund"
+
+msgid "Ratingen"
+msgstr "Ratingen"
+
+msgid "Gerresheim"
+msgstr "Gerresheim"
+
+msgid "Grafenberg"
+msgstr "Grafenberg"
+
+msgid "Volmerswerth"
+msgstr "Volmerswerth"

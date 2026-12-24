@@ -27,6 +27,7 @@
 | `tools/make_music.py`, `tools/pack_music.gd` | The instruments, `music/*.kit`: recorded ones from the free sound font *MS Basic* of MuseScore (licence in `music/LICENSE.md`) with amplifiers and effects, and computed synthesizers |
 | `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
 | `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
+| `scripts/secrets.gd`, `secret_models.gd` | Hidden surprises: where, when, how close; their figures. `tests/secrets.gd` |
 | `scripts/weather.gd` | Seasons, rain, snow, Christmas lights |
 | `scripts/tours.gd`, `tools/build_tours.py` | Loops over the city map, and how effort is spread over a route |
 | `scripts/plan.gd`, `plan_page.gd` | The weekly plan |

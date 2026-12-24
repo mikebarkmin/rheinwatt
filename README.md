@@ -265,6 +265,8 @@ Polar only hands out workouts that were synchronised after you connected, and at
 
 Every street with a name that you ride is coloured on the **Explorer map** and on the small map, with a percentage for each of the 105 districts. 48 landmarks and Rhine bridges can be collected; click one to start there. After changing the streets of the map, run `godot --headless --path . -s tools/explore_totals.gd`.
 
+The city also hides a few **secrets**. The page tells how many there are and gives a hint for each; the rest is up to you.
+
 ## Meeting other cyclists
 
 You start alone. After a while somebody comes into view about 110 m ahead, with their name above them. You

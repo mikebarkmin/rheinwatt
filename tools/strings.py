@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {"mpris", "voice", "host", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
+SKIP = {"secret_models", "mpris", "voice", "host", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
         "shore", "shore_models", "props", "paving", "stretches", "stone_bridge", "skytrain", "trams", "sound", "ghost", "cyclist", "recorder", "horizon"}
 QUIET = {"RW", "CROSS", "English", "Deutsch", "Manual target", "Sim ERG", "Horizon GR7", "Assioma", "Power meter ", "Button", "OptionButton", "LineEdit",
          "going on", "ease off", "not on the map", "Tour: ", "Route", " ride", "Step ", " km", "Roadworks", "CadenceResting", "Warmup",

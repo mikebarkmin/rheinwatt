@@ -24,6 +24,7 @@ var who := ""
 var ridden := {}                   # key of a piece of street -> true
 var metres := {}                   # district -> ridden
 var stamps := {}                   # landmark -> unix time
+var secrets := {}                  # see scripts/secrets.gd: id -> unix time
 var fresh := 0.0                   # new metres since reset()
 var fresh_stamps := 0
 var passed := {}                   # landmarks of this ride, new or not
@@ -67,6 +68,7 @@ func open(rider: String) -> void:
 	ridden = {}
 	metres = {}
 	stamps = {}
+	secrets = {}
 	var f := FileAccess.open(file_of(rider), FileAccess.READ)
 	var data: Variant = f.get_var() if f else null
 	if data is Dictionary:
@@ -74,6 +76,7 @@ func open(rider: String) -> void:
 		for i in range(0, list.size(), 2): ridden[Vector2i(list[i], list[i + 1])] = true
 		metres = data.get("metres", {})
 		stamps = data.get("stamps", {})
+		secrets = data.get("secrets", {})
 	reset()
 
 
@@ -92,7 +95,7 @@ func save() -> void:
 	var list := PackedInt32Array()
 	for k: Vector2i in ridden: list.append_array([k.x, k.y])
 	var f := FileAccess.open(file_of(who), FileAccess.WRITE)
-	if f: f.store_var({ridden = list, metres = metres, stamps = stamps})
+	if f: f.store_var({ridden = list, metres = metres, stamps = stamps, secrets = secrets})
 
 
 func percent(name: String) -> float:

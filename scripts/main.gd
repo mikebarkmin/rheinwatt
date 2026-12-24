@@ -48,6 +48,7 @@ var stretches := Stretches.new()
 var workout := Workout.new()
 var logbook := Logbook.new()
 var explorer := Explorer.new()
+var secrets := Secrets.new()
 var polar := Polar.new()
 var daily := Daily.new()
 var race := Race.new()
@@ -80,8 +81,10 @@ func _ready() -> void:
 	life.loaded = world.chunks
 	ui.progress_page.polar = polar
 	ui.race = race
-	for n in [polar, race, sensors, world, rider, group, cam, ui, fly, sound, ghost, life]:
+	for n in [polar, race, sensors, world, rider, group, cam, ui, fly, sound, ghost, life, secrets]:
 		add_child(n)
+	secrets.height = world._land_height
+	secrets.found.connect(_found_secret)
 	cam.near = 0.03
 	cam.far = 8000              # the Rheinturm shows from all over the city
 	cam.make_current()
@@ -245,6 +248,13 @@ func _tell_route() -> void:
 
 ## Free roam from a street, district, map link or "lat, lon".
 func load_roam(from: String) -> void:
+	if from.strip_edges().to_lower().trim_suffix("!") in ["helau", "alaaf"]:
+		ui.start_at.text = roam_from
+		if from.strip_edges().to_lower().begins_with("a"): ui.route_info.text = "Wrong city. Here they shout something else."
+		else:
+			ui.route_info.text = "Helau! The ride begins with confetti."
+			secrets.helau()
+		return
 	var net := Streets.shared()
 	var node := net.find(from) if from.strip_edges() != "" else net.start_near(Streets.project(51.2383, 6.7322))
 	if node < 0:
@@ -800,6 +810,7 @@ func _process(dt: float) -> void:
 	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
 	if state != State.PAUSE:
 		life.update(dt, Streets.shared() if world.town else null, route, shown_distance, state == State.RIDE, fly.pos if state == State.FLY else null)
+		secrets.update(dt, life.net, route, shown_distance, state == State.RIDE, world.weather.look, world.daylight.look.lamps, life)
 	sound.river = life.river
 	if ghost.visible:
 		ghost.place(route, recorder.seconds, shown_distance)
@@ -981,6 +992,12 @@ func _explore() -> void:
 			tell(Lang.t("New landmark   %s   %d of %d", [n[1], n[2], Explorer.STAMPS.size()]), 6.0, "best")
 		else:
 			tell(Lang.t("%s   %d %% of the streets ridden", [n[1], n[2]]) if n[2] < 100 else Lang.t("%s   every street ridden!", n[1]), 6.0, "best")
+
+
+func _found_secret(id: String) -> void:
+	if id.begins_with("gnome") and id != "gnomes": tell(Lang.t("A cycling garden gnome!   %d of %d", [secrets.gnomes_found(), Secrets.GNOMES.size()]), 6.0, "best")
+	else: tell(Lang.t("Secret found   %s   %d of %d", [Secrets.LIST[id].name, secrets.count(), Secrets.LIST.size()]), 7.0, "best")
+	explorer.save()
 
 
 ## Tells about a new best power once it is over.
@@ -1374,6 +1391,7 @@ func _apply_profile(index: int) -> void:
 	profile_index = index
 	logbook.open(profiles[index].name)
 	explorer.open(profiles[index].name)
+	secrets.have = explorer.secrets
 	group.memory.open(profiles[index].name)
 	plan.open(profiles[index].name)
 	_refresh_daily()

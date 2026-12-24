@@ -15,6 +15,7 @@ var view := Control.new()
 var head := UI._label("", 36)
 var sums := UI._label("", 16, SOFT)
 var list := VBoxContainer.new()
+var mystery := Button.new()                    # turns the list of districts into the list of secrets
 var hint := UI._label("", 16)
 var done := Button.new()
 var _lines := PackedVector2Array()
@@ -49,6 +50,9 @@ func _init() -> void:
 	col.add_child(head)
 	sums.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sums)
+	mystery.toggle_mode = true
+	mystery.toggled.connect(func(_on: bool) -> void: _fill())
+	col.add_child(mystery)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -79,13 +83,8 @@ func open(from: Explorer, here: Vector2) -> void:
 	var all := 0.0
 	for n: String in Explorer.totals(): all += Explorer.totals()[n] / 1000.0
 	sums.text = Lang.t("%.1f of %d km of named streets\n%d of %d landmarks", [km, roundi(all), explorer.stamps.size(), Explorer.STAMPS.size()])
-	for n in list.get_children(): n.free()
-	var names: Array = Explorer.totals().keys()
-	names.sort_custom(func(a: String, b: String) -> bool:
-		var x := explorer.percent(a)
-		var y := explorer.percent(b)
-		return x > y if x != y else a.naturalnocasecmp_to(b) < 0)
-	for n: String in names: _district(n)
+	mystery.set_pressed_no_signal(false)
+	_fill()
 	if _drawn != explorer.changed or explorer.who != get_meta("who", ""):
 		_collect()
 		_drawn = explorer.changed
@@ -96,6 +95,40 @@ func open(from: Explorer, here: Vector2) -> void:
 	show()
 	view.queue_redraw()
 	done.grab_focus()
+
+
+func _fill() -> void:
+	for n in list.get_children(): n.free()
+	var n_found := 0
+	for id: String in Secrets.LIST: n_found += int(explorer.secrets.has(id))
+	mystery.text = Lang.t("Back to the districts") if mystery.button_pressed else Lang.t("Secrets   %d of %d", [n_found, Secrets.LIST.size()])
+	if mystery.button_pressed:
+		for id: String in Secrets.LIST: _secret(id)
+		return
+	var names: Array = Explorer.totals().keys()
+	names.sort_custom(func(a: String, b: String) -> bool:
+		var x := explorer.percent(a)
+		var y := explorer.percent(b)
+		return x > y if x != y else a.naturalnocasecmp_to(b) < 0)
+	for n: String in names: _district(n)
+
+
+## A secret: its name once it is found, before that only a hint.
+func _secret(id: String) -> void:
+	var there := explorer.secrets.has(id)
+	var name := UI._label(Secrets.LIST[id].name if there else "? ? ?", 17, GOLD if there else SOFT)
+	var text := UI._label(Secrets.LIST[id].hint, 15, Color.WHITE if there else Color(SOFT, 0.85))
+	if id == "gnomes":
+		var left := []
+		for i in Secrets.GNOMES.size():
+			if not explorer.secrets.has(Secrets.gnome(i)): left.append(Secrets.GNOMES[i][0])
+		text.text = Lang.t("%d of %d garden gnomes on bicycles found by the road.%s", [Secrets.GNOMES.size() - left.size(), Secrets.GNOMES.size(), "" if left.is_empty() else Lang.t(" Still missing: %s", ", ".join(left))])
+	for l: Label in [name, text]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(l)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 8
+	list.add_child(gap)
 
 
 func _district(name: String) -> void:
