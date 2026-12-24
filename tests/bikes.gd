@@ -117,8 +117,13 @@ func _clothes(who: String) -> void:
 				return t > 0.227 and t < 0.239, solid([sleeve.sleeve, sleeve.white]))
 	for m: String in worst: check(worst[m] > 0.99, "%s: skin and socks end under the cloth: %s (%.1f %% covered)" % [who, m, worst[m] * 100])
 	r.free()
-	# the hair stays under every helmet: seen from the middle of the head, the shell lies outside
-	var hair: Array = bent("res://models/%s_head.res" % who, []).hair
+	# all hair stays under every helmet: seen from the middle of the head, the shell lies outside
+	var hair := PackedVector3Array()
+	for m: String in RiderKit.WEAR.hair:
+		var style: Dictionary = RiderKit.WEAR.hair[m]
+		for part: String in ["hair", "tail"] if style.has("tail") else ["hair"]:
+			var parts := bent("res://models/%s_%s_%s.res" % [who, part, m], [], Transform3D(Basis.IDENTITY, style.at if part == "tail" else Vector3.ZERO))
+			for look: String in parts: hair.append_array(parts[look][0])
 	var middle := Vector3(0, 0.03, 0)
 	for m: String in RiderKit.WEAR.helmet:
 		var shell := bent("res://models/helmet_%s.res" % m, [])
@@ -127,14 +132,75 @@ func _clothes(who: String) -> void:
 		var hat := solid(all)
 		var n := 0
 		var out := 0.0
-		for v: Vector3 in hair[0]:
+		for v: Vector3 in hair:
 			if v.y < 0.078: continue
 			n += 1
 			var dir := (v - middle).normalized()
 			if hat.intersect_ray(v, dir).is_empty():
 				var hit := hat.intersect_ray(middle + dir * 0.4, -dir)
 				if hit: out = maxf(out, v.distance_to(hit.position))
-		check(n > 200 and out < 0.004, "%s: hair stays under the helmet %s (%.1f mm out)" % [who, m, out * 1000])
+		check(n > 200 and out < 0.004, "%s: every hairstyle stays under the helmet %s (%.1f mm out)" % [who, m, out * 1000])
+
+
+## Glasses stand clear of eyes, lashes and brows, and hanging hair stays out of the clothes while it sways.
+func _face(who: String) -> void:
+	var head := bent("res://models/%s_head.res" % who, [])
+	for m: String in RiderKit.WEAR.glasses.keys().slice(1):
+		var lens: Array = bent("res://models/%s_glasses_%s.res" % [who, m], []).lens
+		var glass := solid([lens])
+		var gap := INF
+		var seen := 0
+		for look: String in ["eye_white", "lash", "brow", "skin"]:
+			for v: Vector3 in head[look][0]:
+				if v.z > -0.06: continue
+				var hit := glass.intersect_ray(Vector3(v.x, v.y, -0.3), Vector3.BACK)
+				if hit.is_empty(): continue
+				gap = minf(gap, v.z - hit.position.z)
+				seen += 1
+		check(seen > 100 and gap > 0.002, "%s: %s glasses touch neither eyes nor brows (%.1f mm)" % [who, m, gap * 1000])
+	var r := Cyclist.new("cross", who)
+	root.add_child(r)
+	for m: String in RiderKit.WEAR.hair:
+		if not RiderKit.WEAR.hair[m].has("tail"): continue
+		var worst := 0.0
+		for jersey: String in RiderKit.WEAR.jersey:
+			r.free()
+			r = Cyclist.new("cross", who, {"hair": {"model": m}, "jersey": {"model": jersey}})
+			root.add_child(r)
+			var rest := RiderKit.rest(who)
+			var moves := range(rest.size()).map(func(i: int) -> Transform3D: return r.skeleton.get_bone_pose(i) * rest[i].affine_inverse())
+			var cloth := solid(bent("res://models/%s_jersey_%s.res" % [who, jersey], moves).values())
+			for step in 4:
+				r.pose(step * TAU / 4 + 0.6, 0.0)
+				for t in r.tails:
+					var hangs := bent("res://models/%s_tail_%s.res" % [who, m], [], r.head.transform * t.transform * t.get_child(0).transform)
+					for look: String in hangs:
+						for v: Vector3 in hangs[look][0]:
+							var above := cloth.intersect_ray(v, Vector3.UP)      # inside there is cloth above and below
+							var below := cloth.intersect_ray(v, Vector3.DOWN)
+							if above and below: worst = maxf(worst, minf(above.position.distance_to(v), below.position.distance_to(v)))
+		check(worst < 0.004, "%s: %s hangs clear of every jersey (%.1f mm in)" % [who, m, worst * 1000])
+	r.free()
+
+
+## Hair and eye colours: the riders' own are exact, all others keep the same order of light and dark.
+func _colours() -> void:
+	var ok := true
+	for who: String in RiderKit.RIDERS:
+		var plain := RiderKit.outfit()
+		for kind: String in ["hair", "brow", "iris", "iris_mid", "iris_light", "iris_glow"]: ok = ok and RiderKit.natural(who, kind, plain) == RiderKit.RIDERS[who][kind]
+	check(ok, "without a choice hair, brows and eyes have the riders' own colours")
+	ok = RiderKit.HAIR_PALETTE.has(RiderKit.standard("hair", 0, "woman")) and RiderKit.HAIR_PALETTE.has(RiderKit.standard("hair", 0, "man")) and RiderKit.EYE_PALETTE.has(RiderKit.standard("eyes", 0, "woman")) and RiderKit.EYE_PALETTE.has(RiderKit.standard("eyes", 0, "man"))
+	check(ok, "the riders' own colours are among the choices")
+	for c: String in RiderKit.HAIR_PALETTE:
+		var wear := RiderKit.outfit({"hair": {"colors": [c]}})
+		ok = ok and RiderKit.natural("man", "brow", wear).get_luminance() < Color(c).get_luminance()
+	check(ok, "brows are darker than the hair")
+	for c: String in RiderKit.EYE_PALETTE:
+		var wear := RiderKit.outfit({"eyes": {"colors": [c]}})
+		var light: Array = ["iris", "iris_mid", "iris_light", "iris_glow"].map(func(k: String) -> float: return RiderKit.natural("man", k, wear).get_luminance())
+		for i in 3: ok = ok and light[i + 1] > light[i] + 0.02
+	check(ok, "every eye colour has its four shades from dark to bright")
 
 
 ## The rider fits the bike and the clothes fit the rider, through a turn of the cranks.
@@ -255,13 +321,32 @@ func _wardrobe(main: Node) -> void:
 	var ok := true
 	for slot: String in RiderKit.WEAR:
 		w.show_slot(slot)
-		for m: String in RiderKit.WEAR[slot]:
+		for m: String in w.models:
 			w.models[m].pressed.emit()
 			await process_frame
 			var part := "straps" if slot == "helmet" else ""
-			ok = ok and main.rider.outfit[slot].model == m and main.rider.who == "man" and main.rider.bike == "cross"
+			var worn: String = RiderKit.hair_style("man", main.rider.outfit) if slot == "hair" else main.rider.outfit[slot].model
+			ok = ok and worn == m and main.rider.who == "man" and main.rider.bike == "cross"
 			if part: ok = ok and main.rider.head.has_node("man_straps") == RiderKit.WEAR.helmet[m].straps
+		ok = ok and w.models.size() == (RiderKit.WEAR[slot].size() if slot != "eyes" else 0) and w.swatches.size() == RiderKit.COLOURS[slot].size()
 	check(ok, "every model of every slot can be put on")
+	w.show_slot("hair")
+	w.models.short.pressed.emit()
+	check(main.rider.outfit.hair.model == "" and main.rider.head.has_node("man_hair_short"), "the rider's own hair is no choice of its own")
+	w.models.braids.pressed.emit()
+	w.swatches[0]["ffa8c8"].pressed.emit()
+	w.show_slot("eyes")
+	w.swatches[0]["3a9a3c"].pressed.emit()
+	w.show_slot("glasses")
+	w.models.round.pressed.emit()
+	await process_frame
+	check(main.rider.tails.size() == 2 and main.rider.head.has_node("man_glasses_round"), "braids and glasses are put on")
+	w.show_slot("jersey")
+	for b: Button in w.done.get_parent().get_children().slice(0, 2):      # Team kit, Surprise me
+		b.pressed.emit()
+		var now: Dictionary = main.rider.outfit
+		check(now.hair == {"model": "braids", "colors": ["ffa8c8"]} and now.eyes.colors == ["3a9a3c"], "%s leaves hair and eyes alone" % b.text)
+		if b.text == "Team kit": check(now.glasses == RiderKit.outfit().glasses and now.helmet == RiderKit.outfit().helmet, "the team kit has no glasses")
 	w.show_slot("jersey")
 	w.models.short.pressed.emit()
 	w.patterns.hoops.pressed.emit()
@@ -276,16 +361,19 @@ func _wardrobe(main: Node) -> void:
 	check(yellow, "the rider wears the chosen colour at once")
 	for i in 20: main.ui.wardrobe.wear(w.surprise())
 	check(main.rider.outfit == RiderKit.outfit(main.rider.outfit), "surprises are complete outfits")
-	w.wear({"jersey": {"pattern": "hoops"}, "shoes": {"model": "lace", "colors": ["ffd23e"]}})
+	for i in 20: main.ui.wardrobe.wear(w.new_face())
+	w.wear({"hair": {"model": "bun", "colors": ["2b56c8"]}, "eyes": {"colors": ["c8302c"]}, "glasses": {"model": "half"}, "jersey": {"pattern": "hoops"}, "shoes": {"model": "lace", "colors": ["ffd23e"]}})
 	w.done.pressed.emit()
 	check(not w.visible and main.ui.menu.visible, "the outfit menu closes")
 
 
 func _run() -> void:
 	for id: String in BikeKit.BIKES: _bike(id)
+	_colours()
 	for who: String in RiderKit.RIDERS:
 		_rider(who)
 		_clothes(who)
+		_face(who)
 		for id: String in BikeKit.BIKES: _fit(who, id)
 
 	var path := "user://settings.cfg"
@@ -319,6 +407,7 @@ func _run() -> void:
 	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the bike is remembered")
 	check(main.rider.who == "man" and main.ui.figures.get_selected_metadata() == "man", "the rider is remembered")
 	check(main.rider.outfit.shoes.model == "lace" and main.rider.outfit.jersey.pattern == "hoops" and RiderKit.colour(main.rider.outfit, "shoes", 0) == Color("ffd23e"), "the outfit is remembered")
+	check(main.rider.outfit.hair.model == "bun" and main.rider.outfit.glasses.model == "half" and RiderKit.natural("man", "hair", main.rider.outfit) == Color("2b56c8") and main.rider.outfit.eyes.colors == ["c8302c"], "hair, eyes and glasses are remembered")
 	main.ui.rider_name.text = "Somebody else"
 	main._add_profile()
 	check(main.rider.outfit == RiderKit.outfit(), "a new rider starts in the team kit")
@@ -339,7 +428,7 @@ func _run() -> void:
 	c.set_value("rider", "bike", "gone")
 	c.set_value("rider", "figure", "gone")
 	c.save(path)
-	check(RiderKit.outfit("gone") == RiderKit.outfit() and RiderKit.outfit({"helmet": {"model": "gone", "colors": [3, "x"]}, "jersey": 5, "shoes": {"colors": "x"}}) == RiderKit.outfit(), "an outfit that makes no sense becomes the team kit")
+	check(RiderKit.outfit("gone") == RiderKit.outfit() and RiderKit.outfit({"helmet": {"model": "gone", "colors": [3, "x"]}, "jersey": 5, "shoes": {"colors": "x"}, "hair": {"model": "gone", "colors": 7}, "eyes": "blue", "glasses": {"model": 3}}) == RiderKit.outfit(), "an outfit that makes no sense becomes the team kit")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

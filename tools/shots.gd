@@ -37,7 +37,7 @@ func _part(part: String, out: String, distance: float) -> void:
 			k += 1
 			main.ui.wardrobe.show_slot(slot)
 			main.ui.wardrobe._pick_model(RiderKit.WEAR[slot].keys()[k % RiderKit.WEAR[slot].size()])
-			if k > 1: main.ui.wardrobe._pick_colour(0, RiderKit.PALETTE[k * 3 - 1])
+			if k > 1: main.ui.wardrobe._pick_colour(0, main.ui.wardrobe._palette(0)[(k * 3 - 1) % main.ui.wardrobe._palette(0).size()])
 			for i in 90: await process_frame
 			await _shot(out + "/outfit_" + slot + ".png")
 		main.ui.wardrobe.close()

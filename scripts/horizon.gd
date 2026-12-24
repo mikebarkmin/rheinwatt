@@ -196,8 +196,8 @@ func _plant(key: Vector2i, full: bool) -> PackedFloat32Array:
 					if not box.has_point(p) or hash(p) % 4 != 0:
 						continue
 					var luck := float(hash(p) % 997) / 997.0
-					var s := (1.3 if data[i + 2] == 2 else 1.0) * (1.0 + luck * 0.55)
-					put.call(p, s, s, luck)
+					var s := (1.3 if data[i + 2] in [2, 6] else 0.7 if data[i + 2] == 7 else 1.0) * (1.0 + luck * 0.55)
+					put.call(p, s * (1.15 if data[i + 2] == 6 else 1.0), s, luck)
 	if not _woods.has(key):
 		return buf
 	var from: int = _woods[key][0]

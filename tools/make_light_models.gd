@@ -24,6 +24,7 @@ func _init() -> void:
 			for size: float in lods.keys():
 				if lods[size].size() >= base.size(): lods.erase(size)
 			a[Mesh.ARRAY_INDEX] = base
+			_drop_unused(a, lods)
 			to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, from.surface_get_format(s) & ~Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
 			to.surface_set_name(s, from.surface_get_name(s))
 			before += all.size() / 3
@@ -33,3 +34,30 @@ func _init() -> void:
 		print("%s: %d surfaces" % [f, to.get_surface_count()])
 	print("%d triangles -> %d" % [before, after])
 	quit()
+
+
+## Leaves out the points that no triangle uses any more.
+func _drop_unused(a: Array, lods: Dictionary) -> void:
+	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var to := PackedInt32Array()
+	to.resize(points.size())
+	to.fill(-1)
+	var kept := PackedInt32Array()
+	for list: PackedInt32Array in [a[Mesh.ARRAY_INDEX]] + lods.values():
+		for i in list:
+			if to[i] < 0:
+				to[i] = kept.size()
+				kept.append(i)
+	for kind in Mesh.ARRAY_INDEX:
+		if a[kind] == null: continue
+		var wide: int = a[kind].size() / points.size()
+		var fewer: Variant = a[kind].slice(0, 0)
+		for i in kept: fewer.append_array(a[kind].slice(i * wide, i * wide + wide))
+		a[kind] = fewer
+	a[Mesh.ARRAY_INDEX] = _renamed(a[Mesh.ARRAY_INDEX], to)
+	for size: float in lods: lods[size] = _renamed(lods[size], to)
+
+
+func _renamed(list: PackedInt32Array, to: PackedInt32Array) -> PackedInt32Array:
+	for k in list.size(): list[k] = to[list[k]]
+	return list

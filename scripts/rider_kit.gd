@@ -14,26 +14,46 @@ const WRIST := Vector3(-0.098, 0.034, 0.010)      # from the grip
 const REST_GRIP := Vector3(0.598, 0.930, 0.200)
 const REST_ANKLE := Vector2(0.06254, 0.39442)
 const HEAD := Vector2(0.325, 1.655)
-const TIE := Vector3(0, -0.014, 0.150)            # ponytail, from the head
 const LEG_POLE := Vector2(1, 0.25)
 
 ## The parts of a rider that are always the same.
 const KIT := {
 	"head": {
-		"head": "skin", "hair": "hair", "eye_white": "eye_white", "eye_shade": "eye_shade", "eye_iris": "iris",
+		"head": "skin", "eye_white": "eye_white", "eye_shade": "eye_shade", "eye_iris": "iris",
 		"eye_iris_mid": "iris_mid", "eye_iris_light": "iris_light", "eye_iris_glow": "iris_glow", "eye_pupil": "pupil", "eye_glint": "eye_white",
 		"lashes": "lash", "eye_crease": "crease", "brows": "brow", "blush": "blush", "mouth": "mouth", "lip": "crease",
 	},
 	"straps": {"helmet_straps": "strap"},
-	"tail": {"ponytail": "hair", "hair_tie": "tie"},
 }
 const WATCH := {"watch_strap": "black", "watch_case": "black", "watch_face": "screen"}
 
 ## What can be worn: slot -> model -> its parts. The first model of every slot is the team kit.
 ## "arms" are the parts of a jersey that first person shows too. "straps": the head wears the helmet's straps.
 ## The other clothes than the team kit's are made by art/riders/wardrobe.py.
-const SLOTS := {"helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes"}
+const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes"}
+## The slots that belong to the rider and not to the kit.
+const OWN := ["hair", "eyes"]
 const WEAR := {
+	# "ears" false: the hair falls over them. "tail" sways about "at" (from the head) as much as "sway" says; "pair": the same again on the right. The model "" is the rider's own.
+	# made by art/riders/hair.py, like the glasses
+	"hair": {
+		"ponytail": {"name": "Ponytail", "parts": {"ponytail_hair": "hair"}, "tail": {"ponytail_tail": "hair", "hair_tie": "tie"}, "at": Vector3(0, -0.014, 0.150), "sway": 1.0},
+		"short": {"name": "Short", "parts": {"short_hair": "hair"}},
+		"bob": {"name": "Bob", "ears": false, "parts": {"bob_hair": "lock", "bob_hair_light": "lock_light", "bob_under": "under"}},
+		"long": {"name": "Long, loose", "ears": false, "parts": {"long_hair": "lock", "long_hair_light": "lock_light", "long_under": "under"}, "tail": {"long_tail": "lock", "long_tail_light": "lock_light", "long_tail_under": "under"}, "at": Vector3(0, 0, 0.060), "sway": 0.35},
+		"braids": {"name": "Two braids", "parts": {"braids_hair": "lock", "braids_hair_light": "lock_light", "braids_under": "under"}, "tail": {"braids_tail": "lock", "braids_tail_light": "lock_light", "braids_tie": "tie"}, "at": Vector3(-0.096, -0.052, 0.062), "sway": 0.45, "pair": true},
+		"curls": {"name": "Curls", "ears": false, "parts": {"curls_hair": "lock", "curls_hair_light": "lock_light", "curls_under": "under"}},
+		"undercut": {"name": "Undercut", "parts": {"undercut_hair": "lock", "undercut_hair_light": "lock_light", "undercut_under": "under", "undercut_stubble": "stubble"}},
+		"bun": {"name": "Low bun", "parts": {"bun_hair": "lock", "bun_hair_light": "lock_light", "bun_under": "under", "bun_bun": "lock", "bun_bun_light": "lock_light", "bun_bun_under": "under"}},
+	},
+	"eyes": {"": {"name": "Eyes", "parts": {}}},
+	"glasses": {
+		"none": {"name": "None", "parts": {}},
+		"shield": {"name": "Sport shield", "parts": {"glasses_shield": "frame", "glasses_shield_lens": "lens"}},
+		"half": {"name": "Half rim", "parts": {"glasses_half": "frame", "glasses_half_lens": "lens"}},
+		"round": {"name": "Round, retro", "parts": {"glasses_round": "frame", "glasses_round_lens": "lens"}},
+		"classic": {"name": "Classic", "parts": {"glasses_classic": "frame", "glasses_classic_lens": "lens"}},
+	},
 	"helmet": {
 		"vented": {"name": "Road, vented", "straps": true, "parts": {
 			"helmet": "shell", "helmet_red": "shell_red", "helmet_blue": "shell_blue", "helmet_liner": "liner"}},
@@ -91,6 +111,7 @@ const WEAR := {
 
 ## Colours of a slot: which looks take the first, second and third colour, and how dark. Left out: as in the team kit.
 const TINTS := {
+	"hair": {}, "eyes": {}, "glasses": {"frame": [0, 1.0], "lens": [1, 1.0]},
 	"helmet": {"shell": [0, 1.0], "shell_blue": [1, 1.0], "shell_red": [2, 1.0], "white": [0, 1.0], "blue": [1, 1.0], "red_line": [2, 1.0]},
 	"jersey": {"white": [0, 1.0], "blue": [1, 1.0], "navy": [1, 0.62], "sleeve": [1, 1.0], "red": [2, 1.0]},
 	"bibs": {"shorts": [0, 1.0], "shorts_dark": [0, 0.84], "red": [1, 1.0], "white": [2, 1.0]},
@@ -98,30 +119,39 @@ const TINTS := {
 	"shoes": {"shoe": [0, 1.0], "red": [1, 1.0]},
 }
 const COLOURS := {
+	"hair": ["Colour"], "eyes": ["Colour"], "glasses": ["Frame", "Lens"],
 	"helmet": ["Shell", "Tail", "Stripe"], "jersey": ["Body", "Sleeves", "Stripe"], "bibs": ["Cloth", "Details", "Socks"],
 	"gloves": ["Glove", "Back"], "shoes": ["Shoe", "Straps"],
 }
-## The colours each slot has without a choice.
+## The colours each slot has without a choice. Hair and eyes: the rider's own.
 const TEAM := {
+	"hair": [""], "eyes": [""], "glasses": ["23273a", "3b2f7a"],
 	"helmet": ["ffffff", "2f6bff", "ff3b4e"], "jersey": ["ffffff", "2f6bff", "ff3b4e"], "bibs": ["26305e", "ff3b4e", "ffffff"],
 	"gloves": ["ff3b4e", "ffffff"], "shoes": ["ffffff", "ff3b4e"],
 }
 const PALETTE := ["ffffff", "b9c1d6", "3a4058", "26305e", "2f6bff", "35b8ee", "1fae9b", "4fbf4a", "b6dc3c", "ffd23e", "ff8a2b", "ff3b4e", "b8264c", "ff8fc0", "8a5cf0", "a77b5a"]
+const HAIR_PALETTE := ["221d2e", "4a2c22", "7a4526", "a8602c", "c98a3c", "f0c860", "fff0b8", "c8432c", "9aa3b8", "f4f4fb", "4a3478", "8a5cf0", "2b56c8", "38b8c8", "e8508c", "ffa8c8"]
+const EYE_PALETTE := ["2457cf", "1590c8", "14a08c", "3a9a3c", "8a9a2c", "d08a1c", "8a5028", "7a86a0", "7c48d8", "c83c78", "c8302c"]
+const FRAME_PALETTE := ["23273a", "ffffff", "b9c1d6", "26305e", "2f6bff", "35b8ee", "1fae9b", "b6dc3c", "ffd23e", "ff8a2b", "ff3b4e", "b8264c", "ff8fc0", "8a5cf0", "6b3f24", "c99a52"]
+const LENS_PALETTE := ["3b2f7a", "23273a", "5a3a2a", "1d4f3c", "26408c", "2f6bff", "35b8ee", "1fae9b", "4fbf4a", "ffd23e", "e0902a", "ff5a2b", "d8263c", "d0489a", "8a5cf0", "b9c1d6"]
+## Slots with colours of their own to choose from: one list for each colour.
+const PALETTES := {"hair": [HAIR_PALETTE], "eyes": [EYE_PALETTE], "glasses": [FRAME_PALETTE, LENS_PALETTE]}
 const PATTERNS := {"stripe": "Chest stripe", "plain": "Plain", "hoops": "Hoops", "halves": "Two halves", "sash": "Sash", "dots": "Dots"}
 
 const RIDERS := {
 	"woman": {
-		"name": "Woman, ponytail", "prefix": "", "shoulder": Vector3(0.170, 1.385, 0.150), "tail": true, "sleeves": 166.0,
+		"name": "Woman", "hair_style": "ponytail", "prefix": "", "shoulder": Vector3(0.170, 1.385, 0.150), "sleeves": 166.0,
 		"skin": Color("f7c39f"), "blush": Color("f4aa92"), "hair": Color("4a3478"), "brow": Color("3a2a5c"), "crease": Color("d98f78"),
 		"iris": Color("152a7c"), "iris_mid": Color("2457cf"), "iris_light": Color("4a9cff"), "iris_glow": Color("a5dcff"),
 	},
 	"man": {
-		"name": "Man, short hair", "prefix": "man_", "shoulder": Vector3(0.170, 1.385, 0.166), "tail": false, "sleeves": 186.0,
+		"name": "Man", "hair_style": "short", "prefix": "man_", "shoulder": Vector3(0.170, 1.385, 0.166), "sleeves": 186.0,
 		"skin": Color("eab38c"), "blush": Color("e6ab86"), "hair": Color("7a4526"), "brow": Color("4a2f20"), "crease": Color("c47d5c"),
 		"iris": Color("0c4f78"), "iris_mid": Color("1590c8"), "iris_light": Color("52d0ee"), "iris_glow": Color("c2f6ff"),
 	},
 }
 
+const LENS := preload("res://shaders/lens.gdshader")
 const SKIN_SHADE := Vector3(0.80, 0.55, 0.60)
 const HAIR_SHADE := Vector3(0.52, 0.45, 0.80)
 ## Look -> [colour, outline in pixels, gloss]. Skin, hair and eye colours come from the rider.
@@ -136,6 +166,8 @@ const LOOKS := {
 	"sock_trim": [Color("ff3b4e"), 0.0, 0.0], "sock_second": [Color("2f6bff"), 0.0, 0.0], "tie": [Color("ff3b4e"), 1.4, 0.0], "lace": [Color("3a4058"), 0.0, 0.0],
 	"eye_white": [Color("ffffff"), 0.0, 0.0], "pupil": [Color("0d1236"), 0.0, 0.0], "lash": [Color("1b1436"), 0.0, 0.0], "mouth": [Color("9c3f48"), 0.0, 0.0],
 	"skin": [Color.WHITE, 1.8, 0.0], "blush": [Color.WHITE, 0.0, 0.0], "hair": [Color.WHITE, 1.5, 0.5], "brow": [Color.WHITE, 0.0, 0.0],
+	"lock": [Color.WHITE, 1.3, 0.28], "lock_light": [Color.WHITE, 1.3, 0.28], "under": [Color.WHITE, 1.3, 0.0], "stubble": [Color.WHITE, 0.0, 0.0],
+	"frame": [Color("23273a"), 0.9, 0.5], "lens": [Color("3b2f7a"), 0.0, 0.0],
 	"iris": [Color.WHITE, 0.0, 0.0], "iris_light": [Color.WHITE, 0.0, 0.0],
 	"iris_mid": [Color.WHITE, 0.0, 0.0], "iris_glow": [Color.WHITE, 0.0, 0.0], "crease": [Color.WHITE, 0.0, 0.0], "eye_shade": [Color("cfd3ee"), 0.0, 0.0],
 }
@@ -195,7 +227,7 @@ static func outfit(from: Variant = {}) -> Dictionary:
 	for slot: String in WEAR:
 		var want: Dictionary = given[slot] if given.get(slot) is Dictionary else {}
 		var model: String = str(want.get("model", ""))
-		if not WEAR[slot].has(model): model = WEAR[slot].keys()[0]
+		if not WEAR[slot].has(model): model = "" if slot in OWN else WEAR[slot].keys()[0]
 		var colours: Array = want.colors if want.get("colors") is Array else []
 		var clean := []
 		for i in TEAM[slot].size():
@@ -208,9 +240,40 @@ static func outfit(from: Variant = {}) -> Dictionary:
 	return out
 
 
-static func colour(wear: Dictionary, slot: String, i: int) -> Color:
-	var own: String = wear[slot].colors[i]
-	return Color(own if own != "" else TEAM[slot][i])
+static func colour(wear: Dictionary, slot: String, i: int, who := "woman") -> Color:
+	var chosen: String = wear[slot].colors[i]
+	return Color(chosen if chosen != "" else standard(slot, i, who))
+
+
+## The colour of a slot without a choice, as html.
+static func standard(slot: String, i: int, who: String) -> String:
+	return RIDERS[who][{"hair": "hair", "eyes": "iris_mid"}[slot]].to_html(false) if slot in OWN else TEAM[slot][i]
+
+
+static func hair_style(who: String, wear: Dictionary) -> String:
+	return wear.hair.model if wear.hair.model != "" else RIDERS[who].hair_style
+
+
+## A rider's own colours as the outfit changes them: hair with everything that follows from it, and the four shades of the iris.
+static func natural(who: String, kind: String, wear: Dictionary) -> Color:
+	var r: Dictionary = RIDERS[who]
+	var hair: Color = colour(wear, "hair", 0, who)
+	var shade: float = clampf(hair.get_luminance() * 1.6, 0.0, 1.0)
+	match kind:
+		"hair", "lock": return hair
+		"lock_light": return (hair * 1.08).lerp(Color(1.0, 0.92, 0.90), 0.10)
+		"under": return hair * Color(0.74, 0.68, 0.84)
+		"stubble": return Color(r.skin).lerp(hair * Color(0.8, 0.78, 0.85), 0.62)
+		"brow": return r.brow if wear.hair.colors[0] == "" else (hair * Color(0.72, 0.70, 0.74)).lerp(hair * Color(0.62, 0.52, 0.55), shade)
+	if not kind.begins_with("iris") or wear.eyes.colors[0] == "": return r.get(kind, LOOKS[kind][0])
+	return iris(Color(wear.eyes.colors[0]), kind)
+
+
+## The other shades of an iris have the same steps in brightness as the riders' own; light turns the hue towards yellow or cyan.
+static func iris(mid: Color, kind: String) -> Color:
+	var towards := 1.0 if mid.h < 1.0 / 6.0 or mid.h > 1.0 / 3.0 and mid.h < 0.5 or mid.h > 5.0 / 6.0 else -1.0
+	var c := {"iris": [-0.015, 1.0, 0.60], "iris_mid": [0.0, 1.0, 1.0], "iris_light": [0.025, 0.82, 1.28], "iris_glow": [0.045, 0.42, 1.7]}[kind] as Array
+	return Color.from_hsv(fposmod(mid.h + towards * c[0], 1.0), mid.s * c[1], minf(mid.v * c[2] + (0.12 if kind == "iris_glow" else 0.0), 1.0))
 
 
 ## Files of the wardrobe: name in models/ -> [whose parts, part -> look, bends with the skeleton].
@@ -218,7 +281,11 @@ static func files() -> Dictionary:
 	var out := {}
 	for who: String in RIDERS:
 		for g: String in KIT:
-			if g != "tail" or RIDERS[who].tail: out["%s_%s" % [who, g]] = [who, KIT[g], false]
+			out["%s_%s" % [who, g]] = [who, KIT[g], false]
+		for m: String in WEAR.hair:
+			out["%s_hair_%s" % [who, m]] = [who, WEAR.hair[m].parts, false]
+			if WEAR.hair[m].has("tail"): out["%s_tail_%s" % [who, m]] = [who, WEAR.hair[m].tail, false]
+		for m: String in WEAR.glasses.keys().slice(1): out["%s_glasses_%s" % [who, m]] = [who, WEAR.glasses[m].parts, false]
 		for m: String in WEAR.jersey:
 			out["%s_jersey_%s" % [who, m]] = [who, WEAR.jersey[m].parts, true]
 			out[_arms(who, m)] = [who, WEAR.jersey[m].arms.merged(WATCH if m != "long" else {}), true]
@@ -237,6 +304,7 @@ static func _arms(who: String, jersey: String) -> String:
 static func file(who: String, wear: Dictionary, slot: String, part := "") -> String:
 	var model: String = wear[slot].model
 	if part == "arms": return _arms(who, model)
+	if slot == "hair": return "%s_%s_%s" % [who, "tail" if part == "tail" else "hair", hair_style(who, wear)]
 	return ("%s_%s" % [slot, model]) if slot in ["helmet", "gloves", "shoes"] else "%s_%s_%s" % [who, slot, model]
 
 
@@ -245,22 +313,40 @@ static func build(who: String, name: String, parent: Node3D, slot := "", wear :=
 	var i := MeshInstance3D.new()
 	i.name = name
 	i.mesh = load("res://models/%s%s.res" % [Cyclist.folder, name])
+	if name.ends_with("_head") and not WEAR.hair[hair_style(who, wear)].get("ears", true): i.mesh = flat_ears(i.mesh)
 	var bends := name.contains("_jersey_") or name.contains("_arms_") or name.contains("_bibs_")
 	for s in i.mesh.get_surface_count():
 		var kind: String = i.mesh.surface_get_name(s)
 		var look: Array = LOOKS[kind]
-		var m := Cyclist.cel(RIDERS[who].get(kind, look[0]), 0.35 if look[1] > 0.0 else 0.0, look[1])
+		var m := Cyclist.cel(natural(who, kind, wear) if wear and kind != "skin" and look[0] == Color.WHITE else RIDERS[who].get(kind, look[0]), 0.35 if look[1] > 0.0 else 0.0, look[1])
 		m.set_shader_parameter("gloss", look[2])
+		if kind == "lens": m.shader = LENS
 		if kind in ["skin", "blush", "crease"]: m.set_shader_parameter("shade", SKIN_SHADE)
-		elif kind == "hair": m.set_shader_parameter("shade", HAIR_SHADE)
+		elif kind in ["hair", "lock", "lock_light", "under", "stubble"]: m.set_shader_parameter("shade", HAIR_SHADE)
 		if slot != "": dress(m, who, kind, slot, wear)
 		# bending meshes keep their plain normals: the skeleton doesn't turn the extra ones
 		if m.next_pass:
 			m.next_pass.set_shader_parameter("welded", not bends)
-			m.next_pass.set_shader_parameter("behind", 0.005)
+			m.next_pass.set_shader_parameter("behind", 0.0015 if kind.begins_with("lock") else 0.005)      # every lock has its line
 		i.set_surface_override_material(s, m)
 	parent.add_child(i)
 	return i
+
+
+## The head with its ears pressed flat, for hair that falls over them.
+static func flat_ears(from: ArrayMesh) -> ArrayMesh:
+	var to := ArrayMesh.new()
+	for s in from.get_surface_count():
+		var a := from.surface_get_arrays(s)
+		if from.surface_get_name(s) == "skin":
+			var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for k in points.size():
+				var v := points[k]
+				if absf(v.x) > 0.117 and v.y < 0.030 and v.z > 0.0: points[k].x = signf(v.x) * (0.117 + 0.1 * (absf(v.x) - 0.117))
+			a[Mesh.ARRAY_VERTEX] = points
+		to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, from.surface_get_format(s) & ~Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+		to.surface_set_name(s, from.surface_get_name(s))
+	return to
 
 
 ## Gives one surface the outfit's colours.

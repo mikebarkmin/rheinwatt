@@ -8,6 +8,7 @@ with simple shapes and cut. So it fits wherever the body bends. Axes as in gener
 import os, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import label, map_coordinates
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -403,17 +404,31 @@ def shoes(_):
 
 # --- helmets; same origin as the head
 
+def rim(f, h):            # the lower edge: its height h at f in front of the ears
+    c = PchipInterpolator(f, h); return lambda y: c(np.clip(y, f[0], f[-1]))
+
+
+def shells():
+    """Every helmet as a plain solid: its outside, its lower edge, and how far inside the liner lies. hair.py fits the hair under them."""
+    z = g.z
+    return [
+        (join(limb([z(0, 28, 66), z(0, -34, 62)], [[300, 300, 232], [292, 300, 220]]), ell(z(0, -128, 62), [214, 150, 150]), blend=50),
+            rim((-300, -240, -140, -40, 60, 150, 240, 300), (74, 74, 72, 60, 42, 44, 58, 62)), 8),
+        (join(limb([z(0, 28, 64), z(0, -40, 60)], [[306, 308, 234], [294, 300, 222]]), ell(z(0, -120, 62), [226, 210, 160]), blend=70),
+            rim((-300, -200, -120, -40, 40, 110, 160, 300), (70, 60, 34, 8, 12, 40, 50, 60)), 9),
+        (limb([z(0, 26, 56), z(0, -26, 48)], [[308, 304, 260], [302, 300, 262]]), rim((-300, -190, -140, -60, 30, 100, 170, 300), (8, 10, 16, 32, 40, 52, 58, 60)), 11),
+        (join(limb([z(0, 29, 62), z(0, -34, 56)], [[308, 304, 240], [300, 306, 244]]), ell(z(0, -112, 56), [230, 170, 130]), blend=45),
+            rim((-300, -200, -140, -60, 30, 100, 160, 300), (24, 22, 20, 34, 40, 50, 56, 60)), 13),
+        (join(ell(z(0, 8, 28), [306, 330, 270]), ell(z(0, -50, 28), [286, 210, 250]), blend=30), rim((-300, -170, -120, -40, 40, 110, 150, 300), (30, 32, 34, 48, 60, 66, 68, 70)), 0)]
+
+
 def headwear(_):
     z = g.z
-    rim_f, rim_h = zip(*[(-300, 74), (-240, 74), (-140, 72), (-40, 60), (60, 42), (150, 44), (240, 58), (300, 62)])
-    def rim(f, h):
-        from scipy.interpolate import PchipInterpolator
-        c = PchipInterpolator(f, h); return lambda p: p[:, 2] - c(np.clip(-p[:, 1], f[0], f[-1]))
+    (egg, aero_low), (bowl, urban_low), (dome, trail_low), (cap, cap_low) = [(s[0], (lambda p, c=s[1]: p[:, 2] - c(-p[:, 1]))) for s in shells()[1:]]
     def over(p, x, y):                            # height of a dome, for things that lie on it
         return 66 + 116 * np.sqrt(np.maximum(.05, 1 - (x / 150) ** 2 - ((y - 5) / 165) ** 2))
     # aero: one smooth shell over the ears, drawn out behind; two slots in front, a wide exhaust at the back
-    low = rim((-300, -200, -120, -40, 40, 110, 160, 300), (70, 60, 34, 8, 12, 40, 50, 60))
-    egg = join(limb([z(0, 28, 64), z(0, -40, 60)], [[306, 308, 234], [294, 300, 222]]), ell(z(0, -120, 62), [226, 210, 160]), blend=70)
+    low = aero_low
     slots = [limb([z(s * 30, 166, 100), z(s * 34, 128, 138)], [[20, 60, 16], [16, 60, 10]]) for s in (1, -1)] + [limb([z(0, 178, 92), z(0, 128, 146)], [[17, 60, 12], [12, 60, 8]])]
     tail = limb([z(-46, -232, 92), z(46, -232, 92)], [30, 90, 26])
     aero = cut(cut(egg, low, blend=6), *slots, tail, blend=6)
@@ -426,8 +441,7 @@ def headwear(_):
     write("helmet_aero_side", mesh(keep(aero, side_), *BOX["helmet"], 1.6))
     write("helmet_aero_liner", mesh(cut(grow(egg, -9), grow(low, 4), blend=6), *BOX["helmet"], 2.6))
     # urban: a round bowl that comes down behind, round holes, a cloth peak and a strap over the back
-    low = rim((-300, -190, -140, -60, 30, 100, 170, 300), (8, 10, 16, 32, 40, 52, 58, 60))
-    bowl = limb([z(0, 26, 56), z(0, -26, 48)], [[308, 304, 260], [302, 300, 262]])
+    low = urban_low
     at = lambda x, f: z(x, f, 54 + 128 * np.sqrt(max(.03, 1 - (x / 152) ** 2 - ((f + 6) / 168) ** 2)))
     holes = [ell(at(x, f), [27, 31, 31]) for x, f in [(0, 112), (36, 100), (-36, 100), (0, -108), (40, -98), (-40, -98), (78, 30), (-78, 30), (78, -28), (-78, -28)]]
     urban = cut(cut(bowl, low, blend=9), *holes, blend=4)
@@ -438,8 +452,7 @@ def headwear(_):
     write("helmet_urban_peak", mesh(brim(70, 142, 268, -.24), *BOX["helmet"], 1.5))
     write("helmet_urban_liner", mesh(cut(grow(bowl, -11), grow(low, 4), blend=6), *BOX["helmet"], 2.6))
     # trail: deep at the back, wide angular vents, a stiff visor standing off the shell
-    low = rim((-300, -200, -140, -60, 30, 100, 160, 300), (24, 22, 20, 34, 40, 50, 56, 60))
-    dome = join(limb([z(0, 29, 62), z(0, -34, 56)], [[308, 304, 240], [300, 306, 244]]), ell(z(0, -112, 56), [230, 170, 130]), blend=45)
+    low = trail_low
     def zz(x, f): return z(x, f, 60 + 120 * np.sqrt(max(.05, 1 - (x / 152) ** 2 - ((f + 4) / 178) ** 2)))
     gaps = []
     for x0, x1, f0, f1, w in [(20, 26, 118, 40, 24), (60, 72, 104, 30, 24), (24, 22, 12, -66, 24), (76, 70, 2, -72, 26), (104, 112, 70, 4, 20), (20, 16, -96, -140, 20), (62, 50, -100, -136, 22), (110, 98, -24, -84, 20)]:
@@ -452,10 +465,8 @@ def headwear(_):
     visor = cut(keep(ell(z(0, 40, 100), [252, 390, 400]), lambda p: np.abs(p[:, 2] - 116 + .10 * (-p[:, 1] - 130) + .0036 * p[:, 0] ** 2) - 3.8, lambda p: p[:, 1] + 78, blend=3),
                 *[limb([z(s * 34, 160, 110), z(s * 40, 212, 100)], [[24, 20, 60], [18, 16, 60]]) for s in (1, -1)], blend=3)
     write("helmet_trail_visor", mesh(visor, *BOX["helmet"], 1.5))
-    # cap: thin cotton over the hair, a small turned-up peak and a ribbon along the middle
-    hair = grid("hair", lambda: join(surface(read("hair")), surface(read("man_hair")), blend=2), BOX["helmet"], 3)
-    low = rim((-300, -170, -120, -40, 40, 110, 150, 300), (30, 32, 34, 48, 60, 66, 68, 70))
-    cap = join(ell(z(0, 8, 28), [306, 330, 270]), ell(z(0, -50, 28), [286, 210, 250]), grow(hair, 2.0), blend=30)
+    # cap: thin cotton, a small turned-up peak and a ribbon along the middle
+    low = cap_low
     crown = cut(cap, low, blend=2)
     write("helmet_cap", mesh(crown, *BOX["helmet"], 1.7))
     write("helmet_cap_ribbon", mesh(keep(cut(grow(cap, .9), low), lambda p: np.abs(p[:, 0]) - 17), *BOX["helmet"], 1.6))

@@ -36,7 +36,7 @@ func _run() -> void:
 				valid = false
 				break
 			for i in range(0, data.size(), 3):
-				valid = valid and data[i] < ChunkBuilder.SIZE and data[i + 1] < ChunkBuilder.SIZE and data[i + 2] in [1, 2, 3, 4, 5]
+				valid = valid and data[i] < ChunkBuilder.SIZE and data[i + 1] < ChunkBuilder.SIZE and data[i + 2] in range(1, 9)
 				total += 1
 		ok("%d garden and park tree positions belong to their chunks" % total, valid and total > 0)
 	_ground(city, home, full)

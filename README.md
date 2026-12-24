@@ -29,18 +29,22 @@ tyres and air resistance are the same for both.
 There are also two riders, a woman and a man. Either can ride either bike, and the choice is
 remembered too. It only changes the look; your weight is a setting of its own.
 
-**Outfit** beside the bike dresses the rider. Drag to turn them, scroll to come closer:
+**Outfit** beside the bike dresses the rider and changes their face. Drag to turn them, scroll to come closer:
 
 | | Models |
 |---|---|
+| Hair | ponytail, short, bob, long, two braids, curls, undercut, low bun; 16 colours, the brows follow |
+| Eyes | 11 colours |
+| Glasses | none, sport shield, half rim, round, classic; frame and lens in 16 colours each |
 | Helmet | road with vents, aero, round city helmet, trail with visor, cycling cap |
 | Jersey | short sleeves, long sleeves, loose gravel shirt, wind vest over a jersey; six patterns |
 | Bibs | race shorts, below the knee, long tights, loose gravel shorts |
 | Gloves | short fingers, long fingers, padded winter gloves, none |
 | Shoes | road with dials, lace-up, high gravel boot, rain overshoe |
 
-Each has two or three colours of its own. **Surprise me** picks something at random and **Team kit**
-goes back to the start. Every rider profile keeps its own outfit. The riders you meet wear theirs.
+Clothes have two or three colours of their own. **Surprise me** picks something at random and **Team kit**
+goes back to the start, without glasses. Both leave hair and eyes alone; **Surprise me** changes those
+when Hair or Eyes is open. Every rider profile keeps its own outfit. The riders you meet wear theirs.
 
 ## Düsseldorf, Meerbusch and Ratingen
 
@@ -190,12 +194,13 @@ To check both sensors without the game, use one of these commands.
 - Outside the city area there are no measured heights, so mapped land follows the road's
   height. Bridges become embankments there. Tunnels are open road everywhere. In the city map a short
   tunnel below a street or a railway becomes an open cutting with a bridge over it (`underpasses` in `tools/build_streets.py`).
-  Where the houses end for 120 m or more, streets have no pavements or parked cars, unless the map says so.
+  Where the houses end for 120 m or more, streets have no pavements or parked cars, unless the map says so. The same goes for a side of a street where a field begins.
 - The ground survey leaves out the banks at the ends of many bridges. `tools/street_level.py` therefore takes the height of the
   measured deck for the bridge and the road up to it, and brings streets that share asphalt to one height.
 - Shape, height and position of all buildings are measured. In Oberkassel, Niederkassel, Lörick, Heerdt and the old town most facades
   also have their real number of storeys, wall colour and (about half of them) number of windows, read from the city's 3D model. Doors, bays and
-  balconies, and all facades elsewhere, are made up to suit the type of building. Trees inside woods are invented too. The streets have cyclists, with no cars or moving trams.
+  balconies, and all facades elsewhere, are made up to suit the type of building. Trees inside woods are invented too. The streets have cyclists, with no moving cars or trams.
+- Cars are parked on one out of five places of the parking strips. Which places are taken is made up; the strips follow the map and the space between the houses.
 - Parking strips mostly follow the map. We estimate tram mast locations and whether tracks lie in
   grass or gravel. Lamps on wires hang only over Luegallee, because the map does not say where else.
 - Lamps, stops, traffic lights, benches and bins stand where the map has them, moved to the kerb where our street is wider.
@@ -232,7 +237,7 @@ To check both sensors without the game, use one of these commands.
 | `scripts/city.gd`, `city_map.gd`, `city/` | The offline city: measured ground and buildings, map tiles |
 | `scripts/houses.gd`, `landmarks.gd`, `horizon.gd` | House models by type, the 44 landmarks, the city in the distance |
 | `scripts/cyclist.gd` | Puts rider and bike together: pedalling, grip, the bike computer's numbers |
-| `scripts/rider_kit.gd`, `art/riders/` | The riders and their wardrobe: models, colours, joints, CAD source |
+| `scripts/rider_kit.gd`, `art/riders/` | The riders and their wardrobe: models, hair, colours, joints, CAD source |
 | `scripts/wardrobe.gd` | The outfit menu |
 | `scripts/bike_kit.gd`, `models/`, `art/*_bike/` | The bikes: looks, rider fit, game meshes, CAD source |
 | `scripts/roadworks.gd` | Barriers and excavator where a street leaves the map; the ride turns round there |
@@ -241,7 +246,22 @@ To check both sensors without the game, use one of these commands.
 | `scripts/fly.gd` | Fly mode: free camera, coordinates, rideable streets in colour |
 | `scripts/main.gd` | Game flow and cameras |
 
-### Rebuilding the city
+### Correcting the map
+
+The map in `city/` is finished and is the master copy: the game needs nothing else, and corrections go straight into it.
+Streets are corrected in `city/map/streets.bin`, without any of the original data:
+
+    python3 tools/edit_streets.py show 51.2465 6.7368     # which streets are there; fly mode (F3) shows the coordinates
+    python3 tools/edit_streets.py set 77651 walk_r=20     # width, parking strips and pavements in decimetres
+    python3 tools/edit_streets.py move 51.2465 6.7368 1.5 0    # moves the nearest point of a street, metres east and south
+
+The game draws every street, junction and kerb from this one file (`scripts/paving.gd`), and one rides right on it. Its bends are
+already rounded (`tools/round_bends.py`).
+
+### How the city was made
+
+The scripts below made the map once. **Running them again replaces the finished map and every correction in it**, so it is not
+needed for playing or for changing the game.
 
 `city/` (200 MB) is made from three sources: an OpenStreetMap extract (Map data © OpenStreetMap contributors, ODbL),
 the open survey data of North Rhine-Westphalia (Geobasis NRW, Datenlizenz Deutschland – Zero 2.0), and the city's
@@ -254,6 +274,7 @@ Each script says at the top what it needs. In this order:
     python tools/build_map.py ...                 # map tiles, from a Geofabrik extract
     uv run --script tools/renew_houses.py         # newer houses from the city's 3D model (tools/fetch_city3d.py), no stumps
     python tools/build_streets.py city/map city/duesseldorf    # also moves and narrows streets between the houses (street_room.py)
+    python tools/round_bends.py                   # rounds the bends of the streets
     uv run --script tools/level_ground.py         # takes the earth away in front of ground-floor windows; about 8 minutes
     python tools/build_trees.py CACHE city/map    # the city's trees; about 250 small downloads
     python tools/build_ground.py city/map city/duesseldorf EXTRACT.osm.pbf    # banks, brooks, boats, parked cars, fences; about 5 minutes
@@ -265,7 +286,9 @@ Each script says at the top what it needs. In this order:
 
 The optional scenery pass matches surveyed structures to industrial land and mapped golf bunkers.
 It estimates extra trees in gardens, parks and open land from aerial colour and texture; one avenue and one old
-willow that had no leaves in the photo are set by hand (`ROWS`, `GIANTS`). These trees are kept
+willow that had no leaves in the photo are set by hand (`ROWS`, `GIANTS`), and strips of wood beside ways, belts and
+scrub are marked, so that the game closes them below with bushes. `build_trees.py mend city/map` corrects heights that
+the register has ten times too high, without a download. These trees are kept
 separate from the measured public trees. Rebuild `gardens.bin` and `structures.json` together
 after updating the map tiles or surveyed buildings.
 
@@ -310,9 +333,11 @@ lines say how to run it. It writes those parts as finished STL files.
 
 Export every other part as for a bike, one part at a time, into the same folder. That is the team kit.
 `art/riders/wardrobe.py` makes all other clothes from those files, in about a minute and a half, and writes them
-into the folder too. Then import everything:
+into the folder too. `art/riders/hair.py` then makes the hairstyles and the glasses for both heads, in half a minute.
+Then import everything:
 
     uv run --with numpy,scipy,scikit-image python art/riders/wardrobe.py FOLDER
+    uv run --with numpy,scipy,scikit-image python art/riders/hair.py FOLDER
     godot --headless --path . -s tools/import_rider.gd -- FOLDER
     godot --headless --path . -s tools/make_light_models.gd      # lighter copies for the other riders, after either import
 
@@ -324,6 +349,8 @@ through and that nothing floats.
 
 To add a garment, write a function for it in `wardrobe.py` and an entry in `WEAR` in
 `scripts/rider_kit.gd`; it then appears in the menu by itself. The first entry of each kind is the team kit.
-Look at it on both riders before you keep it:
+A hairstyle is a function in `hair.py`: locks drawn along lines round the head, pressed flat under every helmet and
+kept out of the clothes where they hang. Look at it on both riders before you keep it:
 
     godot --path . -s tools/outfit_shots.gd -- OUT_FOLDER helmet,jersey,bibs,gloves,shoes,pedal
+    godot --path . -s tools/outfit_shots.gd -- OUT_FOLDER hair,hats,sway,face,glasses,colours

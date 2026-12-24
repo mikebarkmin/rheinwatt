@@ -49,11 +49,6 @@ void fragment() {
 		} else if (g.a > 0.955 && g.a < 0.985) {      // a field: drilled rows close by, the tracks of the tractor further off
 			float way = (floor(g.a * 255.0 + 0.5) - 244.0) * 0.4488;      // the direction of its longest edge, see OsmLand
 			float across = dot(UV, vec2(cos(way), sin(way)));
-			// parcels side by side, each with a crop of its own
-			vec2 lot = vec2(floor(across / 46.0), 0.0);
-			lot.y = floor(dot(UV, vec2(-sin(way), cos(way))) / 290.0 + hash(lot + 3.0));
-			float crop = hash(lot + 17.0);
-			told = crop < 0.45 ? told : crop < 0.60 ? vec3(0.44, 0.68, 0.24) : crop < 0.74 ? vec3(0.62, 0.78, 0.30) : crop < 0.88 ? vec3(0.86, 0.74, 0.34) : vec3(0.60, 0.44, 0.30);
 			across += (vn(UV * 0.08) - 0.5) * 1.5;
 			float fine = fwidth(across);
 			told *= 1.0 - 0.16 * smoothstep(0.50, 0.56, fract(across / 0.62)) * (1.0 - smoothstep(0.10, 0.28, fine));
@@ -61,7 +56,15 @@ void fragment() {
 			told *= 1.0 - 0.24 * (1.0 - smoothstep(0.20, 0.26, track)) * (1.0 - smoothstep(0.3, 1.2, fine));
 			told *= 1.0 + 0.08 * (smoothstep(0.55, 0.57, vn(UV * 0.035)) - smoothstep(0.60, 0.62, vn(UV * 0.05 + 9.0)));
 		}
-		float wet = smoothstep(0.68, 0.74, g.a) * (1.0 - smoothstep(0.86, 0.94, g.a));
+		if (g.a > 0.923 && g.a < 0.951) {      // fleece over young vegetables: long sheets with soil between them
+			float way = (floor(g.a * 255.0 + 0.5) - 236.0) * 0.4488;
+			float across = dot(UV, vec2(cos(way), sin(way)));
+			float fine = clamp(fwidth(across) / 2.6, 0.0, 1.0);
+			float gap = mix(smoothstep(0.80, 0.82, fract(across / 2.6)), 0.2, smoothstep(0.1, 0.5, fine));
+			told *= 1.0 - 0.07 * smoothstep(0.50, 0.53, vn(vec2(across * 0.9, dot(UV, vec2(-sin(way), cos(way))) * 0.25)));
+			told = mix(told, vec3(0.60, 0.48, 0.35), gap);
+		}
+		float wet = smoothstep(0.68, 0.74, g.a) * (1.0 - smoothstep(0.84, 0.90, g.a));
 		if (wet > 0.0) {       // water: drifting patches and hard white glints
 			vec2 flow = UV * vec2(0.10, 0.16) + TIME * vec2(0.05, 0.03);
 			float swell = vn(flow * 1.3) * 0.6 + vn(flow * 4.0 - TIME * 0.12) * 0.4;

@@ -1,5 +1,5 @@
 extends Control
-## Chooses what the rider wears. It takes the place of the menu on the left; the rider beside it changes at once.
+## Chooses what the rider wears, and their hair and eyes. It takes the place of the menu on the left; the rider beside it changes at once.
 ## Drag with the mouse to walk round them, scroll to come closer.
 signal changed(outfit: Dictionary)
 signal closed
@@ -7,10 +7,12 @@ signal closed
 const BLUE := Color("8fd0ff")
 ## What the camera looks at (metres, in front of the rider is negative) and from how far, and from which side.
 const LOOK := {
+	"hair": [Vector3(0, 1.62, -0.28), 1.10, 0.75], "eyes": [Vector3(0, 1.63, -0.38), 0.62, 0.30], "glasses": [Vector3(0, 1.63, -0.36), 0.72, 0.50],
 	"helmet": [Vector3(0, 1.66, -0.30), 1.35, 0.65], "jersey": [Vector3(0, 1.20, -0.12), 2.1, 0.75], "bibs": [Vector3(0, 0.80, -0.05), 2.3, 1.05],
 	"gloves": [Vector3(0, 0.98, -0.52), 1.25, 0.55], "shoes": [Vector3(0, 0.36, -0.08), 1.7, 1.0],
 }
 var outfit := RiderKit.outfit()
+var who := "woman"
 var slot := "helmet"
 var turn := 0.65                # where the camera stands round the rider, 0 = in front
 var near := 1.0
@@ -39,8 +41,10 @@ func _init() -> void:
 	col.add_theme_constant_override("separation", 10)
 	panel.add_child(col)
 	_label(col, "OUTFIT", 36)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	var row := GridContainer.new()
+	row.columns = 4
+	row.add_theme_constant_override("h_separation", 4)
+	row.add_theme_constant_override("v_separation", 4)
 	col.add_child(row)
 	for id: String in RiderKit.SLOTS:
 		var b := _choice(row, RiderKit.SLOTS[id], show_slot.bind(id), 15)
@@ -57,8 +61,8 @@ func _init() -> void:
 	var last := HBoxContainer.new()
 	last.add_theme_constant_override("separation", 8)
 	col.add_child(last)
-	_plain(last, "Team kit", func() -> void: wear({})).tooltip_text = "Back to the kit the game starts with"
-	_plain(last, "Surprise me", func() -> void: wear(surprise()))
+	_plain(last, "Team kit", func() -> void: wear(_own())).tooltip_text = "Back to the clothes the game starts with, without glasses. Hair and eyes stay as they are"
+	_plain(last, "Surprise me", func() -> void: wear(surprise().merged(_own(), true) if slot not in RiderKit.OWN else outfit.merged(new_face(), true))).tooltip_text = "Something else to wear; in Hair and Eyes, other hair and eyes"
 	done.text = "Done"
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done.pressed.connect(close)
@@ -110,7 +114,8 @@ func _choice(parent: Control, text: String, action: Callable, size := 16) -> But
 	return b
 
 
-func open(from: Dictionary) -> void:
+func open(from: Dictionary, figure := "woman") -> void:
+	who = figure
 	outfit = RiderKit.outfit(from)
 	get_parent().menu.hide()
 	show()
@@ -160,9 +165,13 @@ func show_slot(id: String) -> void:
 	models.clear()
 	patterns.clear()
 	swatches.clear()
-	_label(choices, "MODEL", 14, BLUE)
+	var all_models: Array = RiderKit.WEAR[slot].keys()
+	if slot == "hair":      # the rider's own first
+		all_models.erase(RiderKit.RIDERS[who].hair_style)
+		all_models.push_front(RiderKit.RIDERS[who].hair_style)
+	if all_models.size() > 1: _label(choices, "STYLE" if slot == "hair" else "MODEL", 14, BLUE)
 	var grid := _grid(2)
-	for m: String in RiderKit.WEAR[slot]:
+	for m: String in all_models if all_models.size() > 1 else []:
 		models[m] = _choice(grid, RiderKit.WEAR[slot][m].name, _pick_model.bind(m), 15)
 	if slot == "jersey":
 		_label(choices, "PATTERN", 14, BLUE)
@@ -172,7 +181,7 @@ func show_slot(id: String) -> void:
 		_label(choices, RiderKit.COLOURS[slot][i].to_upper(), 14, BLUE)
 		var row := _grid(8)
 		var all := {}
-		for html: String in RiderKit.PALETTE:
+		for html: String in _palette(i):
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(0, 26)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -214,12 +223,12 @@ func _grid(columns: int) -> GridContainer:
 ## Lights up what is chosen. Colours that the model doesn't have are hidden.
 func _show_choice() -> void:
 	var mine: Dictionary = outfit[slot]
-	for m: String in models: models[m].set_pressed_no_signal(m == mine.model)
+	for m: String in models: models[m].set_pressed_no_signal(m == (RiderKit.hair_style(who, outfit) if slot == "hair" else mine.model))
 	for p: String in patterns:
 		patterns[p].set_pressed_no_signal(p == mine.get("pattern", ""))
 		patterns[p].disabled = mine.model == "vest"
 	for i in swatches.size():
-		var now := RiderKit.colour(outfit, slot, i).to_html(false)
+		var now := RiderKit.colour(outfit, slot, i, who).to_html(false)
 		for html: String in swatches[i]:
 			var b: Button = swatches[i][html]
 			b.disabled = mine.model == "none"
@@ -233,7 +242,7 @@ func _show_choice() -> void:
 
 
 func _pick_model(id: String) -> void:
-	outfit[slot].model = id
+	outfit[slot].model = "" if slot == "hair" and id == RiderKit.RIDERS[who].hair_style else id      # the rider's own is no choice, like the team's colours
 	_say()
 
 
@@ -243,7 +252,7 @@ func _pick_pattern(id: String) -> void:
 
 
 func _pick_colour(i: int, html: String) -> void:
-	outfit[slot].colors[i] = "" if html == RiderKit.TEAM[slot][i] else html      # the team's colour is no choice of its own
+	outfit[slot].colors[i] = "" if html == RiderKit.standard(slot, i, who) else html      # the team's colour is no choice of its own
 	_say()
 
 
@@ -255,6 +264,19 @@ func wear(what: Dictionary) -> void:
 func _say() -> void:
 	_show_choice()
 	changed.emit(outfit.duplicate(true))
+
+
+func _palette(i: int) -> Array:
+	return RiderKit.PALETTES[slot][i] if RiderKit.PALETTES.has(slot) else RiderKit.PALETTE
+
+
+## What belongs to the rider and not to the kit.
+func _own() -> Dictionary:
+	return {"hair": outfit.hair, "eyes": outfit.eyes}
+
+
+static func new_face() -> Dictionary:
+	return {"hair": {"model": RiderKit.WEAR.hair.keys().pick_random(), "colors": [RiderKit.HAIR_PALETTE.pick_random()]}, "eyes": {"colors": [RiderKit.EYE_PALETTE.pick_random()]}}
 
 
 ## Something new to wear, in two or three colours that run through the whole outfit.
@@ -269,6 +291,7 @@ static func surprise() -> Dictionary:
 	var out := {
 		"helmet": {"colors": [[a, light, dark].pick_random(), b, a]}, "jersey": {"colors": [a, b, light], "pattern": RiderKit.PATTERNS.keys().pick_random()},
 		"bibs": {"colors": [dark, a, light]}, "gloves": {"colors": [[a, dark].pick_random(), light]}, "shoes": {"colors": [[light, dark, a].pick_random(), b]},
+		"glasses": {"colors": [["23273a", a, light].pick_random(), RiderKit.LENS_PALETTE.pick_random()]},
 	}
 	for id: String in out: out[id].model = RiderKit.WEAR[id].keys().pick_random()
 	return out

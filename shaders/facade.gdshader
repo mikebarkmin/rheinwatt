@@ -148,6 +148,21 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 		c *= 1.0 - 0.3 * near * (1.0 - smoothstep(0.04, 0.12, f.x) * smoothstep(0.05, 0.16, f.y));
 		return c;
 	}
+	if (style == 30 && has(traits, 8)) {                 // a noise barrier: panels between posts of steel
+		float down = wall.y - uv.y;
+		float tone_p = hash(vec2(floor(uv.x / 4.0 + 0.5), seed * 17.0));
+		c *= 0.95 + 0.09 * tone_p;
+		c *= 1.0 - 0.16 * every(down, 1.0, 0.03, w.y);
+		c *= 1.0 - 0.07 * every(down, 0.25, 0.03, w.y);
+		c = mix(c, vec3(0.42, 0.45, 0.47), every(uv.x, 4.0, 0.1, w.x));
+		return mix(c, c * 0.78, line(down - 0.08, 0.08, w.y));
+	}
+	if (style == 30 && has(traits, 16)) {                // a wall of concrete under a coping
+		float down = wall.y - uv.y;
+		c *= 1.0 - 0.16 * every(uv.x, 5.0, 0.025, w.x);
+		c = mix(c, c * 1.1, 1.0 - smoothstep(0.16 - w.y, 0.16 + w.y, down));
+		return c * (1.0 - 0.22 * line(down - 0.19, 0.03, w.y));
+	}
 	if (style != 15) c *= 1.0 - 0.2 * (1.0 - smoothstep(0.45 - w.y, 0.45 + w.y, uv.y));   // plinth
 	if (has(int(bits), 2) || wall.x < 0.9) return c;
 

@@ -179,6 +179,64 @@ static func flower() -> ArrayMesh:
 	return st.commit()
 
 
+## A clump of a flowering crop, waist high: rape, phacelia. White heads take the colour of the instance.
+static func blossoms() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for k in 7:
+		var foot := Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.35, 0.35))
+		var top := foot * 1.25 + Vector3.UP * rng.randf_range(0.55, 0.85)
+		var side := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * 0.02
+		st.set_color(Color(0.42, 0.72, 0.4))
+		for v: Vector3 in [foot - side, top, foot + side, foot + side, top, foot - side]:
+			st.add_vertex(v)
+		for layer: Array in [[0.0, 0.13, Color(0.86, 0.86, 0.86)], [0.09, 0.09, Color.WHITE]]:
+			st.set_color(layer[2])
+			for i in 5:
+				var a := i * TAU / 5
+				var o := top + Vector3.UP * float(layer[0])
+				for v: Vector3 in [o + Vector3.UP * 0.08, o + Vector3(cos(a), 0, sin(a)) * float(layer[1]), o + Vector3(cos(a + TAU / 5), 0, sin(a + TAU / 5)) * float(layer[1])]:
+					st.add_vertex(v)
+	return st.commit()
+
+
+## One and a half metres tall, its face towards +z.
+static func sunflower() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3(0, 0.6, 0.8))
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tone: Color) -> void:
+		st.set_color(tone)
+		for v: Vector3 in [a, b, c, a, c, d, a, c, b, a, d, c]:
+			st.add_vertex(v)
+	var green := Color("4f9a3c")
+	quad.call(Vector3(-0.025, 0, 0), Vector3(-0.02, 1.5, 0), Vector3(0.02, 1.5, 0), Vector3(0.025, 0, 0), green)
+	quad.call(Vector3(0, 0, -0.025), Vector3(0, 1.5, -0.02), Vector3(0, 1.5, 0.02), Vector3(0, 0, 0.025), green)
+	for x: Array in [[0.5, 1.0], [0.8, 3.2], [1.05, 5.1], [0.7, 4.4]]:
+		var d := Vector3(cos(x[1]), 0, sin(x[1]))
+		var w := Vector3(-d.z, 0, d.x) * 0.1
+		var o := Vector3.UP * float(x[0])
+		quad.call(o, o + d * 0.2 + w + Vector3.UP * 0.1, o + d * 0.42, o + d * 0.2 - w + Vector3.UP * 0.1, green.lightened(0.1))
+	var mid := Vector3(0, 1.52, 0.05)
+	var up := Vector3(0, 0.88, -0.47)
+	var disc := func(r: float, z: float, n: int, tone: Color, jag: float) -> void:
+		st.set_color(tone)
+		for i in n:
+			var a := i * TAU / n
+			var b := (i + 1) * TAU / n
+			var c := mid + Vector3(0, 0.47, 0.88) * z
+			var p := c + (Vector3.RIGHT * cos(a) + up * sin(a)) * r * (1.0 if i % 2 else jag)
+			var q := c + (Vector3.RIGHT * cos(b) + up * sin(b)) * r * (jag if i % 2 else 1.0)
+			for v: Vector3 in [c, p, q, c, q, p]:
+				st.add_vertex(v)
+	disc.call(0.2, 0.0, 16, Color("ffc928"), 0.72)
+	disc.call(0.09, 0.02, 8, Color("6a4326"), 1.0)
+	return st.commit()
+
+
 ## Roadside marker post with its black band and reflector.
 static func post() -> ArrayMesh:
 	var P := func(y0: float, y1: float, r: float) -> ArrayMesh:

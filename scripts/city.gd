@@ -11,7 +11,7 @@ const LON0 := 6.75
 
 var dir := ""
 var box := Rect2()                 # where the pack knows ground and houses
-const TOPS := {103745483494137: 43.25}      # the real ridge of houses with broken heights in the survey, metres above sea level
+const TOPS := {103745483494137: 43.25, 219746778943081: 53.0}      # the real ridge of houses with broken heights in the survey, metres above sea level
 
 var size := 1024.0                 # side of a tile
 var step := 4.0                    # ground grid

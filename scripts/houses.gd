@@ -71,7 +71,10 @@ const BY_HAND := {
 	215857828999965: [Look.RIBBON, "eef0ee", "f7f8f6", Trait.KNOWN, "00000000"],                                          # and its round tower
 	219746778943081: [Look.POSTWAR, "eceae4", "f7f6f2", Trait.KNOWN, "8d9196"],                                           # opposite the bunker church
 	49014218900894: [Look.VILLAGE, "f4f1e8", "f4f1e8", Trait.KNOWN | Trait.TIMBER, "b0563f"],                              # Hölender Weg
-	239950669752615: [Look.BOX, "7f6050", "a08a78", Trait.KNOWN | Trait.BRICK, "00000000"]}                                # the old mill of Kaiserswerth
+	239950669752615: [Look.BOX, "7f6050", "a08a78", Trait.KNOWN | Trait.BRICK, "00000000"],                                # the old mill of Kaiserswerth
+	215828953876063: [Look.HOTEL, "665752", "8d807a", Trait.KNOWN, "8d9196"],                                              # hotel at the Seestern
+	104052201550896: [Look.HOTEL, "3d3e44", "4a4d55", Trait.KNOWN, "8d9196"]}                                            # the dark tower beside it
+const GONE := [174545670386802]    # a mast-like box at the Niederkassel junction that the city's newer model does not have
 const NEAR := 30.0                 # houses further from a street get no balconies and such
 const NONE := 99.0
 const GREENHOUSE := 310012740
@@ -125,6 +128,7 @@ class House:
 	var columns := 0               # windows side by side on a front `across` metres wide, 0: as usual for the style
 	var across := 0.0
 	var pane := 0.0                # width of a window in metres, 0: as usual
+	var panels := false            # a free wall high enough for a noise barrier
 	var squat := false               # windows broader than high
 	var measured := false          # storeys were counted, not guessed
 	var given: Dictionary
@@ -248,7 +252,7 @@ static func build(houses: Array, garden_walls: Array, pois: Array, to_local: Tra
 			ways.append(Vector2(q.x, q.z))
 	for h in all:
 		if h.given.get("walls") is Array and h.given.get("roof") is PackedVector3Array:
-			_measured(h, to_local)
+			_measured(h, to_local, height)
 		else:
 			_guessed(h, grid)
 	var known := facts()
@@ -269,6 +273,7 @@ static func build(houses: Array, garden_walls: Array, pois: Array, to_local: Tra
 			_canopy(m, h, to_local, grid)
 			continue
 		_emit(m, h)
+		for w in h.walls: _close_up(m, h, w, grid)
 		_line_gates(m, h, to_local)
 	m.skin = 0
 	for w in garden_walls:
@@ -316,6 +321,8 @@ static func _take(h: Dictionary, to_local: Transform3D, height: Callable) -> Hou
 			return null
 		var q := to_local * Vector3(p.x, 0, p.y)
 		o.ring.append(Vector2(q.x, q.z))
+	if o.id in GONE or _heap(h):
+		return null
 	if o.ring.size() < 3 or h.get("code", 0) == 510069999 and absf(h.tall - 9.0) < 0.05 or h.get("code", 0) == 510099999 and absf(h.tall - 3.0) < 0.05:
 		return null                    # pools, quays and the like that nobody has measured: 9 m or 3 m by default
 	if Geometry2D.is_polygon_clockwise(o.ring):
@@ -333,12 +340,31 @@ static func _take(h: Dictionary, to_local: Transform3D, height: Callable) -> Hou
 	return o if o.area > 0.5 and is_finite(o.ground) else null
 
 
+## A "wall" that is nothing but a pointed lid on the ground.
+static func _heap(h: Dictionary) -> bool:
+	if h.get("code", 0) not in FREE_WALLS or not h.get("roof") is PackedVector3Array or h.ring.size() > 5 or h.tall < 1.2:
+		return false
+	for p: Vector3 in h.roof:
+		if p.y < h.base + 0.3: return true
+	return false
+
+
 ## Walls and roof as they were surveyed, set down on the ground of the chunk.
-static func _measured(h: House, to_local: Transform3D) -> void:
+static func _measured(h: House, to_local: Transform3D, height: Callable) -> void:
 	var base: float = h.given.get("base", 0.0)
+	var level := (to_local * Vector3(h.given.ring[0].x, base, h.given.ring[0].y)).y
+	var low_wall := false              # nobody has measured it; most are parapets
 	if h.given.has("lifted"):          # stands on a bridge, not on the ground
-		h.ground = (to_local * Vector3(h.given.ring[0].x, base, h.given.ring[0].y)).y
+		h.ground = level
 		h.low = h.ground
+	elif h.given.get("code", 0) in FREE_WALLS:
+		low_wall = absf(h.given.tall - 3.0) < 0.05
+		h.panels = level + h.given.tall - h.ground > 2.2
+		h.ground = level               # its foot is the lowest ground along it, not the middle: the top must stay where it is
+	elif h.given.get("code", 0) in CANOPIES:       # the same, as long as one can walk below
+		var under := INF
+		for p: Vector3 in h.given.roof: under = minf(under, p.y - base)
+		h.ground = maxf(minf(level, h.ground), h.ground + minf(2.6 - under, 0.0))
 	var set_down := to_local
 	set_down.origin.y += h.ground - (to_local * Vector3(h.given.ring[0].x, base, h.given.ring[0].y)).y
 	h.roof = set_down * (h.given.roof as PackedVector3Array)
@@ -353,9 +379,10 @@ static func _measured(h: House, to_local: Transform3D) -> void:
 		h.under = h.ground + 2.4
 	# some garages took the roof of the house beside them: 8 m on one side, 2 m on the other
 	var lid := INF
-	if h.given.get("code", 0) in FREE_WALLS and absf(h.given.tall - 3.0) < 0.05:
-		lid = h.ground + 1.1           # not measured either; most are parapets
-		for i in h.roof.size(): h.roof[i].y = minf(h.roof[i].y, lid)
+	var parapet := func(p: Vector3) -> Vector3:
+		return Vector3(p.x, minf(p.y, height.call(p.x, p.z) + 1.1), p.z)
+	if low_wall:
+		for i in h.roof.size(): h.roof[i] = parapet.call(h.roof[i])
 	elif h.use == Use.GARAGE and h.area < 60.0 and h.under < h.ground + 3.4 and h.given.tall > 5.0 and h.given.get("code", 0) not in CANOPIES:
 		lid = maxf(h.under, h.ground + 2.2) + 0.25
 		for i in h.roof.size(): h.roof[i].y = minf(h.roof[i].y, lid)
@@ -365,6 +392,9 @@ static func _measured(h: House, to_local: Transform3D) -> void:
 		if raw.size() < 3:
 			continue
 		var pts := set_down * raw
+		if low_wall:
+			for i in pts.size():
+				if pts[i].y > h.ground + 1.0: pts[i] = parapet.call(pts[i])
 		if lid < INF:
 			for i in pts.size(): pts[i].y = minf(pts[i].y, lid)
 		if cafe:
@@ -412,14 +442,16 @@ static func _measured(h: House, to_local: Transform3D) -> void:
 				w.gable = true
 		if flat and pts.size() == 4:
 			w.shape.clear()
-		elif w.top > w.eave + 1.5 and not w.gable:
+		elif w.top > w.eave + 0.4:
 			var u2 := INF                  # a lower annex cuts into some walls: what counts is where most of it ends
 			var u3 := -INF
 			for p in w.shape:
 				if p.y > w.top - 0.3:
 					u2 = minf(u2, p.x)
 					u3 = maxf(u3, p.x)
-			if u3 - u2 > w.wide * 0.6: w.eave = w.top
+			if u3 - u2 > w.wide * (0.3 if u2 < 0.05 or u3 > w.wide - 0.05 else 0.6):      # a step at the end is no gable
+				w.gable = false
+				if w.top > w.eave + 1.5: w.eave = w.top
 		w.gable = w.gable and w.eave < w.top - 0.4 and w.shape.size() > 0
 		if k < blind.size() and blind[k] == 1:   # a fire wall above the neighbour
 			w.bits |= Bit.BLANK
@@ -814,6 +846,10 @@ static func _dress(h: House, facts_of: Dictionary) -> void:
 	if h.given.get("code", 0) in FREE_WALLS or h.given.get("code", 0) in TOWN_WALLS:
 		h.brick = false
 		h.paint = [Color("bdb8ae"), Color("cbc6bb"), Color("a9a59d")][pick(h.id, 4, 3)]
+		h.traits = Trait.SHUTTERS      # concrete with a coping
+		if h.panels:
+			h.traits = Trait.ARCHED    # posts and panels
+			h.paint = [Color("b4b8a6"), Color("a9a493"), Color("9fb0a4")][pick(h.id, 4, 3)]
 		if h.given.code in TOWN_WALLS:
 			h.traits = Trait.STONE
 			h.paint = Color("a3927b")
@@ -975,10 +1011,59 @@ static func _emit(m: Mesher, h: House) -> void:
 	_roof(m, h)
 
 
+## Where the roof of a garage beside the house would cut through a window, that window is bricked up.
+static func _close_up(m: Mesher, h: House, w: Wall, grid: Dictionary) -> void:
+	const PITCH := {Look.HOME: 2.9, Look.POSTWAR: 3.0, Look.MODERN: 3.4, Look.VILLAGE: 2.9, Look.BRICKWORK: 2.6}      # as in the shader
+	if w.open or w.pierced or w.wide < 1.0 or w.bits & (Bit.BLANK | Bit.DOOR) or not PITCH.has(h.look):
+		return
+	var cell := w.run / _columns(h, w.run, PITCH[h.look])
+	var d := (w.b - w.a) / w.wide
+	var out := Vector3(w.out.x, 0, w.out.y)
+	for k in range(floori(w.from / cell), ceili((w.from + w.wide) / cell)):
+		var u := (k + 0.5) * cell - w.from
+		var from := maxf(u - cell / 2.0, 0.0)
+		var to := minf(u + cell / 2.0, w.wide)
+		if to - from < 0.5:
+			continue
+		var roof := INF
+		var hits := 0
+		for e: float in [0.2, 0.5, 0.8]:
+			var o := _neighbour(h, w.a + d * lerpf(from, to, e) + w.out * 0.4, grid)
+			if o and not o.given.get("code", 0) in CANOPIES + FREE_WALLS and o.under > o.ground + o.given.tall - 1.5:      # flat roofs only
+				roof = minf(roof, o.under - h.ground)
+				hits += 1
+		if hits < 2 or roof < 0.5:
+			continue
+		var y0 := floorf(roof / h.storey) * h.storey
+		var y1 := y0 + minf(2.55, h.storey - 0.1)
+		if roof < y0 + 0.6 or roof > y0 + 2.35 or y1 > w.eave - h.ground - 0.1:
+			continue
+		m.skin = _skin(h, w.run)
+		var paint := Color(h.paint, _alpha(h.look, w.bits | Bit.BLANK))
+		var size := _pack(h, w.run, w.eave - h.ground, w.bits)
+		var s := m.v.size()
+		for p: Vector2 in [Vector2(from, y0 + 0.5), Vector2(to, y0 + 0.5), Vector2(to, y1), Vector2(from, y1)]:
+			var q := w.a + d * p.x + w.out * 0.04
+			m.put(Vector3(q.x, h.ground + p.y, q.y), out, paint, Vector2(w.from + p.x, p.y), size)
+		m.i.append_array([s, s + 1, s + 2, s, s + 2, s + 3])
+
+
+## True if a house stands at one of the sides.
+static func _leans(h: House, grid: Dictionary) -> bool:
+	for i in h.ring.size():
+		var p := h.ring[i - 1]
+		var q := h.ring[i]
+		var out := (q - p).orthogonal().normalized() * 0.8
+		for t: float in [0.1, 0.5, 0.9]:
+			if _neighbour(h, p.lerp(q, t) + out, grid) or _neighbour(h, p.lerp(q, t) - out, grid): return true
+	return false
+
+
 ## A roof on posts, with a narrow band along its edge.
 static func _canopy(m: Mesher, h: House, to_local: Transform3D, grid: Dictionary) -> void:
 	m.skin = _skin(h, 0.0)
 	var paint := Color(PAINT[Look.WORKS][pick(h.like, 5, 5)], _alpha(Look.PLAIN, Bit.BLANK))
+	var from_here := m.v.size()
 	var post := Color("8b929c")
 	post.a = _alpha(Look.PLAIN, Bit.BLANK)
 	for i in range(0, h.roof.size() - 2, 3):         # seen from above and from below
@@ -997,7 +1082,13 @@ static func _canopy(m: Mesher, h: House, to_local: Transform3D, grid: Dictionary
 			# Godot draws the side from which the corners run clockwise
 			var up := (b - a).cross(c - a).y > 0.0
 			m.i.append_array([k, k + 2, k + 1] if up == (side > 0.0) else [k, k + 1, k + 2])
+	# a tree above a small one was taken for its roof
+	var drop := 0.0
+	if h.area < 60.0 and h.under > h.ground + 4.4 and not h.given.has("lifted") and not _leans(h, grid):
+		drop = h.under - h.ground - 2.9
+	for i in range(from_here, m.v.size() if drop > 0.0 else 0): m.v[i].y -= drop
 	for w in h.walls:
+		w.eave -= drop
 		var up := Vector3.UP * 0.32
 		var a := Vector3(w.a.x, w.eave, w.a.y)
 		var b := Vector3(w.b.x, w.eave, w.b.y)
@@ -1039,6 +1130,12 @@ static func _pierce(h: House, to_local: Transform3D) -> void:
 				var mid := (w.a + w.b) / 2.0
 				if Geometry2D.get_closest_point_to_segment(mid, from, to).distance_to(mid) < l[2] + 1.6:
 					w.pierced = true
+				if absf((mid - from).cross(along)) < l[2] - 0.05 and w.foot < from3.y + l[4]:      # a wall between two houses, in the middle of the passage
+					var t0 := (w.a - from).dot(along)
+					var t1 := (w.b - from).dot(along)
+					var u0 := clampf(inverse_lerp(t0, t1, -0.3), 0.0, 1.0) * w.wide
+					var u1 := clampf(inverse_lerp(t0, t1, from.distance_to(to) + 0.3), 0.0, 1.0) * w.wide
+					if absf(u1 - u0) > 0.1: cuts.append([w, (u0 + u1) / 2.0, absf(u1 - u0) / 2.0])
 				continue
 			var d := (w.b - w.a) / w.wide
 			var x: Variant = Geometry2D.line_intersects_line(from, along, w.a, d)

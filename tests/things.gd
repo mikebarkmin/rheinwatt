@@ -84,4 +84,40 @@ func _init() -> void:
 						bad += 1
 	ok("Oberkassel has lamps and stops everywhere (%d of 25 chunks)" % tall, tall >= 20)
 	print("      %.1f ms for each chunk" % ((Time.get_ticks_usec() - start) / 25000.0))
+	_plants(net, town)
 	quit(mini(bad, 1))
+
+
+## Trees, bushes and flowers of the city map keep off the ways and out of the houses.
+func _plants(net: Streets, town: City) -> void:
+	var map := CityMap.new()
+	var r := Roam.new(net, net.find("51.2023, 6.5987"), "")
+	var seen := {}
+	var in_way := 0
+	var in_house := 0
+	for spot: Vector2 in [Vector2(51.2023, 6.5987), Vector2(51.2563, 6.7154), Vector2(51.2292, 6.7280), Vector2(51.2130, 6.9380), Vector2(51.2262, 6.6370), Vector2(51.3390, 6.7697)]:
+		var middle := Streets.project(spot.x, spot.y)
+		var land := map._read(map._tile(middle))
+		if land == null:
+			print("ok    no city map installed")
+			return
+		var b := ChunkBuilder.new(r, true, [land] as Array[OsmLand])
+		for i in 9:
+			var key := Vector2i((middle / ChunkBuilder.SIZE).floor()) + Vector2i(i % 3 - 1, i / 3 - 1)
+			var base := Vector2(key) * ChunkBuilder.SIZE
+			var out: Dictionary = b.build(key)
+			var walls: Array = ChunkBuilder.outlines(town, Rect2(base, Vector2.ONE * ChunkBuilder.SIZE)) if town else []
+			var stems := {tree = out.trees}
+			for what: String in ["shrub", "bloom", "sunflower"]:
+				stems[what] = [out.shore.items.get(what, PackedFloat32Array())] if out.has("shore") else []
+			for what: String in stems:
+				for list: PackedFloat32Array in stems[what]:
+					for k in range(0, list.size(), 16):
+						var p := base + Vector2(list[k + 3], list[k + 11])
+						seen[what] = int(seen.get(what, 0)) + 1
+						if net.room(p) < 0.0:
+							in_way += 1
+							if OS.get_environment("WHERE") != "": print("  %s %.2f in a way at %s" % [what, net.room(p), p])
+						in_house += int(Things.inside_house(p, walls) >= 0)
+	ok("plants of every kind %s" % seen, seen.size() == 4 and seen.values().min() > 20)
+	ok("none in a way (%d) or a house (%d)" % [in_way, in_house], in_way == 0 and in_house == 0)

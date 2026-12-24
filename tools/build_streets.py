@@ -25,6 +25,7 @@ OPEN = {48918573}             # footways one can cycle although the map does not
 FAST = {"motorway", "trunk", "motorway_link", "trunk_link"}
 LOOSE = {"gravel", "fine_gravel", "compacted", "unpaved", "ground", "dirt", "earth", "grass", "sand", "pebblestone", "mud"}
 STONES = {"sett", "cobblestone", "unhewn_cobblestone", "paving_stones"}
+FIELDS = {"farmland", "orchard", "plant_nursery", "vineyard", "forest"}
 ONEWAY, BRIDGE, TUNNEL, RIDE, POSTS, PASSAGE = 1, 2, 4, 8, 16, 32
 YES = ("yes", "designated", "permissive", "official")
 # Bridges whose ends the terrain grid puts at the foot of the slope: from, to, half the width, [metres, height above sea level] (abutments from the survey)
@@ -90,8 +91,23 @@ def country(xz, ns, houses):
     return [(ns[a:b + 1], x) for a, b, x in out]
 
 
+def beside_fields(xz, ns, cs, tree):
+    """The cross-section without the pavement and the parked cars that were only guessed, on a side where a field begins."""
+    v = [int(x) for x in cs.split(",")] if cs else []
+    if len(v) < 11 or not v[10] & 27: return cs
+    at = [(np.array(xz[a]) * (1 - f) + np.array(xz[b]) * f, np.array(xz[b]) - np.array(xz[a])) for a, b in zip(ns, ns[1:]) if a != b for f in (.25, .75)]
+    for sign, bits in ((1, ((8, 7),)), (-1, ((16, 8),))):      # right, left
+        p = np.array([m + sign * np.array([-d[1], d[0]]) / np.hypot(*d) * 11 for m, d in at])
+        if len(p) and len(np.unique(tree.query(shapely.points(p), "intersects")[0])) > .7 * len(p):
+            for bit, i in bits:
+                if v[10] & bit: v[i] = 0; v[10] &= ~bit
+            for bit, i in ((1, 5), (2, 6)):        # nobody parks along a field lane, on neither side
+                if v[10] & bit: v[i] = 0; v[10] &= ~bit
+    return ",".join(map(str, v))
+
+
 def main(folder, terrain=None):
-    ways, water, node_id, xz, houses = {}, {}, {}, [], []
+    ways, water, node_id, xz, houses, fields = {}, {}, {}, [], [], {}
 
     def node(key, lat, lon):
         if key not in node_id:
@@ -104,6 +120,7 @@ def main(folder, terrain=None):
             if e["type"] != "way" or e["id"] in ways: continue
             if "building" in t and len(e["geometry"]) >= 6: houses.append(shapely.LineString([((e["geometry"][i + 1] - LON0) * KX, -(e["geometry"][i] - LAT0) * KZ) for i in range(0, len(e["geometry"]), 2)]))
             g = e["geometry"]
+            if t.get("landuse") in FIELDS and len(g) >= 8: fields[e["id"]] = shapely.make_valid(shapely.Polygon([((g[i + 1] - LON0) * KX, -(g[i] - LAT0) * KZ) for i in range(0, len(g), 2)]))
             if e["id"] in OPEN: t = {**t, "bicycle": "yes"}
             if t.get("waterway") in ("river", "canal"): water[e["id"]] = (t, [((g[i + 1] - LON0) * KX, -(g[i] - LAT0) * KZ) for i in range(0, len(g), 2)])
             k = t.get("highway") or t.get("railway")
@@ -156,6 +173,9 @@ def main(folder, terrain=None):
         if k in ("residential", "unclassified", "tertiary", "living_street") and t.get("cs", "").count(",") == 10 and not t["cs"].endswith(",0") and t.get("bridge", "no") == "no" and t.get("tunnel", "no") == "no":
             parts += [({**t, "lonely": x}, k, piece) for piece, x in country(xz, ns, houses[0])]
         else: parts.append((t, k, ns))
+    tree = shapely.STRtree(list(fields.values()))
+    for t, k, ns in parts:
+        if k in ("residential", "unclassified", "tertiary", "living_street") and not t.get("lonely"): t["cs"] = beside_fields(xz, ns, t.get("cs", ""), tree)
     print(sum(bool(t.get("lonely")) for t, _, _ in parts), "streets or parts of them in open country,", len(parts) - before, "cuts")
     if terrain: parts = street_room.split(parts, P, homes, ground, lambda t, k: lane(t, k) if k in CARS else 0)
     lo = P.min(0) - 1; dims = ((P.max(0) - lo) // CELL + 1).astype(int)
@@ -696,6 +716,7 @@ def even_out(Y, P, A, B, L, S, used, terrain):
     for _ in (0, 1):
         street_level.level(Y, P, A, B, L, K, H, F, used, keep, ground.at(P))
         street_level.ease(Y, A, B, L, used, before)
+    print(int((np.abs(street_level.rails(Y, P, A, B, L, K, F, ground.at(P), under)) > .3).sum()), "points of railways brought onto even slopes")
 
 
 def touching(a, A, B, cells, P, lo):

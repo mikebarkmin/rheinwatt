@@ -7,7 +7,15 @@ enum Kind {OPEN, GRASS, WOOD, WATER, HARD, FIELD, SAND, TOWN}
 const SIZE := ChunkBuilder.SIZE
 const PX := 192                    # ground picture per chunk, 0.5 m a pixel
 const CLEAR := 3.9                 # nothing solid closer than this to the middle of the road
-const FIELDS := [Color("e3c95c"), Color("a8cf57"), Color("cfa468"), Color("8cc451"), Color("d9d271")]
+## What grows on a field, as [share of 1000, colour]: the shader draws the rows. Also in tools/build_overview.py.
+const CROPS := [[230, "e3c95c"], [180, "8cc451"], [150, "5fa845"], [110, "a8cf57"], [120, "b98f63"], [70, "d8cb8d"], [50, "d9d271"], [45, "f3dd2f"], [25, "9083cf"], [20, "f0c52e"]]
+## The market gardens: lettuce, leek, cabbage, herbs, beet, soil, fleece, cut flowers.
+const GREENS := [[150, "9dcf56"], [130, "62a578"], [120, "86ba92"], [130, "4f9b3e"], [80, "7f6a78"], [90, "ab8460"], [90, "8b6b4e"], [170, "eef1ee"], [40, "d9658f"]]
+const FLEECE := Color("eef1ee")
+const BLOOMS := [Color("f3dd2f"), Color("9083cf"), Color("f0c52e"), Color("d9658f")]      # rape, phacelia, sunflowers, cut flowers
+const OUTSIDE := 600.0
+const PLOT := 430.0                # beyond the map: plots of about this size
+const MARKET := Rect2(-1500, 3450, 3500, 3500)      # Hamm, Volmerswerth and Flehe, east of the Rhine
 const WALLS := [Color("fff1d8"), Color("ffe0c4"), Color("f4f1ea"), Color("f6d9a8"), Color("e9c6b0"), Color("dfe6ee"), Color("c9785f"), Color("f2e3b3")]
 const ROOFS := [Color("d8604a"), Color("b9503f"), Color("8a5a55"), Color("5d6580"), Color("c9724f")]
 ## highway -> [width in metres, is it a street with pavements]
@@ -22,6 +30,10 @@ const SPORTS := {"tennis": "clay", "beachvolleyball": "sand", "volleyball": "san
 const FLOORS := {"clay": "cd6a44", "tartan": "c4604c", "rubber": "c4604c", "asphalt": "9a9ba4", "concrete": "b3b2ae", "paving_stones": "c3beb4", "paved": "a9a8a8", "sand": "e3cf9d", "gravel": "d2c4a4", "fine_gravel": "d2c4a4",
 	"compacted": "d2c4a4", "woodchips": "b98f63", "dirt": "bd9a6c", "ground": "bd9a6c", "unpaved": "d2c4a4", "artificial_turf": "58ab5c", "acrylic": "4f86b8", "hard": "9a9ba4", "tarmac": "9a9ba4"}
 const LOOSE := ["gravel", "fine_gravel", "compacted", "unpaved", "ground", "dirt", "earth", "grass", "sand", "pebblestone", "mud"]
+const SLENDER := [810519690, 810519691]      # tree rows like a hall: the avenue to Schloss Heltorf
+const AIRPORT := [366438007, 366438010, 375090618, 1374245105]      # its fence, see Shore._fence
+## Riding arenas of sand that the map does not have: lat, lon, length, width, heading of the length.
+const ARENAS := [[51.25717, 6.93945, 57.0, 42.0, 4.0], [51.25747, 6.93895, 60.0, 19.0, 6.0], [51.25693, 6.93870, 34.0, 42.0, 8.0], [51.25863, 6.93885, 16.0, 42.0, 4.0]]
 const STONES := ["sett", "cobblestone", "unhewn_cobblestone", "paving_stones"]
 
 var route: Route
@@ -111,7 +123,8 @@ func _init(r: Route, from: int, to: int, elements: Array, streets: Streets = nul
 					else:
 						_add_line(e.id, rings[0], broad, Color("55b9ec"), Kind.WATER, 3)
 		elif tags.get("natural") == "tree_row":
-			_along(rings[0], 9.0, func(p, _t): if _free(p): _cell(p).trees.append(p))
+			var slender := int(e.id) in SLENDER
+			_along(rings[0], 7.0 if slender else 9.0, func(p, _t): if _free(p): _cell(p)["slender" if slender else "trees"].append(p))
 		elif tags.has("barrier"):
 			_add_barrier(e.id, rings[0], tags)
 			if tags.has("landuse") or tags.has("leisure"):
@@ -124,6 +137,13 @@ func _init(r: Route, from: int, to: int, elements: Array, streets: Streets = nul
 			_add_area(e.id, tags, rings)
 	if known:
 		_add_ground(ground)
+		for i in ARENAS.size():
+			var x: Array = ARENAS[i]
+			var mid := route._project(x[0], x[1])
+			if area.has_point(mid):
+				var ahead := Vector2.UP.rotated(deg_to_rad(x[4])) * float(x[2]) / 2.0
+				var side := ahead.orthogonal().normalized() * float(x[3]) / 2.0
+				_add_arena(8.0e14 + i * 10.0, PackedVector2Array([mid + ahead + side, mid + ahead - side, mid - ahead - side, mid - ahead + side, mid + ahead + side]))
 	if net == null:
 		_match_road(roads)
 		_name_places(spots)
@@ -135,7 +155,7 @@ func _cell(p: Vector2) -> Dictionary:
 
 func _at(k: Vector2i) -> Dictionary:
 	if not cells.has(k):
-		cells[k] = {areas = [], lines = [], houses = [], trees = PackedVector2Array(), lamps = PackedVector2Array(), walls = [], stops = [], pois = [], fences = [], brooks = [], water = [], items = [], strokes = [], slabs = [], piers = [], decks = [], hedges = [], stages = [], wires = []}
+		cells[k] = {areas = [], lines = [], houses = [], trees = PackedVector2Array(), slender = PackedVector2Array(), lamps = PackedVector2Array(), walls = [], stops = [], pois = [], fences = [], brooks = [], water = [], items = [], strokes = [], slabs = [], piers = [], decks = [], hedges = [], stages = [], wires = []}
 	return cells[k]
 
 
@@ -230,7 +250,7 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 		"construction", "brownfield", "landfill", "quarry": look = [0, Color("cdbd9c"), Kind.HARD]
 		"fairground": look = [0, Color("c9bfae"), Kind.HARD]
 		"farmyard": look = [1.2, Color("c9bfae"), Kind.HARD]
-		"farmland", "vineyard", "plant_nursery": look = [1, FIELDS[int(id) % FIELDS.size()], Kind.FIELD]
+		"farmland", "vineyard", "plant_nursery": look = [1, Color("e3c95c"), Kind.FIELD]
 		"grass", "meadow", "orchard", "village_green", "recreation_ground", "park", "garden", "golf_course", "grassland", "allotments", "nature_reserve", "flowerbed": look = [2 if use not in ["park", "nature_reserve"] else 1, Color("7fd257"), Kind.GRASS]
 		"forest", "wood": look = [3, Color("8f9a55"), Kind.WOOD]      # old leaves and moss
 		"scrub", "heath", "wetland", "shrubbery": look = [2.5, Color("6fb64f"), Kind.GRASS]
@@ -272,12 +292,37 @@ func _add_area(id: float, tags: Dictionary, rings: Array) -> void:
 		var edge := Vector2.RIGHT
 		for ring in rings:
 			for i in range(1, ring.size()):
+				if id > 2.0e9 and (absf(ring[i].x - ring[i - 1].x) < 0.05 or absf(ring[i].y - ring[i - 1].y) < 0.05):
+					continue           # where build_map.py cut it
 				if ring[i].distance_squared_to(ring[i - 1]) > edge.length_squared():
 					edge = ring[i] - ring[i - 1]
 		look[1].a = (244 + roundi(fposmod(edge.angle() + PI / 2.0, PI) / (PI / 7.0)) % 7) / 255.0
-	_spread(box, "areas", [id, look[0], look[1], look[2], rings])
+		_spread(box, "areas", [id, look[0], look[1], look[2], rings, int(id) / 1000 if id > 2.0e9 else int(id), use == "plant_nursery" or MARKET.has_point(box.get_center()) and use == "farmland"])
+	else:
+		_spread(box, "areas", [id, look[0], look[1], look[2], rings])
+	if known and use == "pitch" and tags.get("sport") == "equestrian" and rings.size() == 1:
+		_fence_round(id + 0.5, rings[0])
 	if parking and rings.size() == 1:      # cars stand on them by build_ground.py, which knows these rows
 		_bays(id, rings[0])
+
+
+func _add_arena(id: float, ring: PackedVector2Array) -> void:
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	_spread(box, "areas", [id, 5.05, Color(FLOORS.sand as String), Kind.SAND, [ring]])
+	_fence_round(id + 1.0, ring)
+
+
+## Wooden rails round a riding arena, with a way in.
+func _fence_round(id: float, ring: PackedVector2Array) -> void:
+	for i in range(1, ring.size()):
+		var n := ceili(ring[i - 1].distance_to(ring[i]) / 5.0)
+		for k in n:
+			var p := ring[i - 1].lerp(ring[i], k / float(n))
+			var q := ring[i - 1].lerp(ring[i], (k + 1.0) / n)
+			if (i > 1 or k > 0) and area.has_point((p + q) / 2.0) and _free(p, 4.2) and _free(q, 4.2):
+				_cell((p + q) / 2.0).fences.append([id + i * 1.0e-3 + k * 1.0e-6, p, q, "wood", 1.2])
 
 
 ## The floor of a sports ground or playground.
@@ -432,8 +477,13 @@ func _spread(box: Rect2, list: String, what: Array) -> void:
 	var a := Vector2i((box.position / SIZE).floor())
 	var b := Vector2i((box.end / SIZE).floor())
 	if net:                    # a chunk on the border gets both squares
-		a = a.max(Vector2i((area.position / SIZE).floor()))
-		b = b.min(Vector2i((area.end / SIZE).floor()))
+		var ours := area
+		if list == "areas":    # at the edge of the map fields and woods go on as far as their outline is known
+			var all := limit()
+			ours = ours.grow_individual(OUTSIDE if area.position.x < all.position.x + 1.0 else 0.0, OUTSIDE if area.position.y < all.position.y + 1.0 else 0.0,
+				OUTSIDE if area.end.x > all.end.x - 1.0 else 0.0, OUTSIDE if area.end.y > all.end.y - 1.0 else 0.0)
+		a = a.max(Vector2i((ours.position / SIZE).floor()))
+		b = b.min(Vector2i((ours.end / SIZE).floor()))
 		for x in range(a.x, b.x + 1):
 			for y in range(a.y, b.y + 1):
 				_at(Vector2i(x, y))[list].append(what)
@@ -529,7 +579,7 @@ func _add_barrier(id: float, line: PackedVector2Array, tags: Dictionary) -> void
 			if _free(p, 4.2) and _free(q, 4.2) and _free((p + q) / 2.0, 4.2):      # a way may slip through between the ends
 				var number := id + i * 1.0e-3 + k * 1.0e-6
 				if known and kind == "fence":
-					_cell((p + q) / 2.0).fences.append([number, p, q, cages.get(int(id), "") if cages.get(int(id), "") == "cage" or not tags.has("fence_type") else tags.fence_type, tall])
+					_cell((p + q) / 2.0).fences.append([number, p, q, "airport" if int(id) in AIRPORT else cages.get(int(id), "") if cages.get(int(id), "") == "cage" or not tags.has("fence_type") else tags.fence_type, tall])
 				else:
 					_cell((p + q) / 2.0).walls.append([number, p, q, tall, look[1], look[2]])
 
@@ -670,7 +720,7 @@ func _add_stop(id: float, p: Vector2, name: String) -> void:
 
 ## Everything the given stretches know about a chunk, each thing once.
 static func gather(lands: Array, key: Vector2i) -> Dictionary:
-	var out := {areas = [], lines = [], houses = [], trees = PackedVector2Array(), lamps = PackedVector2Array(), walls = [], stops = [], pois = [], fences = [], brooks = []}
+	var out := {areas = [], lines = [], houses = [], trees = PackedVector2Array(), slender = PackedVector2Array(), lamps = PackedVector2Array(), walls = [], stops = [], pois = [], fences = [], brooks = []}
 	for list: String in ["water", "items", "strokes", "slabs", "piers", "decks", "hedges", "stages", "wires"]:
 		out[list] = []
 	var seen := {}
@@ -688,7 +738,7 @@ static func gather(lands: Array, key: Vector2i) -> Dictionary:
 				if not seen.has(id):
 					seen[id] = true
 					out[list].append(x)
-		for list in ["trees", "lamps"]:
+		for list in ["trees", "slender", "lamps"]:
 			for p: Vector2 in c[list]:
 				if not seen.has(p):
 					seen[p] = true
@@ -704,13 +754,105 @@ static func paint(key: Vector2i, found: Dictionary) -> Array[Image]:
 	var list: Array = found.areas + found.lines
 	list.sort_custom(func(a, b): return a[1] < b[1] if a[1] != b[1] else a[0] < b[0])
 	for x in list:
-		_fill(look, kinds, base, x[4], x[2], x[3])
+		if x[3] == Kind.FIELD:
+			_sow(look, kinds, base, x)
+		else:
+			_fill(look, kinds, base, x[4], x[2], x[3])
 	for w: Array in found.get("water", []):      # a sheet of its own, see Shore: here only so that nothing grows on it
 		_fill(null, kinds, base, w[3], Color.WHITE, Kind.WATER)
 	return [look, kinds]
 
 
-static func _fill(look: Variant, kinds: Image, base: Vector2, rings: Array, c: Color, kind: int) -> void:
+## The square that tools/build_map.py cut out.
+static func limit() -> Rect2:
+	var a := Streets.project(51.37, 6.56)
+	return Rect2(a, Streets.project(51.17, 6.976) - a)
+
+
+## Beyond the map the land goes on as invented fields, meadows and woods, so that it does not end in a line. Also in tools/build_overview.py.
+static func beyond(key: Vector2i, found: Dictionary) -> void:
+	var here := Rect2(Vector2(key) * SIZE, Vector2.ONE * SIZE)
+	var known_land := limit()
+	if known_land.encloses(here):
+		return
+	var rim := PackedVector2Array([known_land.position, Vector2(known_land.end.x, known_land.position.y), known_land.end, Vector2(known_land.position.x, known_land.end.y)])
+	var corner := func(x: int, y: int) -> Vector2: return Vector2(x + (dice(x, y, 1) - 500) * 0.0005, y + (dice(x, y, 2) - 500) * 0.0005) * PLOT
+	var from := Vector2i((here.position / PLOT).floor()) - Vector2i.ONE
+	for x in range(from.x, from.x + 4):
+		for y in range(from.y, from.y + 4):
+			var ring := PackedVector2Array([corner.call(x, y), corner.call(x + 1, y), corner.call(x + 1, y + 1), corner.call(x, y + 1)])
+			var luck := dice(x, y, 3)
+			for part: PackedVector2Array in Geometry2D.clip_polygons(ring, rim):
+				if luck < 620:
+					found.areas.append([-1.0 - luck, -1.0, Color(Color("e3c95c"), (244 + luck % 7) / 255.0), Kind.FIELD, [part], luck, false])
+				elif luck < 800:
+					found.areas.append([-1.0 - luck, -1.0, Color("7fd257"), Kind.GRASS, [part]])
+				else:
+					found.areas.append([-1.0 - luck, -1.0, Color("8f9a55"), Kind.WOOD, [part]])
+
+
+## A number below 1000 for a place on a grid; the same in tools/build_overview.py.
+static func dice(a: int, b: int, c: int) -> int:
+	var h := ((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) & 0x7fffffff
+	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
+	return (h >> 8) % 1000
+
+
+static func crop(list: Array, luck: int) -> Color:
+	for x: Array in list:
+		luck -= x[0]
+		if luck < 0:
+			return Color(x[1] as String)
+	return Color(list[0][1] as String)
+
+
+## The parcels of a field side by side, each with a crop of its own. x: as made by _add_area.
+static func _sow(look: Image, kinds: Image, base: Vector2, x: Array) -> void:
+	var tone: Color = x[2]
+	var start: int = x[5]
+	var market: bool = x[6]
+	var way := (roundi(tone.a * 255.0) - 244) * PI / 7.0
+	var u := Vector2.from_angle(way)           # across the rows
+	var v := Vector2(-u.y, u.x)
+	var frame := PackedVector2Array([base, base + Vector2(SIZE, 0), base + Vector2(SIZE, SIZE), base + Vector2(0, SIZE)])
+	var rings := []
+	var boxes: Array[Rect2] = []        # of the rings, across and along the rows
+	for ring: PackedVector2Array in x[4]:
+		for part: PackedVector2Array in Geometry2D.intersect_polygons(ring, frame):
+			var around := Rect2(Vector2(part[0].dot(u), part[0].dot(v)), Vector2.ZERO)
+			for p in part:
+				around = around.expand(Vector2(p.dot(u), p.dot(v)))
+			rings.append(part)
+			boxes.append(around)
+	if rings.is_empty():
+		return
+	_fill(null, kinds, base, rings, tone, Kind.FIELD)
+	var box := boxes[0]
+	for around in boxes:
+		box = box.merge(around)
+	var wide := 17.0 if market else 130.0
+	var long := 190.0 if market else 460.0
+	var edge := func(k: int) -> float: return (k + (dice(k, start, 5) - 500) * 0.0007) * wide
+	for k in range(floori(box.position.x / wide) - 1, floori(box.end.x / wide) + 2):
+		var a: float = edge.call(k)
+		var b: float = edge.call(k + 1)
+		if b < box.position.x or a > box.end.x:
+			continue
+		var shift := dice(k, start, 9) * 0.001 * long
+		for m in range(floori((box.position.y - shift) / long), floori((box.end.y - shift) / long) + 1):
+			var c := m * long + shift
+			var lot := PackedVector2Array([u * a + v * c, u * b + v * c, u * b + v * (c + long), u * a + v * (c + long)])
+			var paint := crop(GREENS if market else CROPS, dice(k, m, start))
+			paint.a = tone.a if paint != FLEECE else tone.a - 8.0 / 255.0
+			var inside := []
+			for i in rings.size():
+				if boxes[i].intersects(Rect2(a, c, b - a, long)):
+					inside.append_array(Geometry2D.intersect_polygons(rings[i] as PackedVector2Array, lot))
+			if not inside.is_empty():
+				_fill(look, null, base, inside, paint, Kind.FIELD)
+
+
+static func _fill(look: Variant, kinds: Variant, base: Vector2, rings: Array, c: Color, kind: int) -> void:
 	var frame := PackedVector2Array([base, base + Vector2(SIZE, 0), base + Vector2(SIZE, SIZE), base + Vector2(0, SIZE)])
 	var edges := []
 	var top := float(PX)
@@ -745,7 +887,8 @@ static func _fill(look: Variant, kinds: Image, base: Vector2, rings: Array, c: C
 			if x1 > x0:
 				if look:
 					(look as Image).fill_rect(Rect2i(x0, y, x1 - x0, 1), c)
-				kinds.fill_rect(Rect2i(x0, y, x1 - x0, 1), tone)
+				if kinds:
+					(kinds as Image).fill_rect(Rect2i(x0, y, x1 - x0, 1), tone)
 
 
 # --- building meshes

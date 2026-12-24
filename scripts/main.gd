@@ -52,7 +52,7 @@ func _ready() -> void:
 	ui.sprint.pressed.connect(_sprint)
 	ui.bike_picked.connect(set_bike)
 	ui.figure_picked.connect(set_figure)
-	ui.outfit_button.pressed.connect(func() -> void: ui.wardrobe.open(rider.outfit))
+	ui.outfit_button.pressed.connect(func() -> void: ui.wardrobe.open(rider.outfit, rider.who))
 	ui.wardrobe.changed.connect(set_outfit)
 	ui.wardrobe.closed.connect(_leave_wardrobe)
 	ui.real_toggled.connect(world.set_real)

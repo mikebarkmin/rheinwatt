@@ -2,6 +2,7 @@
 
   pip install numpy
   python tools/build_trees.py CACHE_FOLDER city/map
+  python tools/build_trees.py mend city/map          only corrects the file that is there, without downloads
 
 Source: Landeshauptstadt Düsseldorf, Vermessungs- und Katasteramt, Datenlizenz Deutschland Zero 2.0
 (https://duesseldorf.virtualcitymap.de, layer "Bäume im öffentlichen Raum"). About 250 small files, fetched one by one.
@@ -99,6 +100,25 @@ def plane(x, y, z):                                # earth-centred to city metre
     return math.radians(math.degrees(math.atan2(y, x)) - LON0) * R * math.cos(math.radians(LAT0)), -math.radians(math.degrees(lat) - LAT0) * R
 
 
+def mend(a):
+    """Slips in the register: heights typed ten times too high."""
+    slip = (a[:, 2] >= 15) & (a[:, 2] >= 14 * a[:, 3])
+    a[slip, 2] /= 10
+    print(slip.sum(), "heights corrected")
+    return a
+
+
+def save(a, folder):
+    with open(os.path.join(folder, "trees.bin"), "wb") as f:
+        f.write(b"CTRE" + struct.pack("<I", len(a)) + a[:, :4].astype("<f4").tobytes() + a[:, 4].astype("u1").tobytes())
+
+
+def again(folder):
+    """Applies mend() to the file that is there."""
+    b = open(os.path.join(folder, "trees.bin"), "rb").read(); n = struct.unpack("<I", b[4:8])[0]
+    save(mend(np.c_[np.frombuffer(b, "<f4", n * 4, 8).reshape(-1, 4).astype(float), np.frombuffer(b, "u1", n, 8 + 16 * n)]), folder)
+
+
 def main(cache, folder):
     os.makedirs(cache, exist_ok=True)
     seen, rows, count = set(), [], collections.Counter()
@@ -112,10 +132,9 @@ def main(cache, folder):
             k = next((k for k, r in KINDS if re.search(r, s)), 2 if typ == "Nadelbaum" else 0)
             high = high if 1.5 < high < 50 else 8.0; crown = crown if .8 < crown < 35 else high * .5
             rows.append((*plane(x, y, z), high, crown, k))
-    a = np.array(rows)
+    a = mend(np.array(rows))
     print(len(a), "trees", count.most_common(5), "x", a[:, 0].min(), a[:, 0].max(), "z", a[:, 1].min(), a[:, 1].max(), "median height, crown", np.median(a[:, 2]), np.median(a[:, 3]), "kinds", np.bincount(a[:, 4].astype(int)))
-    with open(os.path.join(folder, "trees.bin"), "wb") as f:
-        f.write(b"CTRE" + struct.pack("<I", len(a)) + a[:, :4].astype("<f4").tobytes() + a[:, 4].astype("u1").tobytes())
+    save(a, folder)
 
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": again(sys.argv[2]) if sys.argv[1] == "mend" else main(*sys.argv[1:3])

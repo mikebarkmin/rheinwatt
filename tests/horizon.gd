@@ -44,6 +44,12 @@ func _init() -> void:
 	ok("the fullest square has %d corners, the slowest took %.0f ms on a worker" % [most, slow], most < 40000)
 	ok("no broken corners", clean)
 	far.free()
+	var rim := OsmLand.limit()
+	var inside := {areas = []}
+	var past := {areas = []}
+	OsmLand.beyond(Vector2i((rim.get_center() / OsmLand.SIZE).floor()), inside)
+	OsmLand.beyond(Vector2i(((rim.end + Vector2(300, -3000)) / OsmLand.SIZE).floor()), past)
+	ok("the land goes on past the edge of the map (%d plots) and none lies on it" % past.areas.size(), inside.areas.is_empty() and past.areas.size() > 0)
 	print("OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 
@@ -55,7 +61,7 @@ func _same_look(city: Variant, spot: Vector2) -> void:
 	for h: Dictionary in city.houses(Rect2(spot, Vector2.ZERO).grow(200.0)):
 		var o := Houses._take(h, Transform3D(), height)
 		if o == null: continue
-		Houses._measured(o, Transform3D())
+		Houses._measured(o, Transform3D(), height)
 		all.append(o)
 		for x in range(floori(o.box.position.x / 16.0), floori(o.box.end.x / 16.0) + 1):
 			for y in range(floori(o.box.position.y / 16.0), floori(o.box.end.y / 16.0) + 1):

@@ -75,15 +75,18 @@ func _init() -> void:
 	Cyclist.folder = ""
 
 
-## Everybody wears their own colour and something else.
+## Everybody wears their own colour and something else, and has their own face.
 func _outfit(i: int) -> Dictionary:
 	var c: String = COLORS[i].to_html(false)
 	return [
-		{"helmet": {"model": "urban", "colors": [c, "ffffff", "3a4058"]}, "jersey": {"model": "loose", "colors": [c, "3a4058", "ffffff"], "pattern": "plain"},
+		{"hair": {"model": "curls", "colors": ["221d2e"]}, "eyes": {"colors": ["8a5028"]}, "glasses": {"model": "round", "colors": ["c99a52", "5a3a2a"]},
+			"helmet": {"model": "urban", "colors": [c, "ffffff", "3a4058"]}, "jersey": {"model": "loose", "colors": [c, "3a4058", "ffffff"], "pattern": "plain"},
 			"bibs": {"model": "loose", "colors": ["3a4058", c, "ffffff"]}, "gloves": {"model": "none"}, "shoes": {"model": "lace", "colors": ["ffffff", c]}},
-		{"helmet": {"model": "vented", "colors": [c, c, "ffffff"]}, "jersey": {"model": "short", "colors": [c, "ffffff", "26305e"], "pattern": "hoops"},
+		{"hair": {"model": "braids", "colors": ["f0c860"]}, "eyes": {"colors": ["3a9a3c"]},
+			"helmet": {"model": "vented", "colors": [c, c, "ffffff"]}, "jersey": {"model": "short", "colors": [c, "ffffff", "26305e"], "pattern": "hoops"},
 			"bibs": {"model": "knee", "colors": ["26305e", c, "ffffff"]}, "gloves": {"model": "long", "colors": ["26305e", c]}, "shoes": {"model": "road", "colors": ["ffffff", c]}},
-		{"helmet": {"model": "aero", "colors": [c, "3a4058", "ffffff"]}, "jersey": {"model": "long", "colors": ["3a4058", c, "ffffff"], "pattern": "stripe"},
+		{"hair": {"model": "undercut", "colors": ["9aa3b8"]}, "eyes": {"colors": ["c83c78"]}, "glasses": {"model": "shield", "colors": ["ffffff", "d0489a"]},
+			"helmet": {"model": "aero", "colors": [c, "3a4058", "ffffff"]}, "jersey": {"model": "long", "colors": ["3a4058", c, "ffffff"], "pattern": "stripe"},
 			"bibs": {"model": "shorts", "colors": ["3a4058", c, "3a4058"]}, "gloves": {"model": "short", "colors": ["3a4058", c]}, "shoes": {"model": "cover", "colors": [c, "ffffff"]}},
 	][i]
 

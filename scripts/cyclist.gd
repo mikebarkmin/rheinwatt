@@ -16,7 +16,7 @@ var outfit := {}                      # what the rider wears, see RiderKit.outfi
 var kit: Dictionary                   # the bike's entry in BikeKit.BIKES
 var grips := {}                       # side -> where the hand rests
 var head := Node3D.new()
-var tail := Node3D.new()              # ponytail, sways
+var tails: Array[Node3D] = []         # what hangs from the hair, sways
 var body: Array[Node3D] = []          # hidden in first person
 var skeleton := Skeleton3D.new()      # bones as in RiderKit.rest
 var wheels: Array[Node3D] = []
@@ -153,12 +153,22 @@ func _build_rider() -> void:
 	add_child(head)
 	head.position = P(RiderKit.HEAD.x, RiderKit.HEAD.y)
 	head.rotation.x = -0.04
-	RiderKit.build(who, who + "_head", head)
+	RiderKit.build(who, who + "_head", head, "eyes", outfit)
+	RiderKit.build(who, RiderKit.file(who, outfit, "hair"), head, "hair", outfit)
+	if outfit.glasses.model != "none": RiderKit.build(who, "%s_glasses_%s" % [who, outfit.glasses.model], head, "glasses", outfit)
 	RiderKit.build(who, RiderKit.file(who, outfit, "helmet"), head, "helmet", outfit)
 	if RiderKit.WEAR.helmet[outfit.helmet.model].straps: RiderKit.build(who, who + "_straps", head)
-	head.add_child(tail)
-	tail.position = RiderKit.TIE
-	if RiderKit.RIDERS[who].tail: RiderKit.build(who, who + "_tail", tail)
+	var hair: Dictionary = RiderKit.WEAR.hair[RiderKit.hair_style(who, outfit)]
+	if not hair.has("tail"): return
+	for s: int in [1, -1] if hair.has("pair") else [1]:
+		var tail := Node3D.new()
+		head.add_child(tail)
+		tail.position = hair.at * Vector3(s, 1, 1)
+		tails.append(tail)
+		var hangs := RiderKit.build(who, RiderKit.file(who, outfit, "hair", "tail"), tail, "hair", outfit)
+		hangs.scale.x = s
+		if s < 0:      # the same materials for both
+			for k in hangs.mesh.get_surface_count(): hangs.set_surface_override_material(k, tails[0].get_child(0).get_surface_override_material(k))
 
 
 func set_first_person(on: bool) -> void:
@@ -172,7 +182,7 @@ func pose(crank: float, wheel: float) -> void:
 	for w in wheels:
 		w.rotation.x = -wheel
 	cranks.rotation.x = -crank
-	tail.rotation = Vector3(0.10 * sin(crank * 2.0), 0, 0.16 * sin(crank))
+	for t in tails: t.rotation = Vector3(0.10 * sin(crank * 2.0), 0, 0.16 * sin(crank)) * RiderKit.WEAR.hair[RiderKit.hair_style(who, outfit)].sway
 	for i in 2:
 		var s: int = [-1, 1][i]
 		var a := crank + (PI if i == 0 else 0.0)

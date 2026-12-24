@@ -2,12 +2,18 @@ extends SceneTree
 ## Contact sheets of the wardrobe, to check new clothes:
 ##   godot --path . -s tools/outfit_shots.gd -- OUT_DIR SHEET[,SHEET]
 ## Sheets: helmet, jersey, bibs, gloves, shoes (every model on both riders), pedal (all jerseys and bibs through a turn of the cranks), pattern, close, group, down (at the legs, from the eyes), knees (the hollow of the knee, from behind)
+## and for the head: hair, glasses (every model on both riders), hats (every hair style under every helmet), colours (hair and eyes), sway (hanging hair), face (glasses from close by)
 ## BIKE=cross in the environment takes the other bike.
 const TILE := Vector2i(400, 400)
+static var HAT := OS.get_environment("HAT") if OS.has_environment("HAT") else "vented"
+static var HAIR := OS.get_environment("HAIR") if OS.has_environment("HAIR") else ""
 const EYES := {        # from, to, field of view
 	"front": [Vector3(0.75, 1.55, -2.6), Vector3(0, 0.95, -0.15), 36.0], "side": [Vector3(3.0, 1.1, -0.2), Vector3(0, 0.92, -0.12), 36.0], "back": [Vector3(-1.1, 1.75, 2.5), Vector3(0, 0.98, -0.1), 34.0],
 	"belly": [Vector3(1.4, 0.75, -1.5), Vector3(0, 1.1, -0.15), 34.0],
 	"head": [Vector3(0.55, 1.75, -1.35), Vector3(0, 1.70, -0.33), 26.0], "head side": [Vector3(1.2, 1.72, -0.25), Vector3(0, 1.69, -0.29), 26.0], "head back": [Vector3(-0.6, 1.95, 0.75), Vector3(0, 1.69, -0.29), 26.0],
+	"hair front": [Vector3(0, 1.62, -1.35), Vector3(0, 1.62, -0.33), 26.0], "hair behind": [Vector3(0, 1.85, 1.0), Vector3(0, 1.55, -0.2), 28.0], "hair far": [Vector3(1.5, 1.6, -0.9), Vector3(0, 1.5, -0.25), 30.0],
+	"face": [Vector3(0, 1.64, -1.3), Vector3(0, 1.635, -0.4), 17.0], "face half": [Vector3(0.75, 1.68, -1.05), Vector3(0, 1.635, -0.4), 17.0],
+	"face side": [Vector3(1.0, 1.64, -0.42), Vector3(0, 1.635, -0.37), 17.0], "face above": [Vector3(0.45, 2.0, -1.1), Vector3(0, 1.635, -0.4), 17.0],
 	"hand": [Vector3(0.55, 1.25, -1.05), Vector3(0.2, 0.95, -0.55), 26.0], "hand top": [Vector3(0.12, 1.5, -0.35), Vector3(0.18, 0.93, -0.58), 34.0], "hand out": [Vector3(0.95, 1.05, -0.45), Vector3(0.2, 0.96, -0.5), 26.0],
 	"foot": [Vector3(0.9, 0.42, -0.65), Vector3(0.1, 0.33, -0.1), 34.0], "foot in": [Vector3(1.0, 0.45, 0.45), Vector3(0.1, 0.33, -0.05), 34.0], "foot top": [Vector3(0.35, 0.95, -0.75), Vector3(0.1, 0.33, -0.12), 34.0],
 	"legs": [Vector3(1.7, 0.75, -1.3), Vector3(0, 0.72, -0.05), 32.0], "legs back": [Vector3(1.2, 0.8, 1.6), Vector3(0, 0.75, 0.0), 32.0],
@@ -94,6 +100,38 @@ func _run() -> void:
 					for m: String in ["long", "loose", "vest"]:
 						for eye: String in ["waist", "neck", "back close", "cuffs"]: _shot(eye, who, {"jersey": {"model": m}, "gloves": {"model": ["none", "long", "winter"][["long", "loose", "vest"].find(m)]}})
 					await _sheet("%s/close_%s.jpg" % [args[0], who], 4)
+			"hair":
+				for who: String in RiderKit.RIDERS:
+					for m: String in RiderKit.WEAR.hair:
+						for eye: String in ["hair front", "head", "head side", "head back", "hair behind", "hair far"]: _shot(eye, who, {"hair": {"model": m}, "helmet": {"model": HAT}}, 0.9, m)
+					await _sheet("%s/hair_%s.jpg" % [args[0], who], 6)
+			"hats":
+				for who: String in RiderKit.RIDERS:
+					for eye: String in ["head", "head side", "head back"]:
+						for m: String in RiderKit.WEAR.hair:
+							for h: String in RiderKit.WEAR.helmet: _shot(eye, who, {"hair": {"model": m}, "helmet": {"model": h}}, 0.9, m)
+						await _sheet("%s/hats_%s_%s.jpg" % [args[0], who, eye.replace(" ", "_")], 5)
+			"face":
+				for who: String in RiderKit.RIDERS:
+					for m: String in RiderKit.WEAR.glasses.keys().slice(1):
+						for eye: String in ["face", "face half", "face side", "face above"]: _shot(eye, who, {"glasses": {"model": m}, "hair": {"model": HAIR}}, 0.9, m)
+					await _sheet("%s/face_%s.jpg" % [args[0], who], 4)
+			"glasses":
+				for who: String in RiderKit.RIDERS:
+					for m: String in RiderKit.WEAR.hair:
+						for g: String in RiderKit.WEAR.glasses.keys().slice(1): _shot("head", who, {"glasses": {"model": g}, "hair": {"model": m}}, 0.9, "%s %s" % [m, g])
+					await _sheet("%s/glasses_%s.jpg" % [args[0], who], 4)
+			"colours":
+				for k in RiderKit.HAIR_PALETTE.size():
+					var who: String = RiderKit.RIDERS.keys()[k % 2]
+					_shot("face", who, {"hair": {"model": RiderKit.WEAR.hair.keys()[k % 8], "colors": [RiderKit.HAIR_PALETTE[k]]}, "eyes": {"colors": [RiderKit.EYE_PALETTE[k % RiderKit.EYE_PALETTE.size()]]}})
+				await _sheet(args[0] + "/colours.jpg", 4)
+			"sway":
+				for who: String in RiderKit.RIDERS:
+					for m: String in RiderKit.WEAR.hair:
+						if not RiderKit.WEAR.hair[m].has("tail"): continue
+						for k in 6: _shot("hair behind" if k % 2 else "hair far", who, {"hair": {"model": m}, "jersey": {"model": RiderKit.WEAR.jersey.keys()[k % 4]}}, k * TAU / 6, m)
+				await _sheet(args[0] + "/sway.jpg", 6)
 			"pattern":
 				for m: String in ["short", "long", "loose"]:
 					for p: String in RiderKit.PATTERNS: _shot("front" if m != "loose" else "back", "woman" if m != "long" else "man", {"jersey": {"model": m, "pattern": p, "colors": ["ffd23e", "1fae9b", "3a4058"]}}, 0.9, p)

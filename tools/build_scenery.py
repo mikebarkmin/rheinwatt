@@ -1,7 +1,7 @@
 """Estimate garden and park trees and identify industrial structures offline.
 Run from the project root after build_city, build_map and build_trees.
 Uses build_city's dependencies and the cached NRW images from aerial.py.
-No imagery goes into the pack. Fields and sports pitches stay open.
+No imagery goes into the pack. Fields and sports pitches stay open, but the rows of trees along their edges are kept.
 """
 import gzip
 import json
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 import zstandard
 import aerial
 from build_city import KX, KZ, LAT0, LON0, unpack_houses, _houses_of
@@ -58,7 +59,10 @@ def masks():
     plots = Image.new("L", (W, H), 3)      # 1 homes, 2 parks, 3 open land: belts beside roads, orchards, meadows with trees
     blocked = Image.new("1", plots.size)
     works = Image.new("L", plots.size)
-    plant, avoid, industry = map(ImageDraw.Draw, (plots, blocked, works))
+    strict = Image.new("1", plots.size)    # yards, schools, fields: only where the photo shows a closed crown
+    crops = Image.new("1", plots.size)
+    shrubs = Image.new("1", plots.size)
+    plant, avoid, industry, sure, corn, bushes = map(ImageDraw.Draw, (plots, blocked, works, strict, crops, shrubs))
     bunkers = Image.new("1", plots.size)
     sand = ImageDraw.Draw(bunkers)
     # Specific building tags take precedence over a site's general land use.
@@ -83,7 +87,7 @@ def masks():
                 continue
             use = t.get("landuse") or t.get("natural") or t.get("leisure")
             if "highway" in t or "railway" in t or "waterway" in t or use == "tree_row":
-                avoid.line(line, 1, 7 if t.get("highway") in ("trunk","primary","secondary","motorway") or use == "tree_row" else 4)
+                avoid.line(line, 1, 7 if t.get("highway") in ("trunk","primary","secondary","motorway") or use == "tree_row" else 3 if t.get("highway") in ("path","footway","cycleway","track","bridleway","steps") else 4)
             if len(line) < 4 or line[0] != line[-1]:
                 continue
             if t.get("golf") == "bunker":
@@ -104,10 +108,15 @@ def masks():
                     if len(hole) > 2:
                         avoid.polygon(hole, 1)
             if ("building" in t or "building:part" in t or "aeroway" in t or "highway" in t
-                or t.get("amenity") in ("parking","school","hospital","fuel","place_of_worship")
-                or use in ("water","basin","wood","forest","pitch","track","playground","pool","swimming_pool",
-                           "industrial","commercial","retail","farmland","railway","construction","parking","allotments","greenhouse_horticulture","plant_nursery")):
+                or t.get("amenity") in ("parking","fuel")
+                or use in ("water","basin","wood","forest","pitch","track","playground","pool","swimming_pool","parking","greenhouse_horticulture")):
                 avoid.polygon(line, 1)
+            if t.get("amenity") in ("school","hospital","place_of_worship") or use in ("industrial","commercial","retail","railway","construction","allotments"):
+                sure.polygon(line, 1)
+            if use in ("farmland", "plant_nursery"):
+                corn.polygon(line, 1)
+            if use == "scrub":
+                bushes.polygon(line, 1)
     for line, kind in buildings:
         industry.polygon(line, kind)
     with (MAP/"trees.bin").open("rb") as f:
@@ -115,7 +124,12 @@ def masks():
         n, = struct.unpack("<I", f.read(4))
         for x,z,_,width in np.fromfile(f, "<f4", n*4).reshape(-1,4).tolist():
             avoid.circle(pixel(x,z), max(3, width/4+1), 1)
-    return plots, blocked, works, bunkers
+    # A row of trees stands on the edge of a field, never further in.
+    field = np.asarray(crops)
+    core = ndimage.binary_erosion(field, iterations=8)
+    blocked = Image.fromarray(np.asarray(blocked) | core)
+    strict = Image.fromarray(np.asarray(strict) | field)
+    return plots, blocked, works, bunkers, strict, shrubs
 
 
 def classify(h, zone):
@@ -155,45 +169,74 @@ def survey(blocked, works, bunkers):
     return labels
 
 
-def trees(plots, blocked):
+def canopy(photo):
+    """Where the photo (1 m a pixel) shows crowns: green, darker than a meadow and rough. Photos taken in spring are paler."""
+    rgb = np.asarray(photo.convert("RGB").resize((1000,1000)), dtype=np.float32)
+    light = rgb.mean(2)
+    shade = ndimage.uniform_filter(light, 7)
+    grain = np.sqrt(np.maximum(ndimage.uniform_filter(light*light, 7) - shade*shade, 0))
+    r,g,b = (ndimage.uniform_filter(rgb[:,:,i], 7) for i in range(3))
+    green = g - (r+b)/2
+    leaves = (shade < 105) & (grain > 9) & (green > 3) & (r-b > -22) | (shade < 130) & (grain > 13) & (green > 4.5)
+    leaves = ndimage.binary_opening(leaves, iterations=3)
+    # Shares of 9 and 15 m squares, then 2 m a pixel like the masks. In mapped scrub only lawns, sand and water are bare.
+    thicket = (shade > 45) & (shade < 135) & (grain > 6) & ((green < 6) | leaves)
+    return [ndimage.uniform_filter(m.astype(np.float32), n)[1::2,1::2] for m,n in ((leaves,9),(leaves,15),(thicket,9))]
+
+
+def trees(plots, blocked, strict, shrubs):
     rng = np.random.default_rng(42)
     spots = []
     for i in range(-13,16):
         for j in range(-14,8):
             x0,z0 = pixel(i*1000,j*1000)
             box = x0,z0,x0+500,z0+500
-            land = np.asarray(plots.crop(box))
-            if not land.any():
-                continue
             # One jittered candidate per 12 m square. Prefer dark, textured
             # patches to lawns. Shadows can also be dark, so exclude walls.
             path = Path(aerial.path(i,j))
             if not path.exists():
                 continue
+            land = np.asarray(plots.crop(box))
+            free = ~np.asarray(blocked.crop(box),dtype=bool)
+            only = np.asarray(strict.crop(box),dtype=bool)
+            bush = np.asarray(shrubs.crop(box),dtype=bool)
             with Image.open(path) as photo:
                 photo.draft("RGB", (1000,1000))
                 rgb = np.asarray(photo.convert("RGB").resize((100,100)), dtype=np.float32)
                 green = rgb[:,:,1] - (rgb[:,:,0]+rgb[:,:,2]) / 2
                 grey = np.asarray(photo.convert("L").resize((1000,1000)), dtype=np.float32)
+                leaves,closed,thicket = canopy(photo)
             patches = grey.reshape(100,10,100,10)
             shade = patches.mean((1,3))
             grain = patches.std((1,3))
+            dense = (closed > np.where(land == 1, 0.6, 0.7)) | only | bush      # planted closer, below
             z,x = np.mgrid[1:498:6,1:498:6]
             z,x = (a+rng.integers(0,4,a.shape) for a in (z,x))
             k = land[z,x]
-            keep = (k>0) & ~np.asarray(blocked.crop(box),dtype=bool)[z,x]
-            keep &= (shade[z//5,x//5] < 132) & (grain[z//5,x//5] > 9)
+            keep = (shade[z//5,x//5] < 132) & (grain[z//5,x//5] > 9)
             keep &= (green[z//5,x//5] > 3) | (shade[z//5,x//5] < 82)
-            # Open land needs clearer signs: a crown is darker, greener and rougher than a meadow, and seldom stands alone in the photo.
-            crown = (shade < 112) & (grain > 11) & (green > 4)
-            keep &= (k != 3) | crown[z//5,x//5]
+            # Open land needs clearer signs, and so do gardens, unless the photo is from the winter.
+            gardens = (land == 1) | (land == 2)
+            winter = gardens.any() and leaves[gardens].mean() < 0.08
+            keep &= (k != 3) & (winter | (closed[z,x] > 0.1))
+            sure = leaves[z,x] > 0.55
+            keep = (keep | sure) & (k>0) & free[z,x] & ~dense[z,x]
+            k = np.where(sure & (k == 1), 8, k)
             for u,v,park in zip(x[keep],z[keep],k[keep]):
                 spots.append((i*1000+int(u)*2+1,j*1000+int(v)*2+1, int(park)))
+            # Belts, strips of wood beside roads and scrub: one per 8 m square.
+            z,x = np.mgrid[0:500:4,0:500:4]
+            z,x = (a+rng.integers(0,3,a.shape) for a in (z,x))
+            keep = np.where(bush[z,x], thicket[z,x] > 0.4, leaves[z,x] > 0.5) & dense[z,x] & free[z,x]
+            for u,v,wild in zip(x[keep],z[keep],bush[z,x][keep]):
+                spots.append((i*1000+int(u)*2+1,j*1000+int(v)*2+1, 7 if wild else 6))
     return spots
 
 
 def pack(spots):
-    """Chunks of x, z in metres and the kind: 1 home, 2 park, 3 open land, 4 a giant, 5 a row set by hand that may stand close to a street."""
+    """Chunks of x, z in metres and the kind: 1 home, 2 park, 3 open land, 4 a giant, 5 a row set by hand that may stand close to a street,
+    6 a belt or a strip of wood, also on the edge of a field or a yard, 7 scrub,
+    8 as 1, but so clear in the photo that it may stand on paved ground."""
     # Signed chunk coordinates, count, then three bytes per tree (local x, z, kind).
     chunks = {}
     for x,z,k in spots:
@@ -202,13 +245,13 @@ def pack(spots):
 
 
 if __name__ == "__main__":
-    plots, blocked, works, bunkers = masks()
+    plots, blocked, works, bunkers, strict, shrubs = masks()
     print("Map read",flush=True)
     labels = survey(blocked, works, bunkers)
     print("Classified",len(labels),flush=True)
-    spots = trees(plots, blocked) + by_hand()
+    spots = trees(plots, blocked, strict, shrubs) + by_hand()
     print("Trees",len(spots),flush=True)
-    print("of them on open land", sum(s[2] == 3 for s in spots), flush=True)
+    print("by kind", np.bincount([s[2] for s in spots]), flush=True)
     if not spots:
         raise SystemExit("No garden trees found. Check the local aerial cache.")
     (MAP/"structures.json").write_text(json.dumps(labels,sort_keys=True))

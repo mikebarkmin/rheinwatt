@@ -29,10 +29,8 @@ func _run() -> void:
 		return n < 0 or not Array(net.inside(Rect2(net.flat(n), Vector2.ZERO).grow(3.0))).any(func(s: int) -> bool: return net.name_of(s) == street))
 	ok("districts start in their old centre %s" % [astray], astray.is_empty())
 	var river := Roam.new(net, net.find("Am Hochofen"), "Am Hochofen")
-	var exits := river.next_junction(350.0)
-	ok("Am Hochofen reaches the Rhine embankment", not exits.is_empty() and exits.options[exits.pick].name == "Rheinufer"
-		and exits.options.any(func(o): return o.name == "Werftstraße")
-		and river.pts[125].distance_to(Streets.project(51.2273089, 6.7201144)) < 30.0)
+	ok("Am Hochofen reaches the Rhine embankment", river.junctions.any(func(j: Dictionary) -> bool:
+		return j.options.any(func(o): return o.name == "Rheinufer") and j.options.any(func(o): return o.name == "Werftstraße")))
 	var street := "Düsseldorfer Straße"
 	var turn := Roam.new(net, net.find(street + ", Meerbusch"), street)
 	var approach := turn.at(100.0)

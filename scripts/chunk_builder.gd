@@ -129,6 +129,7 @@ func _city_ground(base: Vector2, w: int, paving: Paving) -> Array:
 	var cap := PackedFloat32Array()
 	cap.resize(w * w)
 	cap.fill(FAR)
+	var bank := cap.duplicate()       # how high the land beside a cutting may stand
 	var box := Rect2(base, Vector2.ONE * SIZE).grow(Q + 14.0)
 	var tracks := []
 	for s in net.inside(box):
@@ -144,18 +145,22 @@ func _city_ground(base: Vector2, w: int, paving: Paving) -> Array:
 		if net.sride[s] == 0:
 			if Paving.shows(net, s):
 				_lower(cap, w, base, a, b, net.reach(net.sway[s]) + NEAR)
+				if net.is_motorway(s):
+					_bank(bank, w, base, a, b, net.reach(net.sway[s]) + NEAR)
 			continue
 		_press(ds, road, cap, w, base, a, b, net.reach(net.sway[s]), net.has_flag(s, Streets.BRIDGE))
 	if not route is Roam:             # a recorded track may leave the streets
 		for c in range(0, route.pts.size() - 1):
-			if box.has_point(route.pts[c]) and route.track.bridge[c] == 0:
-				_press(ds, road, cap, w, base, Vector3(route.pts[c].x, route.ele[c], route.pts[c].y), Vector3(route.pts[c + 1].x, route.ele[c + 1], route.pts[c + 1].y),
+			if route.track.seg[c] < 0 and box.has_point(route.pts[c]):
+				_press(ds, road, cap, w, base, Vector3(route.pts[c].x, route.ele[c] + Paving.LOW, route.pts[c].y), Vector3(route.pts[c + 1].x, route.ele[c + 1] + Paving.LOW, route.pts[c + 1].y),
 					route.track.half[c] + maxf(route.track.park_r[c] + route.track.walk_r[c], route.track.park_l[c] + route.track.walk_l[c]))
 	for t: Array in tracks:            # the ground carries the rails, which run evenly from node to node
 		_lower(hs, w, base, t[0], t[1], 4.2, true)
 	for k in w * w:
 		if ds[k] < 11.0:               # level for some metres beside: tight turns leave the middle of the street
 			hs[k] = lerpf(road[k] - Paving.GROUND, hs[k], smoothstep(5.5, 11.0, ds[k]))
+		if ds[k] > 6.0 and hs[k] > bank[k] and _slabs_at(base + Vector2(k % w - 1, floori(k / float(w)) - 1) * Q, 12.0).is_empty():
+			hs[k] = bank[k]
 		hs[k] = minf(hs[k], cap[k] - Paving.GROUND)      # a lower street right beside must not be buried
 		cap[k] = hs[k] if ds[k] < Q * 1.5 else cap[k] - Paving.GROUND      # how high the banks of water may lift it
 		ds[k] = minf(maxf(ds[k], 0.0) + 3.0, 60.0)
@@ -179,6 +184,74 @@ func _lower(hs: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector
 				var k := j * w + i
 				var y := lerpf(a.y, b.y, t)
 				hs[k] = clampf(hs[k], y - Trams.BED - 0.05, y - Trams.BED) if bank else minf(hs[k], y)
+
+
+## The high retaining walls close to a point of the land: [foot, top, width, from, to].
+func _slabs_at(p: Vector2, far: float) -> Array:
+	var out := []
+	var here := Vector2i((p / SIZE).floor())
+	for land: OsmLand in lands:
+		for x in [here.x - 1, here.x, here.x + 1]:
+			for y in [here.y - 1, here.y, here.y + 1]:
+				for l: Array in (land.cells.get(Vector2i(x, y), {}) as Dictionary).get("slabs", []):
+					if l[1] - l[0] > 1.9 and Geometry2D.get_closest_point_to_segment(p, l[3], l[4]).distance_to(p) < far and not out.has(l):
+						out.append(l)
+	return out
+
+
+## The grid of the ground is too coarse for a retaining wall: its slope would stick out of the wall like the teeth of a saw. So the land
+## stays low right behind it as well, and a strip of ground closes the ditch: [corners as x, y, z, ...] to add to the land.
+func _terraces(key: Vector2i, w: int, hs: PackedFloat32Array, ds: PackedFloat32Array) -> Array:
+	var base := Vector2(key) * SIZE
+	var mid := base + Vector2.ONE * SIZE / 2.0
+	var was := hs.duplicate()
+	var at := func(p: Vector2) -> float:
+		var u := ((p - base) / Q + Vector2.ONE).clamp(Vector2.ZERO, Vector2.ONE * (w - 1.001))
+		var k := int(u.y) * w + int(u.x)
+		return lerpf(lerpf(was[k], was[k + 1], fposmod(u.x, 1.0)), lerpf(was[k + w], was[k + w + 1], fposmod(u.x, 1.0)), fposmod(u.y, 1.0))
+	var out := []
+	for l: Array in _slabs_at(mid, SIZE * 0.75):
+		var a: Vector2 = l[3]
+		var b: Vector2 = l[4]
+		var low: float = l[0] + 0.55
+		var side := (b - a).normalized().orthogonal()
+		if at.call((a + b) / 2.0 + side * 4.0) < at.call((a + b) / 2.0 - side * 4.0):
+			side = -side
+		if at.call((a + b) / 2.0 + side * 6.0) < low + 1.3:
+			continue                   # no higher land behind it
+		var lo := ((a.min(b) - base - Vector2.ONE * 5.0) / Q).ceil() + Vector2.ONE
+		var hi := ((a.max(b) - base + Vector2.ONE * 5.0) / Q).floor() + Vector2.ONE
+		for j in range(maxi(int(lo.y), 0), mini(int(hi.y), w - 1) + 1):
+			for i in range(maxi(int(lo.x), 0), mini(int(hi.x), w - 1) + 1):
+				var k := j * w + i
+				var p := base + Vector2(i - 1, j - 1) * Q
+				if ds[k] > 3.6 and Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 4.6:
+					hs[k] = minf(hs[k], low)
+		if Rect2(base, Vector2.ONE * SIZE).has_point((a + b) / 2.0):
+			var over := (b - a).normalized() * 0.4
+			var strip := []
+			for c: Vector2 in [a - over, b + over, b + over + side * 6.2, a - over + side * 6.2]:
+				var y: float = at.call(c + side * 6.0) if strip.size() < 2 else at.call(c)
+				strip.append(Vector3(c.x - base.x, minf(y, l[1] - 0.1) if strip.size() < 2 else y + 0.02, c.y - base.y))
+			out.append(strip)
+	return out
+
+
+## The land rises beside a road in a cutting as a bank: a sheer edge would follow the grid of the ground like a saw.
+func _bank(top: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector3, half: float) -> void:
+	var p := Vector2(a.x, a.z) - base
+	var ab := Vector2(b.x, b.z) - base - p
+	var l2 := maxf(ab.length_squared(), 0.001)
+	var far := half + 6.0
+	var lo := ((p.min(p + ab) - Vector2.ONE * far) / Q).ceil()
+	var hi := ((p.max(p + ab) + Vector2.ONE * far) / Q).floor()
+	for j in range(maxi(int(lo.y) + 1, 0), mini(int(hi.y) + 1, w - 1) + 1):
+		for i in range(maxi(int(lo.x) + 1, 0), mini(int(hi.x) + 1, w - 1) + 1):
+			var q := Vector2(i - 1, j - 1) * Q - p
+			var t := clampf(q.dot(ab) / l2, 0.0, 1.0)
+			var d := q.distance_to(ab * t)
+			if d < far:
+				top[j * w + i] = minf(top[j * w + i], lerpf(a.y, b.y, t) + maxf(d - half, 0.0) * 1.7)
 
 
 func _press(ds: PackedFloat32Array, road: PackedFloat32Array, cap: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector3, half: float, bridge := false) -> void:
@@ -694,7 +767,8 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 					strip.call(0.0, net.width[way] / 20.0, 0.0, 1.0, 0.014, Paving.tone(net, way))
 					continue               # low, overgrown and without a railing
 			else:
-				quad.call([p + rp * half + deep, q + rq * half + deep, q - rq * half + deep, p - rp * half + deep], Vector3.DOWN, Color("a7a9bd"))
+				# the underside reaches as far as the top, or light shines through between two decks
+				quad.call([p + rp * maxf(wr, half) + deep, q + rq * maxf(wrq, half) + deep, q - rq * maxf(wlq, half) + deep, p - rp * maxf(wl, half) + deep], Vector3.DOWN, Color("a7a9bd"))
 			for side: float in [-1.0, 1.0]:
 				var e := r * side
 				var edges := [p + rp * side * half, q + rq * side * half]
@@ -756,6 +830,7 @@ func _decks(base: Vector2, height: Callable) -> Dictionary:
 		quad.call([a + ea, b + eb, b + eb + top, a + ea + top], out, Color("dfe4ee"))
 		quad.call([a - ea, b - eb, b - eb + top, a - ea + top], -out, Color("dfe4ee"))
 		quad.call([a - ea + top, b - eb + top, b + eb + top, a + ea + top], Vector3.UP, Color("f4f6ff"))
+		quad.call([a - ea, b - eb, b + eb, a + ea], Vector3.DOWN, Color("a7a9bd"))      # it stands out over the deck
 	return {v = v, n = n, c = c, bars = bars}
 
 
@@ -774,6 +849,7 @@ func build(key: Vector2i) -> Dictionary:
 		most = both[2]
 	else:
 		_invent(base, w, hs, ds)
+	var lids := _terraces(key, w, hs, ds) if net else []
 	var sea := Shore.flood(lands, key, hs, w, most) if net else {}
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -808,7 +884,7 @@ func build(key: Vector2i) -> Dictionary:
 			lerpf(lerpf(hs[k], hs[k + 1], u), lerpf(hs[k + w], hs[k + w + 1], u), v),
 			lerpf(lerpf(ds[k], ds[k + 1], u), lerpf(ds[k + w], ds[k + w + 1], u), v))
 	if real:
-		return _real_things(key, {sea = sea, verts = verts, norms = norms, uvs = uvs, idx = idx, trees = trees, rocks = rocks, tufts = tufts, flowers = flowers, houses = houses}, sample, rng, paving)
+		return _real_things(key, {sea = sea, lids = lids, verts = verts, norms = norms, uvs = uvs, idx = idx, trees = trees, rocks = rocks, tufts = tufts, flowers = flowers, houses = houses}, sample, rng, paving)
 	if rng.randf() < 0.3:
 		for attempt in 8:
 			var x := rng.randf_range(12, SIZE - 12)
@@ -883,6 +959,7 @@ func _pave(base: Vector2, found: Dictionary) -> void:
 func _streets(base: Vector2, found: Dictionary) -> void:
 	var near := net.inside(Rect2(base, Vector2.ONE * SIZE).grow(14.0))
 	var roads := Array(near).filter(func(s): return net.kind[net.sway[s]] < 15)
+	var market: bool = found.areas.any(func(x: Array) -> bool: return x[3] == OsmLand.Kind.FIELD and x[6])      # grass between the beds and the way
 	for s in near:
 		var way := net.sway[s]
 		var k := net.kind[way]
@@ -901,6 +978,9 @@ func _streets(base: Vector2, found: Dictionary) -> void:
 				if x1 >= half: x1 = maxf(x1 - 0.5, 0.3)
 			var e := t * minf(x1 - x0, 6.0) * 0.4    # the ends overlap, so bends have no gaps
 			found.lines.append([s + id, order, c, OsmLand.Kind.HARD, [PackedVector2Array([a - e + n * x0, a + n * x0, b + n * x0, b + e + n * x0, b + e + n * x1, a - e + n * x1])]])
+		if market and k < 20 and Rect2(base, Vector2.ONE * SIZE).grow(maxf(l, r) + 2.4).intersects(Rect2(a, Vector2.ZERO).expand(b).grow(0.1)):
+			var along := t * 1.2
+			found.lines.append([s + 0.6, 1.4, Color("8cc257"), OsmLand.Kind.GRASS, [PackedVector2Array([a - along - n * (l + 2.4), b + along - n * (l + 2.4), b + along + n * (r + 2.4), a - along + n * (r + 2.4)])]])
 		if k > 19:                     # tracks: a bed of gravel, unless they lie in the street
 			if not Trams.in_street(net, roads, (a + b) / 2.0):
 				if Trams.in_grass(net, s, roads, (a + b) / 2.0):
@@ -970,26 +1050,135 @@ static func outlines(town: City, box: Rect2) -> Array:
 	return out
 
 
+## Square metres inside an outline. Taken from its first corner: far from the middle of the map the products of whole
+## coordinates are only good to 8 m².
+static func size_of(ring: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in range(1, ring.size() - 1):
+		sum += (ring[i] - ring[0]).cross(ring[i + 1] - ring[0])
+	return sum / 2.0
+
+
+static func _box_of(ring: PackedVector2Array) -> Rect2:
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	return box
+
+
+## True if a modelled sight stands where the house is: its middle or half of it lies on the plots of the sights ([[box, outline], ...]).
+static func in_a_sight(h: Dictionary, plots: Array) -> bool:
+	var ring: PackedVector2Array = h.ring
+	var mid := Vector2.ZERO
+	for p in ring:
+		mid += p / ring.size()
+	var box := _box_of(ring)
+	var left := [Transform2D(0.0, -mid) * ring]
+	var touched := false
+	for l: Array in plots:
+		if not (l[0] as Rect2).intersects(box):
+			continue
+		if Geometry2D.is_point_in_polygon(mid, l[1]):
+			return true
+		var plot := Transform2D(0.0, -mid) * (l[1] as PackedVector2Array)
+		var rest := []
+		for piece: PackedVector2Array in left:
+			for part in Geometry2D.clip_polygons(piece, plot):
+				if not Geometry2D.is_polygon_clockwise(part):
+					rest.append(part)
+		left = rest
+		touched = true
+	var open := 0.0
+	for piece: PackedVector2Array in left:
+		open += absf(size_of(piece))
+	return touched and open < 0.5 * absf(size_of(ring))
+
+
 ## True for a free-standing wall that lies on the asphalt of a street: a quarter of it is enough.
 static func in_the_street(streets: Streets, h: Dictionary) -> bool:
-	var box := Rect2(h.ring[0], Vector2.ZERO)
-	for p: Vector2 in h.ring:
-		box = box.expand(p)
-	var all := 0.0
-	for i in h.ring.size():
-		all += h.ring[i - 1].cross(h.ring[i]) / 2.0
+	var ring: PackedVector2Array = h.ring
 	var inside := 0.0
-	for s in streets.inside(box.grow(8.0)):
+	for s in streets.inside(_box_of(ring).grow(8.0)):
 		var a := streets.flat(streets.sa[s])
 		var b := streets.flat(streets.sb[s])
 		var y := (streets.node(streets.sa[s]).y + streets.node(streets.sb[s]).y) / 2.0
 		if streets.sride[s] == 0 or streets.has_flag(s, Streets.TUNNEL) or a.distance_to(b) < 0.1 or h.base > y + 2.0 or h.base + h.tall < y + 0.3:
 			continue
 		var n := (b - a).orthogonal().normalized() * maxf(streets.width[streets.sway[s]] / 20.0 - 0.2, 0.4)
-		for part: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([a + n, b + n, b - n, a - n]), h.ring):
-			for i in part.size():
-				inside += part[i - 1].cross(part[i]) / 2.0
-	return absf(inside) > 0.25 * absf(all)
+		for part: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([a + n, b + n, b - n, a - n]), ring):
+			inside += size_of(part)
+	return absf(inside) > 0.25 * absf(size_of(ring))
+
+
+## The street whose pavement lies under p: [way outwards, metres from its middle, outer edge of the pavement, its number],
+## or [] if there is none. What the land of a street really holds there is narrower than the pavement the game adds.
+static func _pavement(streets: Streets, p: Vector2) -> Array:
+	var out := []
+	var least := INF
+	for s in streets.inside(Rect2(p, Vector2.ZERO).grow(9.0)):
+		var way := streets.sway[s]
+		if streets.sride[s] == 0 or streets.kind[way] > 13 or streets.has_flag(s, Streets.TUNNEL):
+			continue
+		var a := streets.flat(streets.sa[s])
+		var b := streets.flat(streets.sb[s])
+		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var far := p.distance_to(q)
+		if far >= least or far < 0.1:
+			continue
+		least = far
+		out = []
+		var half := streets.width[way] / 20.0
+		var left := (b - a).orthogonal().dot(p - q) > 0.0
+		var walk := (streets.walk_l[way] if left else streets.walk_r[way]) / 10.0
+		var edge := half + (streets.park_l[way] if left else streets.park_r[way]) / 10.0 + walk
+		if walk > 0.0 and far > half - 0.3 and far < edge:
+			out = [(p - q) / far, far, edge, s]
+	return out
+
+
+## Moves the corners of a surveyed outline by `by` and takes roof and walls along.
+static func _bend(h: Dictionary, by: PackedVector2Array) -> void:
+	var ring: PackedVector2Array = h.ring
+	var moved := func(points: PackedVector3Array) -> PackedVector3Array:
+		for i in points.size():
+			var p := Vector2(points[i].x, points[i].z)
+			var least := 0.4
+			var add := Vector2.ZERO
+			for k in ring.size():
+				var a := ring[k - 1]
+				var ab := ring[k] - a
+				var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				var far := p.distance_to(a + ab * t)
+				if far < least:
+					least = far
+					add = by[k - 1].lerp(by[k], t)
+			points[i] += Vector3(add.x, 0, add.y)
+		return points
+	if h.has("walls"):
+		h.roof = moved.call(h.roof)
+		for k in h.walls.size():
+			h.walls[k] = moved.call(h.walls[k])
+	for i in ring.size():
+		ring[i] += by[i]
+	h.ring = ring
+
+
+## Low walls of the survey that would stand in the middle of a pavement go to its outer edge.
+static func _off_the_pavement(streets: Streets, h: Dictionary) -> void:
+	var ring: PackedVector2Array = h.ring
+	var by := PackedVector2Array()
+	var on := 0
+	for i in ring.size():
+		var hit := _pavement(streets, ring[i])
+		if hit.is_empty() or streets.has_flag(hit[3], Streets.BRIDGE) or absf(streets.node(streets.sa[hit[3]]).y - h.base) > 1.5:
+			by.append(Vector2.ZERO)
+			continue
+		on += 1
+		var out: Vector2 = hit[0]
+		var inner := Geometry2D.is_point_in_polygon(ring[i] + out * 0.06, ring)
+		by.append(out * (hit[2] - hit[1] + (0.05 if inner else 0.35)))
+	if on * 2 > ring.size():
+		_bend(h, by)
 
 
 ## A small roof where the map has a bus or tram shelter: that one is drawn by Things.
@@ -1002,38 +1191,139 @@ func _is_shelter(h: Dictionary) -> bool:
 	return box.get_area() < 60.0 and Array(things.inside(box.grow(6.0))).any(func(i: int) -> bool: return things.kinds[i] in [5, 6])
 
 
-## Notes in h.lanes which streets pass through a house: Houses opens a gate for them.
-## False for a shed or garage that is too low for that: then the map and the survey disagree, and the street wins.
-## The same for small buildings that stand on the asphalt with a quarter of their area or more.
+## Notes in h.lanes which streets pass through a house: Houses opens a gate for them. A house that only reaches into
+## the lane with a corner or a wall gives way by up to GIVE metres, for map and survey differ by that much.
+## False for a shed or garage that still stands in the way: then the street wins. The same for small buildings
+## that are too low to ride through or stand on the asphalt with a quarter of their area or more.
+const GIVE := 0.5
+const PASSAGE := 32                # flag of streets that the map leads through a house, see tools/build_streets.py
+
+
 static func make_way(streets: Streets, h: Dictionary) -> bool:
 	if h.has("lifted") or h.code in WALLS:
 		return true
-	var box := Rect2(h.ring[0], Vector2.ZERO)
-	for p: Vector2 in h.ring:
-		box = box.expand(p)
+	var ring: PackedVector2Array = h.ring
+	var box := _box_of(ring)
+	var roof: bool = h.code in Houses.CANOPIES
+	var small := box.get_area() < 60.0
 	var lanes := []
-	for s in streets.inside(box):
+	var beside := []                 # [from, to, metres to keep free, the side the house is on]
+	for s in streets.inside(box.grow(1.5)):
 		if streets.sride[s] == 0 or streets.has_flag(s, Streets.TUNNEL):
 			continue
-		var a := streets.node(streets.sa[s])
-		var b := streets.node(streets.sb[s])
-		var y := maxf(a.y, b.y)
+		var from := streets.node(streets.sa[s])
+		var to := streets.node(streets.sb[s])
+		var a := Vector2(from.x, from.z)
+		var b := Vector2(to.x, to.z)
+		var y := maxf(from.y, to.y)
 		var clear: float = h.base + h.tall - y
-		if h.base > y + 3.0 or clear < 0.5:       # one that starts higher spans the street; the walls of the others reach the ground
+		if h.base > y + 3.0 or clear < 0.5 or a.distance_to(b) < 0.1:       # one that starts higher spans the street; the walls of the others reach the ground
 			continue
+		var half := streets.width[streets.sway[s]] / 20.0
 		var long := 0.0
-		for line in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z)]), h.ring):
+		for line in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a, b]), ring):
 			long += line[0].distance_to(line[-1])
+		var side := (b - a).orthogonal().normalized()
+		if not roof:
+			var least := INF           # how far the house goes to both sides here
+			var most := -INF
+			var e := side * 2.5
+			for part in Geometry2D.intersect_polygons(PackedVector2Array([a + e, b + e, b - e, a - e]), ring):
+				for p in part:
+					least = minf(least, (p - a).dot(side))
+					most = maxf(most, (p - a).dot(side))
+			if streets.has_flag(s, PASSAGE):      # both houses of a row have their part of it
+				if clear > 2.9 and minf(most, half * 0.75) - maxf(least, -half * 0.75) > 0.05 and most > least:
+					lanes.append([a, b, maxf(half, 1.0) + 0.35, y, minf(3.6, clear - 0.35)])
+					continue
+			elif minf(most, -least) < 1.0:
+				if most > least and (most + least > 0.0 and least < half or most + least <= 0.0 and -most < half):
+					beside.append([a, b, minf(half * 0.75 + 0.08, 1.35), side if most + least > 0.0 else -side, half, y, clear])
+				continue
 		if long < 0.4:
 			continue
-		if clear < 2.9 if not h.code in Houses.CANOPIES else box.get_area() < 60.0 and streets.kind[streets.sway[s]] < 14:
+		if clear < 2.9 if not roof else small and streets.kind[streets.sway[s]] < 14:
 			return false
-		lanes.append([Vector2(a.x, a.z), Vector2(b.x, b.z), maxf(streets.width[streets.sway[s]] / 20.0, 1.0) + 0.35, y, minf(3.6, clear - 0.35)])
+		lanes.append([a, b, maxf(half, 1.0) + 0.35, y, minf(3.6, clear - 0.35)])
+	if roof:                           # its posts stand beside the pavement
+		for s in streets.inside(box.grow(4.0)):
+			if streets.sride[s] == 1 and streets.kind[streets.sway[s]] < 14 and not streets.has_flag(s, Streets.TUNNEL | Streets.BRIDGE):
+				lanes.append([streets.flat(streets.sa[s]), streets.flat(streets.sb[s]), streets.reach(streets.sway[s]) - 0.2, streets.node(streets.sa[s]).y, 3.0])
+	elif not beside.is_empty() and not _give_way(h, beside, small and h.tall < 5.5):
+		return false
+	for l: Array in beside:            # GIVE was not enough: a gate after all
+		if l[6] > 2.9 and Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([l[0], l[1]]), h.ring).any(func(line: PackedVector2Array) -> bool: return line[0].distance_to(line[-1]) > 0.3):
+			lanes.append([l[0], l[1], maxf(l[4], 1.0) + 0.35, l[5], minf(3.6, l[6] - 0.35)])
 	if not lanes.is_empty():
 		h.lanes = lanes
-	elif box.get_area() < 60.0 and not h.code in Houses.CANOPIES and in_the_street(streets, h):
+	elif small and not roof and in_the_street(streets, h):
 		return false               # a shed on the asphalt, or a small tower that comes up through a bridge
 	return true
+
+
+## See make_way. False if it is `small` and not even that helps.
+static func _give_way(h: Dictionary, beside: Array, small: bool) -> bool:
+	var ring: PackedVector2Array = h.ring
+	var by := PackedVector2Array()
+	by.resize(ring.size())
+	for turn in 3:
+		for l: Array in beside:
+			var a: Vector2 = l[0]
+			var along: Vector2 = ((l[1] as Vector2) - a).normalized()
+			var long: float = a.distance_to(l[1])
+			var side: Vector2 = l[3]
+			for i in ring.size():        # both ends of a wall move as far as its worst place asks for
+				var p := ring[i - 1] + by[i - 1]
+				var q := ring[i] + by[i]
+				var t0 := 0.0
+				var t1 := 1.0
+				var u0 := (p - a).dot(along)
+				var u1 := (q - a).dot(along)
+				if absf(u1 - u0) < 0.001:
+					if u0 < 0.0 or u0 > long:
+						continue
+				else:
+					t0 = clampf(minf(-u0 / (u1 - u0), (long - u0) / (u1 - u0)), 0.0, 1.0)
+					t1 = clampf(maxf(-u0 / (u1 - u0), (long - u0) / (u1 - u0)), 0.0, 1.0)
+					if t1 - t0 < 0.0001:
+						continue
+				var need: float = l[2] - minf((p.lerp(q, t0) - a).dot(side), (p.lerp(q, t1) - a).dot(side))
+				if need < 0.01 or need > 3.0:
+					continue
+				if (p - a).dot(side) < l[2] + 0.02 or t0 < 0.5: by[i - 1] += side * need * (1.0 if t0 < 0.5 else 0.5)
+				if (q - a).dot(side) < l[2] + 0.02 or t1 > 0.5: by[i] += side * need * (1.0 if t1 > 0.5 else 0.5)
+		for i in by.size():
+			by[i] = by[i].limit_length(GIVE)
+	var most := Vector2.ZERO
+	for v in by:
+		if v.length() > most.length(): most = v
+	if small:                          # as a whole, so that it keeps its shape
+		by.fill(most)
+	if most != Vector2.ZERO:
+		_bend(h, by)
+	if not small:
+		return true
+	ring = h.ring
+	for l: Array in beside:
+		var a: Vector2 = l[0]
+		var e: Vector2 = l[3] * maxf(l[2] - 0.35, 0.3)
+		for line in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a + e, l[1] + e]), ring):
+			if line[0].distance_to(line[-1]) > 0.3:
+				return false
+	return true
+
+
+## A piece of a garden wall of the map, [number, from, to, ...], moved off the pavement that the game adds. [] beside a bridge, which has railings.
+func _beside_pavement(w: Array) -> Array:
+	var out := w.duplicate()
+	for k in [1, 2]:
+		var hit := _pavement(net, w[k])
+		if hit.is_empty():
+			continue
+		if net.has_flag(hit[3], Streets.BRIDGE):
+			return []
+		out[k] = (w[k] as Vector2) + (hit[0] as Vector2) * (hit[2] - hit[1] + w[4] + 0.05)
+	return out
 
 
 func _blocks_box(p: Vector2, x: Vector2, z: Vector2) -> bool:
@@ -1150,6 +1440,64 @@ func _townhouses(slab: Dictionary, key: Vector2i) -> Array:
 	return row if row.size() >= 2 and covered > absf(area) * 0.75 else []
 
 
+## Cars on the parking strips of the streets, on one place out of five. They leave junctions, crossing paths, tree beds, bus stops
+## and driveways free. A place always has the same car.
+func _parked(base: Vector2, paving: Paving, beds: Array, stops: Array, walls: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var here := Rect2(base, Vector2.ONE * SIZE)
+	for s in net.inside(here.grow(4.0)):
+		var way := net.sway[s]
+		if net.kind[way] > 13 or net.park_r[way] + net.park_l[way] == 0 or not Paving.shows(net, s) or net.has_flag(s, Streets.BRIDGE | Streets.TUNNEL):
+			continue
+		var a := net.flat(net.sa[s])
+		var b := net.flat(net.sb[s])
+		var long := a.distance_to(b)
+		if long < 0.05:
+			continue
+		var t := (b - a) / long
+		var from := 0.0                # metres from the start of the way: the places run on from piece to piece
+		var w := s - 1
+		while w >= 0 and net.sway[w] == way:
+			from += net.flat(net.sa[w]).distance_to(net.flat(net.sb[w]))
+			w -= 1
+		var others := []               # what may cross: [from, to, half the width]
+		for x in net.inside(Rect2(a, Vector2.ZERO).expand(b).grow(9.0)):
+			if net.sway[x] != way and net.kind[net.sway[x]] < 20 and not net.has_flag(x, Streets.BRIDGE | Streets.TUNNEL):
+				others.append([net.flat(net.sa[x]), net.flat(net.sb[x]), net.width[net.sway[x]] / 20.0])
+		for side: int in [1, -1]:
+			var away := Vector2(-t.y, t.x) * side
+			var deep: float = (net.park_r[way] if side > 0 else net.park_l[way]) / 10.0
+			if deep < 1.7:
+				continue
+			var across := deep > 4.0   # nose to the kerb
+			var step := 2.7 if across else 6.1
+			var half := Vector2(0.95, 2.2) if across else Vector2(2.25, 0.9)      # along the street and across it
+			for i in range(ceili((from - step / 2.0) / step), ceili((from + long - step / 2.0) / step)):
+				var luck := hash([way, i, side])
+				if luck % 5 > 0:
+					continue
+				var m := (i + 0.5) * step - from
+				var c := a + t * m + away * (net.width[way] / 20.0 + deep / 2.0)
+				if not here.has_point(c):
+					continue
+				if beds.any(func(spot: Array) -> bool: return c.distance_to(spot[0]) < half.x + 1.6) or stops.any(func(stop: Array) -> bool: return c.distance_to(stop[1]) < 16.0):
+					continue
+				if others.any(func(x: Array) -> bool:
+						var near := Geometry2D.get_closest_points_between_segments(c - t * (half.x + 3.0), c + t * (half.x + 3.0), x[0], x[1])
+						return near[0].distance_to(near[1]) < x[2] + half.y + 0.2):
+					continue
+				var among := paving.beside(c - t * 3.0, c + t * 3.0)
+				var y := INF
+				for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					var on: Array = paving.level(c + t * k.x * half.x + away * k.y * half.y, among)
+					y = minf(y, on[0] if on[1] == 0 else -INF)      # on the asphalt with all four wheels
+				if y == -INF or Things.inside_house(c, walls) >= 0:
+					continue
+				var nose: Vector2 = away if across else t * (1.0 if side > 0 or net.has_flag(s, Streets.ONEWAY) else -1.0)
+				Shore._put(out, "car", Vector3(c.x - base.x, y, c.y - base.y), atan2(nose.x, nose.y), (luck >> 4) % 90)
+	return out
+
+
 ## Stands the mapped things on the chunk instead of invented ones.
 func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomNumberGenerator, paving: Paving = null) -> Dictionary:
 	var base := Vector2(key) * SIZE
@@ -1162,6 +1510,9 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			var side := (PASSAGE_B - PASSAGE_A).orthogonal().normalized() * 1.9
 			found.lines.append([HEERDT_BLOCK, 5.3, Color("c3bdb3"), OsmLand.Kind.HARD,
 				[PackedVector2Array([PASSAGE_A + side, PASSAGE_B + side, PASSAGE_B - side, PASSAGE_A - side])]])
+	if net:
+		OsmLand.beyond(key, found)
+		Shore.strand(found, out.sea, base)
 	var pictures := OsmLand.paint(key, found)
 	out.ground = pictures[0]
 	out.lamps = PackedFloat32Array()
@@ -1171,10 +1522,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 	var homes: Array = found.houses
 	if city:
 		homes = city.houses(Rect2(base, Vector2.ONE * SIZE)).filter(func(h):
-			var mid := Vector2.ZERO
-			for p: Vector2 in h.ring:
-				mid += p / h.ring.size()
-			return not City.is_pylon(h) and not _blocks_track(h.ring) and not landmarks.any(func(l): return l[0].has_point(mid) and Geometry2D.is_point_in_polygon(mid, l[1])))
+			return not City.is_pylon(h) and not _blocks_track(h.ring) and not in_a_sight(h, landmarks))
 		var additions := []
 		for i in range(homes.size() - 1, -1, -1):
 			var h: Dictionary = homes[i]
@@ -1189,6 +1537,10 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		homes.append_array(additions)
 		if net:
 			homes = homes.filter(func(h: Dictionary) -> bool: return not h.code in WALLS or _on_the_bridge(h) and not in_the_street(net, h))
+			for h: Dictionary in homes:
+				if h.code in WALLS and not h.has("lifted"):
+					_off_the_pavement(net, h)
+			found.walls = found.walls.map(_beside_pavement).filter(func(w: Array) -> bool: return not w.is_empty())
 		if net:
 			homes = homes.filter(func(h: Dictionary) -> bool: return make_way(net, h) and not _is_shelter(h))
 		found.houses = homes          # nothing grows inside them
@@ -1235,6 +1587,18 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		out.decks = _decks(base, func(x: float, z: float) -> Array: return [height.call(x, z), x < 0.0 or z < 0.0 or x >= SIZE or z >= SIZE or kind.call(x, z) == OsmLand.Kind.WATER])
 	if net:
 		out.shore = Shore.build(out, out.sea, found, base, height, kind)
+		if paving:
+			var cars := _parked(base, paving, places.filter(func(spot: Array) -> bool: return spot.size() > 1), found.stops, walls)
+			if not cars.is_empty():
+				out.shore.items.car = (out.shore.items.get("car", PackedFloat32Array()) as PackedFloat32Array) + cars
+		for strip: Array in out.lids:
+			var from: int = out.verts.size()
+			for p: Vector3 in strip:
+				out.verts.append(p)
+				out.norms.append(Vector3.UP)
+				out.uvs.append(base + Vector2(p.x, p.z))
+			var round := (strip[1] - strip[0] as Vector3).cross(strip[2] - strip[0]).y < 0.0
+			out.idx.append_array([from, from + 1, from + 2, from, from + 2, from + 3] if round else [from, from + 2, from + 1, from, from + 3, from + 2])
 	var sights := []               # small sights that replace no house: nothing grows in them
 	if net:
 		for id: String in Landmarks.ids():
@@ -1258,13 +1622,16 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		var shape: int = [rng.randi() % 2, 1, 2, 1, 0, 0, 0, 1][kind_of]
 		var tall: float = t[1] / (7.6 if shape < 2 else 8.4)
 		_tree(out.trees[shape], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), clampf(t[2] / (5.6 if shape < 2 else 4.4), tall * 0.3, tall * 1.9), tall, rng, tone)
-	for tree: Vector2 in found.trees:
+	for tree: Vector2 in found.trees + found.slender:
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
 			continue
 		var p := _beside(tree)
 		if not p.is_finite() or Things.inside_house(p, walls) >= 0:
 			continue
 		var q := p - base
+		if found.slender.has(tree):
+			_tree(out.trees[rng.randi() % 2], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), rng.randf_range(0.85, 1.05), rng.randf_range(2.9, 3.4), rng)
+			continue
 		_tree(out.trees[rng.randi() % 2], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), rng.randf_range(0.8, 1.25), 1.0, rng)
 	var blocked := Callable() if route is Roam else _blocks_box
 	if things:
@@ -1298,12 +1665,27 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		for i in range(0, gardens.size(), 3):
 			var q := Vector2(gardens[i], gardens[i + 1])
 			var p := base + q
-			if gardens[i + 2] < 4 and kind.call(q.x, q.y) not in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN]:
+			var sort := gardens[i + 2]       # see build_scenery.py
+			var floor_is: int = kind.call(q.x, q.y)
+			if sort < 4 and floor_is not in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN] or sort > 5 and floor_is in [OsmLand.Kind.WATER, OsmLand.Kind.WOOD, OsmLand.Kind.SAND]:
 				continue
 			var g: Vector2 = sample.call(q.x, q.y)
-			if (g.y < 5.0 if gardens[i + 2] != 5 or net == null else net.room(p) < 0.8) or indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN):
+			if (g.y < 5.0 if sort != 5 or net == null else net.room(p) < 0.8) or indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN):
 				continue
-			var size := leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0][mini(gardens[i + 2], 5)] as float)
+			if sort > 5 and net and net.room(p) < 1.0:       # paths as well
+				continue
+			if sort in [6, 7]:                     # a belt is closed below by bushes
+				var low := (q + Vector2.from_angle(leaves.randf() * TAU) * 2.6).clamp(Vector2.ZERO, Vector2.ONE * (SIZE - 0.1))
+				var under: Vector2 = sample.call(low.x, low.y)
+				if out.has("shore") and under.y > 5.0 and kind.call(low.x, low.y) in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN] and not indoors.call(base + low) and not on_deck.call(base + low):
+					Shore._put(out.shore.items.get_or_add("shrub", PackedFloat32Array()), "shrub", Vector3(low.x, under.x - 0.15, low.y), leaves.randf() * TAU, leaves.randi() % 105)
+				if sort == 7 and leaves.randf() < 0.45:
+					Shore._put(out.shore.items.get_or_add("shrub", PackedFloat32Array()), "shrub", Vector3(q.x, g.x - 0.15, q.y), leaves.randf() * TAU, leaves.randi() % 105)
+					continue
+				var high := leaves.randf_range(1.2, 2.0) if sort == 6 else leaves.randf_range(0.6, 1.3)
+				_tree(out.trees[leaves.randi() % 2], Vector3(q.x, g.x - 0.12, q.y), leaves.randf_range(1.15, 1.65) * (1.0 if sort == 6 else 0.7), high, leaves, Color(1.08, 1.05, 0.9))
+				continue
+			var size := leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0, 1.0, 1.0, 1.1][sort] as float)
 			_tree(out.trees[leaves.randi() % 2], Vector3(q.x, g.x - 0.12, q.y), size * leaves.randf_range(0.9, 1.25), size, leaves)
 	for i in 140:                  # woods, and here and there a garden tree
 		var x := rng.randf() * SIZE
@@ -1331,10 +1713,33 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		var k: int = kind.call(x, z)
 		if k == OsmLand.Kind.WOOD and i % 3 != 0:
 			continue
+		if k == OsmLand.Kind.FIELD and out.has("shore") and g.y > 4.4 and not on_deck.call(base + Vector2(x, z)):
+			_bloom(out, pictures[0], base, Vector2(x, z), kind, height, rng)
+			continue
 		if k in [OsmLand.Kind.WATER, OsmLand.Kind.HARD, OsmLand.Kind.SAND, OsmLand.Kind.FIELD] or indoors.call(base + Vector2(x, z)) or on_deck.call(base + Vector2(x, z)):
 			continue
 		_put(out.flowers if i % 11 == 0 else out.tufts, Vector3(x, g.x, z), rng.randf_range(0.6, 1.4), rng.randf() * TAU)
 	return out
+
+
+## Flower heads in the fields that bloom, where a way passes.
+func _bloom(out: Dictionary, look: Image, base: Vector2, p: Vector2, kind: Callable, height: Callable, rng: RandomNumberGenerator) -> void:
+	var c := look.get_pixel(mini(int(p.x * 2.0), OsmLand.PX - 1), mini(int(p.y * 2.0), OsmLand.PX - 1))
+	c = Color(c.r / c.a, c.g / c.a, c.b / c.a)
+	var deep := func(q: Vector2) -> bool:      # nothing but field around: spares the search for streets
+		return [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(func(d: Vector2) -> bool:
+			var to := (q + d * 1.2).clamp(Vector2.ZERO, Vector2.ONE * (SIZE - 0.1))
+			return kind.call(to.x, to.y) == OsmLand.Kind.FIELD)
+	for i in OsmLand.BLOOMS.size():
+		var tone: Color = OsmLand.BLOOMS[i]
+		if absf(c.r - tone.r) + absf(c.g - tone.g) + absf(c.b - tone.b) > 0.05:
+			continue
+		var what := "sunflower" if i == 2 else "bloom"
+		for k in 3:
+			var q := p + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)) if k > 0 else p
+			if Rect2(0, 0, SIZE, SIZE).has_point(q) and kind.call(q.x, q.y) == OsmLand.Kind.FIELD and (net == null or deep.call(q) or net.room(base + q) > 0.5):
+				Shore._put(out.shore.items.get_or_add(what, PackedFloat32Array()), what, Vector3(q.x, height.call(q.x, q.y), q.y), rng.randf_range(0.4, 1.0) if i == 2 else rng.randf() * TAU, [0, 1, 0, 2][i])
+		return
 
 
 ## A tree: wide and tall are factors of the model's size (tall = 1: as wide), tone tints its leaves.

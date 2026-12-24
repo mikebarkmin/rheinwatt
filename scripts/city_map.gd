@@ -8,6 +8,7 @@ const NEAR := 640.0                # metres: everything the land may show
 const FAR := 1900.0
 
 var lands := {}                    # Vector2i(col, row) -> OsmLand, or null where there is no map
+var _here := Vector2.ZERO          # where update() was asked last
 var _jobs := {}                    # Vector2i -> [task, holder]
 var _plane := Route.new()          # only for its projection
 
@@ -25,6 +26,7 @@ static func box(t: Vector2i) -> Rect2:
 ## Asks for what is missing near p. Returns true if a square has arrived or gone.
 func update(p: Vector2) -> bool:
 	var news := false
+	_here = p
 	for t in _jobs.keys():
 		if WorkerThreadPool.is_task_completed(_jobs[t][0]):
 			WorkerThreadPool.wait_for_task_completion(_jobs[t][0])
@@ -44,6 +46,11 @@ func update(p: Vector2) -> bool:
 
 ## Whether all squares under a box are there.
 func ready(b: Rect2) -> bool:
+	var all := OsmLand.limit()
+	if not all.encloses(b):            # beyond the edge the fields of the last square go on: wait for it if it is on its way
+		var t := _tile(b.get_center().clamp(all.position + Vector2.ONE, all.end - Vector2.ONE))
+		if not lands.has(t) and box(t).grow(NEAR).has_point(_here):
+			return false
 	return _around(b.get_center(), b.size.x / 2.0 + 1.0).all(func(t): return lands.has(t))
 
 

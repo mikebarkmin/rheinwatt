@@ -16,6 +16,7 @@ var _came := PackedInt32Array()    # the node before each one, so nobody turns r
 var _where := PackedVector3Array()
 var _arc := PackedFloat32Array()
 var _leg := PackedInt32Array()     # segment that leads to each point
+var _rise := PackedVector2Array()  # height of the paving at both ends of the piece that leads to each point
 var _raw := PackedVector3Array()   # samples before corners are rounded
 
 
@@ -31,6 +32,7 @@ func _init(streets: Streets, start: int, street := "") -> void:
 	_where.append(net.node(start))
 	_arc.append(0.0)
 	_leg.append(net.eseg[net.first[start]])
+	_rise.append(Vector2.ONE * Paving.top(net, _leg[0], start))
 	# set off along the street that was asked for, or else the widest
 	var best := net.first[start]
 	for e in range(net.first[start], net.first[start + 1]):
@@ -126,10 +128,20 @@ func _edge(a: int, b: int) -> int:
 
 func _push(n: int, came: int, p: Vector3, seg: int) -> void:
 	_arc.append(_arc[-1] + maxf(Vector2(p.x - _where[-1].x, p.z - _where[-1].z).length(), 0.01))
+	_rise.append(Vector2(_top(seg, _node[-1], _where[-1]), _top(seg, n, p)))
 	_node.append(n)
 	_came.append(came)
 	_where.append(p)
 	_leg.append(seg)
+
+
+## Height of the paving of a segment at one of its nodes, or at p between them (node -1).
+func _top(seg: int, node: int, p: Vector3) -> float:
+	if node >= 0:
+		return Paving.top(net, seg, node)
+	var a := net.flat(net.sa[seg])
+	var b := net.flat(net.sb[seg])
+	return lerpf(Paving.top(net, seg, net.sa[seg]), Paving.top(net, seg, net.sb[seg]), clampf(a.distance_to(Vector2(p.x, p.z)) / maxf(a.distance_to(b), 0.01), 0.0, 1.0))
 
 
 func _go(n: int, seg: int) -> void:
@@ -138,7 +150,7 @@ func _go(n: int, seg: int) -> void:
 
 func _cut(index: int) -> void:
 	reversals.resize(reversals.bsearch(_arc[index], false))
-	for list in [_node, _came, _where, _arc, _leg]:
+	for list in [_node, _came, _where, _arc, _leg, _rise]:
 		list.resize(index + 1)
 
 
@@ -335,7 +347,9 @@ func _sample(from: int) -> void:
 		var s := from * STEP
 		while _arc[i] < s:
 			i += 1
-		_raw.append(_on_curve(i, s))
+		var p := _on_curve(i, s)
+		p.y = lerpf(_rise[i].x, _rise[i].y, clampf((s - _arc[i - 1]) / maxf(_arc[i] - _arc[i - 1], 0.001), 0.0, 1.0))
+		_raw.append(p)
 		track.add(_leg[i], Vector2(_raw[-1].x, _raw[-1].z))
 		from += 1
 	var n := _raw.size()
@@ -353,10 +367,11 @@ func _sample(from: int) -> void:
 		var up := 0.0
 		for w in 7:
 			up += track.bridge[clampi(k + w - 3, 0, n - 1)] / 7.0
+		up = maxf(up, 0.6 if track.seg[k] >= 0 and net.kind[net.sway[track.seg[k]]] >= 14 else 0.35)      # nor cut the corners of narrow paths
 		if up > 0.0:
 			sum = sum.lerp((_raw[maxi(k - 1, 0)] + _raw[k] * 2.0 + _raw[mini(k + 1, n - 1)]) / 4.0, up)
 		pts[k] = Vector2(sum.x, sum.z)
-		ele[k] = sum.y
+		ele[k] = (_raw[maxi(k - 1, 0)].y + _raw[k].y * 2.0 + _raw[mini(k + 1, n - 1)].y) / 4.0      # the wheels stay on the paving
 	for k in range(maxi(start - 4, 0), n):
 		var a := maxi(k - 1, 0)
 		var b := mini(k + 1, n - 1)

@@ -41,6 +41,7 @@ var lamp: Mesh
 
 var ground_mat: ShaderMaterial
 var road_mat: ShaderMaterial
+var guide_mat := ShaderMaterial.new()
 var trunk_mat := Cyclist.cel(Color("8b5a44"), 0, 2.0)
 var rock_mat := Cyclist.cel(Color("a7adc4"), 0, 2.0)
 var tuft_mat := Cyclist.cel(Color.WHITE, 0, 0)
@@ -108,6 +109,7 @@ func _init() -> void:
 	post = Props.post()
 	post_mat.set_shader_parameter("vertex_colors", true)
 	lamp = Props.lamp()
+	guide_mat.shader = preload("res://shaders/guide.gdshader")
 	bars_mat.shader = preload("res://shaders/bars.gdshader")
 	wire_mat.shader = preload("res://shaders/wire.gdshader")
 	deck_mat.set_shader_parameter("vertex_colors", true)
@@ -540,38 +542,6 @@ func _update_road(d: float) -> void:
 
 
 var _wild := FastNoiseLite.new()      # where the meadows grow high
-var _guard := []                   # [distance, metres to the right, with a post] while a piece of road is made
-var _guards := []                  # meshes: bump, post
-
-func _posts(node: Node3D) -> void:
-	if _guard.is_empty():
-		return
-	if _guards.is_empty():
-		var bump := SphereMesh.new()
-		bump.radius = 0.5
-		bump.height = 1.0
-		bump.radial_segments = 10
-		bump.rings = 4
-		var pole := CylinderMesh.new()
-		pole.top_radius = 0.045
-		pole.bottom_radius = 0.055
-		pole.height = 0.9
-		pole.radial_segments = 8
-		_guards = [bump, pole]
-	var bumps := PackedFloat32Array()
-	var poles := PackedFloat32Array()
-	for g: Array in _guard:
-		var p := route.at(g[0], g[1])
-		var t := (route.at(g[0] + 1.0, g[1]) - p).normalized()
-		var n := Vector3(-t.z, 0, t.x)
-		bumps.append_array([n.x * 0.24, 0.0, t.x * 1.1, p.x, 0.0, 0.30, 0.0, p.y, n.z * 0.24, 0.0, t.z * 1.1, p.z])
-		if g[2]:
-			p += t * 1.2
-			poles.append_array([1.0, 0.0, 0.0, p.x, 0.0, 1.0, 0.0, p.y + 0.45, 0.0, 0.0, 1.0, p.z])
-	_scatter(node, _guards[0], _paint(Color("f3f3ee")), bumps)
-	_scatter(node, _guards[1], _paint(Color("f08a3c")), poles)
-
-
 ## Free roam: the way ahead has changed from distance d on.
 func repave(d: float) -> void:
 	for k in roads.keys():
@@ -588,16 +558,9 @@ func _road_right(d: float) -> Vector3:
 	return route.at(d) + (route.at(sample, 1.0) - route.at(sample))
 
 
-var _paths := {}
-
-## The look of the bridge when this is a path beside its road, else {}.
-func _bridge_path(seg: int) -> Dictionary:
-	if not _paths.has(seg):
-		var by := Streets.shared().path_beside(seg)
-		_paths[seg] = Streets.shared().look(by) if by >= 0 else {}
-	return _paths[seg]
-
-
+## Forty metres of the way ahead. In the city the streets of the map are ridden on (see Paving): only thin lines on both sides of the
+## bicycle are added, in the colour of the slope, and what grows beside the street. Elsewhere, and where a recorded ride leaves
+## the streets of the city, the road itself is made here.
 func _make_road(k: int) -> Node3D:
 	var node := Node3D.new()
 	add_child(node)
@@ -609,119 +572,60 @@ func _make_road(k: int) -> Node3D:
 		list.clear()
 	var d := start
 	var st := [route.at(start), _road_right(start)]
-	var side := _side_streets(start, stop) if town else []
-	_guard.clear()
 	_verge = []
-	var was_open := true           # (a bicycle is painted where a side street begins)
-	var close := _close(side, start)      # those within reach of the next metres
-	var close_to := start + 8.0
-	var opens := _openings(close, start + 0.05)      # side streets to the right and left
+	var guide := []                    # [the same as st, slope, metres to the right here and further on]
 	while d < stop - 0.01:
 		var turn: float = (st[-1] - st[-2]).dot(route.at(d + 4.0, 1.0) - route.at(d + 4.0)) if d + 4.0 < stop else 1.0
 		var e := minf(d + (1.0 if turn < 0.985 or fmod(d, 2.0) > 0.5 else 2.0), stop)      # shorter pieces in tight bends
-		var open := opens
-		if e > close_to:
-			close = _close(side, d)
-			close_to = d + 8.0
-		if not side.is_empty():        # the kerb ends where the side street begins, not somewhere before
-			opens = _openings(close, e - 0.05)
-			if opens != open and e - d > 0.3:
-				e = d + 0.25
-				opens = _openings(close, e - 0.05)
-			if opens != open:
-				_kerb_ends(st, d, open if open != [false, false] else opens)
-				open = opens
 		st = [st[-2], st[-1], route.at(e), _road_right(e)]    # centre and one metre to the right, here and further on
-		var g := Route.grade_color(route.grade_at(d))
+		var g := route.grade_at(d)
 		var land: Variant = _land_at(d)
 		var i: int = int(d / Route.STEP) - land.first if land else 0
-		var made: int = land.surface[i] if land else 0
-		var surface: Color = Paving.tone(route.track.net, route.track.net.sway[land.seg[maxi(i, 1)]]) if town and land.seg[maxi(i, 1)] >= 0 else ROADWAY[made]
-		var up: bool = land != null and land.bridge[i] == 1
-		var one_way: bool = land != null and land.single[i] == 1
 		var h0 := route.half_at(d)
 		var h1 := route.half_at(e)
-		var paved: Dictionary = _bridge_path(land.seg[i]) if town and up else {}
-		_band(st, -h0, h0, -h1, h1, 0.0, 0.0, surface if paved.is_empty() else (paved.pave as Color).darkened(0.04))
-		if not paved.is_empty() and paved.lines:             # the cycle path on a bridge lies between two white lines
-			for x: float in [-1.0, 1.0]:
-				_band(st, x * h0 - 0.06, x * h0 + 0.06, x * h1 - 0.06, x * h1 + 0.06, 0.012, 0.012, WHITE)
-		var marks: Array = route.track.marks(i) if town else []
+		if town and land.seg[i] >= 0:
+			if absf(g) >= 0.03 or _turning(d):
+				guide.append([st, Route.grade_color(g), route.line_at(d), route.line_at(e)])
+			if land.bridge[i] == 0:
+				for m in 2:
+					var t := route.track
+					var beside := t.at(t.park_l if m else t.park_r, d) + t.at(t.walk_l if m else t.walk_r, d)
+					_verge.append([st[0], st[1] - st[0], st[2], st[3] - st[2], [1.0, -1.0][m], h0 + beside, h1 + beside, 0.0, 0.0, 0.0,
+						Streets.shared().kinds[t.net.kind[t.net.sway[t.seg[i]]]] in ["path", "track"], true, 0.0, true])
+			d = e
+			continue
+		var made: int = land.surface[i] if land else 0
+		if town:                       # across country: a trodden path
+			made = 1
+			h0 = 1.2
+			h1 = 1.2
+		_band(st, -h0, h0, -h1, h1, 0.0, 0.0, ROADWAY[made])
+		var one_way: bool = town != null or land != null and land.single[i] == 1
 		var kerb := 0.20 if h0 > 1.6 else 0.10
-		if up:
-			open = [false, false]
-		for m in 2:                    # right, left
-			var s: float = [1.0, -1.0][m]
-			if absf(route.grade_at(d)) >= 0.03 and paved.is_empty():
-				_band(st, s * h0, s * (h0 - kerb), s * h1, s * (h1 - kerb), 0.012, 0.012, g)      # shows the gradient; none where it is flat
-			if made == 0 and (not town and not one_way or land.posts[i] == 1):
+		for s: float in [1.0, -1.0]:
+			if absf(g) >= 0.03:        # shows the gradient; none where it is flat
+				_band(st, s * h0, s * (h0 - kerb), s * h1, s * (h1 - kerb), 0.012, 0.012, Route.grade_color(g))
+			if made == 0 and not one_way:
 				_band(st, s * (h0 - 0.32), s * (h0 - 0.42), s * (h1 - 0.32), s * (h1 - 0.42), 0.012, 0.012, WHITE)
-			var fall := 0.6 if town else 1.6
-			var p0 := 0.0
-			var p1 := 0.0
-			var w0 := 0.0
-			var w1 := 0.0
 			if town:
-				var t := route.track
-				p0 = t.at(t.park_l if m else t.park_r, d)
-				p1 = t.at(t.park_l if m else t.park_r, e)
-				w0 = t.at(t.walk_l if m else t.walk_r, d)
-				w1 = t.at(t.walk_l if m else t.walk_r, e)
-			if open[m]:                # a side street: no kerb, _mouths leads down to it
-				continue
-			if p0 + p1 > 0.6:
-				# to the left of a one-way street people park on the bare earth under the trees
-				_band(st, s * h0, s * (h0 + p0), s * h1, s * (h1 + p1), 0.0, 0.0, Color("a18c74") if m == 1 and one_way and marks[0] > 0 else Color("a19fae"))
-				if marks[0] + marks[1] > 0 and marks[2 + m] <= 0.0:
-					_band(st, s * (h0 - 0.22), s * (h0 - 0.34), s * (h1 - 0.22), s * (h1 - 0.34), 0.012, 0.012, WHITE)
-			var x0 := h0 + p0
-			var x1 := h1 + p1
-			var y := 0.0
-			if w0 + w1 > 0.6:          # kerb stone and pavement
-				y = 0.11
-				_band(st, s * x0, s * (x0 + 0.02), s * x1, s * (x1 + 0.02), 0.0, y, Color("7d7c8a"))
-				_band(st, s * (x0 + 0.02), s * (x0 + 0.17), s * (x1 + 0.02), s * (x1 + 0.17), y, y, Color("a9a8b4"))
-				_band(st, s * (x0 + 0.17), s * (x0 + w0), s * (x1 + 0.17), s * (x1 + w1), y, y, Color("bfbfca"))
-				x0 += w0
-				x1 += w1
-			if not up:                 # embankment, so the road never seems to float
-				var grass: bool = not town or marks[5] in [15, 16, 17, 18] or land.posts[i] == 1 or marks[0] > 0 and one_way and w0 + w1 < 0.6      # a green median
-				var soft: bool = town and Streets.shared().kinds[marks[5]] in ["path", "track"]      # in woods and fields it runs out gently
-				var out := 3.4 if soft else 1.6
-				var far := out
-				if town:               # a track beside the road is not to be covered
-					var free := route.track.free_l if m else route.track.free_r
-					out = minf(out, maxf(minf(free[i], free[mini(i + 1, free.size() - 1)]) - p0 - w0, 0.15))
-					far = _room_beside(close, st[2] + (st[3] - st[2]) * s * x1, out)
-					out = _room_beside(close, st[0] + (st[1] - st[0]) * s * x0, out)
-				if town:               # takes the colours of the land beside it, once that is there
-					_verge.append([st[0], st[1] - st[0], st[2], st[3] - st[2], s, x0, x1, out, y, fall, soft, grass, far])
-				else:
-					_band(st, s * x0, s * (x0 + out), s * x1, s * (x1 + out), y, -fall, Color("8fae5a"))
-				if town:               # a low wall where the ground beside lies deeper
-					_band(st, s * (x0 + out), s * (x0 + out + 0.05), s * (x1 + far), s * (x1 + far + 0.05), -fall, -fall - 2.0, Color("a5a29a"))
-		if made == 0:
-			if town:
-				_mark(st, marks, h0, h1, d, open)
-				if marks[2] > 0.0 and (open[0] and not was_open or fmod(d, 72.0) < 0.9):
-					_bike_mark(d + 1.0, route.line_at(d + 1.0))
-				was_open = open[0]
-			elif not one_way and fmod(d, 8.0) < 3.9:
-				_strip(st, -0.07, 0.07, 0.012, 0.012, WHITE)
+				_verge.append([st[0], st[1] - st[0], st[2], st[3] - st[2], s, h0, h1, 1.6, 0.0, 0.6, true, true, 1.6, false])
+			elif not (land != null and land.bridge[i] == 1):       # embankment, so the road never seems to float
+				_band(st, s * h0, s * (h0 + 1.6), s * h1, s * (h1 + 1.6), 0.0, -1.6, Color("8fae5a"))
+		if made == 0 and not one_way and fmod(d, 8.0) < 3.9:
+			_strip(st, -0.07, 0.07, 0.012, 0.012, WHITE)
 		d = e
-	_posts(node)
-	if town:
-		_mouths(side, start, stop)
-		_rails(start, stop)
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = _road_v
-	a[Mesh.ARRAY_NORMAL] = _road_n
-	a[Mesh.ARRAY_COLOR] = _road_c
-	a[Mesh.ARRAY_TEX_UV] = _road_uv
-	var surface := ArrayMesh.new()
-	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_mesh(node, surface, road_mat)
+	if not _road_v.is_empty():
+		_mesh(node, _surface(), road_mat)
+	if not guide.is_empty():
+		for list in [_road_v, _road_n, _road_c, _road_uv]:
+			list.clear()
+		for x: Array in guide:
+			for s: float in [-0.95, 0.95]:
+				var on: Vector3 = (x[0][2] + (x[0][3] - x[0][2]) * (x[3] + s)) - (x[0][0] + (x[0][1] - x[0][0]) * (x[2] + s))
+				if on.dot(x[0][2] - x[0][0]) < 0.25 * (x[0][2] - x[0][0]).length_squared():
+					continue               # on the inner side of a very tight turn the line would fold back
+				_band(x[0], x[2] + s - 0.05, x[2] + s + 0.05, x[3] + s - 0.05, x[3] + s + 0.05, 0.02, 0.02, x[1])
+		_mesh(node, _surface(), guide_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _verge.is_empty():
 		node.set_meta("verge", [_verge, route.origin, k, start, stop])
 		_grow(node)
@@ -744,6 +648,31 @@ func _make_road(k: int) -> Node3D:
 	if stop >= route.length - 0.1 and start < route.length and not route is Roam:
 		_gate(node, route.length - 6.0, "FINISH")
 	return node
+
+
+func _surface() -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _road_v
+	a[Mesh.ARRAY_NORMAL] = _road_n
+	a[Mesh.ARRAY_COLOR] = _road_c
+	a[Mesh.ARRAY_TEX_UV] = _road_uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
+
+
+## Whether the way bends so much here that the lines help: at a corner or a junction where the ride turns off.
+func _turning(d: float) -> bool:
+	for shift: float in [-8.0, 0.0, 8.0]:
+		var c := d + shift
+		if c < 12.0 or c > route.length - 12.0:
+			continue
+		var a := route.at(c - 6.0) - route.at(c - 11.0)
+		var b := route.at(c + 11.0) - route.at(c + 6.0)
+		if absf(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z))) > 0.6:
+			return true
+	return false
 
 
 ## The closed road at the edge of the map, in front of the rider or, after the turn, behind.
@@ -874,14 +803,14 @@ func _land_height(p: Vector2) -> float:
 	return lerpf(lerpf(v[o].y, v[o + 1].y, q.x - i), lerpf(v[o + ChunkBuilder.N + 1].y, v[o + ChunkBuilder.N + 2].y, q.x - i), q.y - j)
 
 
-## The strip between a piece of road and the land, and what grows along it. False while the land is missing.
+## What grows along a piece of road, and where that is not a street of the map also the strip between it and the land. False while the land is missing.
 func _grow(node: Node3D) -> bool:
 	var pieces: Array = node.get_meta("verge")[0]
 	var origin: Vector2 = node.get_meta("verge")[1]
 	var looks := []
 	for p: Array in pieces:
-		var near: Vector3 = p[0] + p[1] * p[4] * (p[5] + p[7])
-		var far: Vector3 = p[2] + p[3] * p[4] * (p[6] + p[12])
+		var near: Vector3 = p[0] + p[1] * p[4] * (p[5] + maxf(p[7], 0.9))
+		var far: Vector3 = p[2] + p[3] * p[4] * (p[6] + maxf(p[12], 0.9))
 		var c0: Variant = _land_colour(origin + Vector2(near.x, near.z))
 		var c1: Variant = _land_colour(origin + Vector2(far.x, far.z))
 		if c0 == null or c1 == null:
@@ -901,20 +830,19 @@ func _grow(node: Node3D) -> bool:
 		var p: Array = pieces[i]
 		var s: float = p[4]
 		var out: float = p[7]
-		var cols := []
-		for look: Color in looks[i]:
-			var worn_grass := look.lerp(Color("86a84a"), 0.6) if p[10] and look.g > look.b * 1.25 else look
-			cols.append([worn_grass, look])
-		var row := []
-		for e in 2:                      # here and further on: at the road, and out on the land
-			for x: Array in [[p[5 + e], p[8], cols[e][0]], [p[5 + e] + (p[12] if e else out), -p[9], cols[e][1]]]:
-				row.append([(p[e * 2] + p[e * 2 + 1] * s * x[0]) + Vector3.UP * x[1], x[2]])
-		var order := [0, 3, 1, 0, 2, 3] if s > 0.0 else [0, 1, 3, 0, 3, 2]
-		for q: int in order:
-			v.append(row[q][0])
-			n.append(Vector3.UP)
-			c.append(row[q][1])
-			uv.append(origin + Vector2(row[q][0].x, row[q][0].z))
+		if not p[13]:                    # a street of the map has its own edge
+			var row := []
+			for e in 2:                  # here and further on: at the road, out on the land, and steeply down to land that lies deeper
+				var look: Color = looks[i][e]
+				var worn_grass := look.lerp(Color("86a84a"), 0.6) if look.g > look.b * 1.25 else look
+				var edge: float = p[5 + e] + out
+				for x: Array in [[p[5 + e], p[8], worn_grass], [edge, -p[9], look], [edge + 0.05, -p[9] - 2.0, look]]:
+					row.append([(p[e * 2] + p[e * 2 + 1] * s * x[0]) + Vector3.UP * x[1], x[2]])
+			for q: int in [0, 4, 1, 0, 3, 4, 1, 5, 2, 1, 4, 5] if s > 0.0 else [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]:
+				v.append(row[q][0])
+				n.append(Vector3.UP)
+				c.append(row[q][1])
+				uv.append(origin + Vector2(row[q][0].x, row[q][0].z))
 		var ground: Color = looks[i][0]
 		var field := ground.a > 0.955 and ground.a < 0.985
 		var green := ground.a > 0.955 and ground.g > ground.b * 1.25 and ground.g > ground.r * 0.95
@@ -939,7 +867,7 @@ func _grow(node: Node3D) -> bool:
 				var light := rng.randf_range(0.85, 1.12)
 				buf.append_array([tint.r * light, tint.g * light, tint.b * light, 1.0])
 		for k in roundi(long * (3.0 if p[10] else 1.2)):
-			put.call(blades, 0.08 + pow(rng.randf(), 1.6) * (out - 0.1), rng.randf_range(0.55, 1.15), null)
+			put.call(blades, (0.55 if p[13] else 0.08) + pow(rng.randf(), 1.6) * 1.5, rng.randf_range(0.55, 1.15), null)
 		if not p[10]:
 			continue                       # tidy along a street, wild along a path
 		var wild := _wild.get_noise_2dv(origin + Vector2(p[0].x, p[0].z))
@@ -955,15 +883,16 @@ func _grow(node: Node3D) -> bool:
 				put.call(stems, rng.randf_range(0.8, out + 5.0), rng.randf_range(0.6, 1.1), Color("a9c65a").lerp(Color("d8cf86"), rng.randf()))
 			for k in roundi(long * clampf(wild * 5.0, 0.0, 2.0)):
 				put.call(blooms, rng.randf_range(0.7, out + 5.0), rng.randf_range(0.8, 1.3), [Color.WHITE, Color("ffe14d"), Color("c79bff")][rng.randi() % 3])
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = n
-	a[Mesh.ARRAY_COLOR] = c
-	a[Mesh.ARRAY_TEX_UV] = uv
-	var strip := ArrayMesh.new()
-	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_mesh(node, strip, verge_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not v.is_empty():
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_TEX_UV] = uv
+		var strip := ArrayMesh.new()
+		strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_mesh(node, strip, verge_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for pair: Array in [[tuft, tuft_mat, blades, false, 90.0], [meadow, tuft_mat, stems, true, 130.0], [corn, tuft_mat, ears, true, 130.0], [flower, flower_mat, blooms, true, 90.0]]:
 		var m := _scatter(node, pair[0], pair[1], pair[2], pair[3])
 		if m:
@@ -973,427 +902,6 @@ func _grow(node: Node3D) -> bool:
 	node.remove_meta("verge")
 	_signs(node, about[3], about[4])
 	return true
-
-
-## Streets beside or across the ridden road between two distances, without the one ridden on:
-## [from, along, half width, height at both ends, colour, way, distance to the outer edge of its pavement right, left].
-func _side_streets(start: float, stop: float) -> Array:
-	var net := route.track.net
-	var box := Rect2()
-	var parts := []                    # boxes around each quarter of the piece
-	var last := Vector2.ZERO
-	for i in 5:
-		var d := lerpf(start, stop, i / 4.0)
-		var p := route.at(d)
-		var q := Vector2(p.x, p.z) + route.origin
-		box = Rect2(q, Vector2.ZERO) if i == 0 else box.expand(q)
-		if i > 0:
-			parts.append(Rect2(last, Vector2.ZERO).expand(q).grow(_reach_at(d - (stop - start) / 4.0) + 8.0))
-		last = q
-	var heights := {}
-	var height := func(node: int) -> float:
-		if not heights.has(node):
-			heights[node] = Paving.height_at(net, node)
-		return heights[node]
-	var own := {}
-	for i in range(maxi(int(start / Route.STEP) - 2, 0), mini(int(stop / Route.STEP) + 3, route.track.last + 1)):
-		own[route.track.seg[i]] = true
-	var out := []
-	box = box.grow(16.0)
-	for s in net.inside(box):
-		var w := net.sway[s]
-		if own.has(s) or not Paving.shows(net, s):
-			continue
-		var a := net.flat(net.sa[s])
-		var b := net.flat(net.sb[s])
-		var about := Rect2(a, Vector2.ZERO).expand(b).grow(net.reach(w) + 1.0)
-		if not parts.any(func(x: Rect2) -> bool: return x.intersects(about)):
-			continue
-		var lift := 0.0 if net.kind[w] < 14 else Paving.PATH
-		out.append([a, b - a, maxf(net.width[w] / 20.0, 0.75), height.call(net.sa[s]) + lift, height.call(net.sb[s]) + lift, Paving.tone(net, w), w,
-			net.width[w] / 20.0 + (net.park_r[w] + net.walk_r[w]) / 10.0, net.width[w] / 20.0 + (net.park_l[w] + net.walk_l[w]) / 10.0, about])
-	return out
-
-
-func _reach_at(d: float) -> float:
-	var t := route.track
-	var most := 0.0
-	for x: float in [d, d + 4.0, d + 8.0]:
-		most = maxf(most, route.half_at(x) + maxf(t.at(t.park_r, x) + t.at(t.walk_r, x), t.at(t.park_l, x) + t.at(t.walk_l, x)))
-	return most
-
-
-## The side streets that may touch the ridden road or its verge in the 8 m after d.
-func _close(side: Array, d: float) -> Array:
-	if side.is_empty():
-		return side
-	var p := route.at(d + 4.0)
-	var box := Rect2(Vector2(p.x, p.z) + route.origin, Vector2.ZERO).grow(_reach_at(d) + 9.0)
-	return side.filter(func(s: Array) -> bool: return box.intersects(s[9]))
-
-
-## Room for the verge beside the ridden road before the paving of another street begins.
-func _room_beside(side: Array, edge: Vector3, most: float) -> float:
-	var p := Vector2(edge.x, edge.z) + route.origin
-	for s: Array in side:
-		if not (s[9] as Rect2).grow(most).has_point(p):
-			continue
-		var ab: Vector2 = s[1]
-		var t := clampf((p - s[0]).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
-		if absf(lerpf(s[3], s[4], t) - edge.y) > 1.5:
-			continue
-		var off: Vector2 = p - s[0] - ab * t
-		most = minf(most, maxf(off.length() - (s[7] if ab.cross(off) > 0.0 else s[8]) as float, 0.12))
-	return most
-
-
-## The ridden road around the distances of a piece: [middle, to the right, half width, parking and pavement right, left, the pavement alone right, left].
-func _line_of_road(start: float, stop: float) -> Array:
-	var line := []
-	var t := route.track
-	var d := start
-	while true:
-		var e := minf(d, stop)
-		var p := route.at(e)
-		line.append([p, _road_right(e) - p, route.half_at(e), t.at(t.park_r, e) + t.at(t.walk_r, e), t.at(t.park_l, e) + t.at(t.walk_l, e), t.at(t.walk_r, e), t.at(t.walk_l, e)])
-		if d >= stop:
-			break
-		d += 2.0
-	return line
-
-
-## Where a place lies on that line: [part, 0..1 in it, metres to the right], or [] when it is beside neither piece.
-func _on_line(line: Array, p: Vector2, near := 40.0) -> Array:
-	var best := []
-	p -= route.origin
-	var k := -1
-	while k < line.size() - 2:
-		k += 1
-		var u: Vector3 = line[k][0]
-		var off := p - Vector2(u.x, u.z)
-		var skip := int((off.length() - near) / 2.0) - 1        # the points of the line are at most 2 m apart
-		if skip > 0:
-			k += skip - 1
-			continue
-		var t: Vector3 = line[k + 1][0] - u
-		var along := Vector2(t.x, t.z)
-		var f := off.dot(along) / maxf(along.length_squared(), 0.0001)
-		if f < 0.0 or f >= 1.0:
-			continue
-		var x := along.normalized().cross(off)
-		if absf(x) < near:
-			near = absf(x)
-			best = [k, f, x]
-	return best
-
-
-var _slopes := []                  # [outline, plane] of those of the piece being made
-
-## Side streets meet the ridden road, which lies a little higher: a short slope as wide as the street, and one for each of its pavements.
-func _mouths(side: Array, start: float, stop: float) -> void:
-	_slopes.clear()
-	if side.is_empty():
-		return
-	var line := _line_of_road(start, stop)
-	for s: Array in side:
-		var ab: Vector2 = s[1]
-		var long := ab.length()
-		if long < 0.3:
-			continue
-		var t := ab / long
-		var steps := ceili(long / 0.5) + 2
-		var was := []
-		if not _touches(line, s):
-			continue
-		for i in steps + 1:
-			var u := minf(i * 0.5 - 0.5, long + 0.5)
-			var at := _on_line(line, s[0] + t * u)
-			var inside: bool = not at.is_empty() and absf(at[2]) <= line[at[0]][2]
-			if not was.is_empty() and not at.is_empty() and was[1] != inside:
-				var out := at if not inside else was[2] as Array
-				if absf(out[2]) < line[out[0]][2] + 1.5:
-					_mouth(s, line, out, t * (1.0 if was[1] else -1.0), u, long)
-			was = [u, inside, at] if not at.is_empty() else []
-
-
-## Whether a side street comes to the edge of the ridden road at all.
-func _touches(line: Array, s: Array) -> bool:
-	var a: Vector2 = s[0] - route.origin
-	var t: Vector2 = (s[1] as Vector2).normalized()
-	var b: Vector2 = a + (s[1] as Vector2) + t * 0.5
-	a -= t * 0.5
-	for k in line.size() - 1:
-		var u: Vector3 = line[k][0]
-		var w: Vector3 = line[k + 1][0]
-		var c := Geometry2D.get_closest_points_between_segments(a, b, Vector2(u.x, u.z), Vector2(w.x, w.z))
-		if c[0].distance_to(c[1]) < maxf(line[k][2], line[k + 1][2]) + 1.6:
-			return true
-	return false
-
-
-func _mouth(s: Array, line: Array, at: Array, dir: Vector2, u: float, long: float) -> void:
-	var here: Array = line[at[0]]
-	var next: Array = line[at[0] + 1]
-	var ground := (here[0] as Vector3).lerp(next[0], at[1])
-	var side := 1.0 if at[2] > 0.0 else -1.0
-	var out := Vector2(here[1].x, here[1].z).normalized() * side
-	if absf(ground.y - lerpf(s[3], s[4], clampf(u / long, 0.0, 1.0))) > 1.2:
-		return                             # it runs over or under this road
-	var lean := dir.dot(out)
-	var road: bool = route.track.net.kind[s[6]] < 14
-	if lean < (0.2 if road else 0.45):
-		return
-	var half: float = lerpf(here[2], next[2], at[1])
-	var beside: float = here[3] if side > 0.0 else here[4]
-	var walk: float = here[5] if side > 0.0 else here[6]
-	var n := Vector2(-dir.y, dir.x)
-	var from := Vector2(ground.x, ground.z) + route.origin          # the middle of the ridden road there
-	# metres along the side street from its start to a line parallel to the road, x to the right of its own middle
-	var reach := func(x: float, far: float) -> Vector2:
-		var p: Vector2 = s[0] + n * x
-		var k := (out * far + from - p).dot(out) / lean
-		return p + dir * k
-	var height := func(p: Vector2) -> float:
-		return lerpf(s[3], s[4], clampf((p - s[0]).dot(s[1]) / (long * long), 0.0, 1.0))
-	var tone: Color = s[5]
-	var slope := func(x0: float, x1: float, far: float, y: float, lift: float, c: Color) -> void:
-		var more := maxf(1.6, far * 0.5)
-		var a: Vector2 = reach.call(x0, far)
-		var b: Vector2 = reach.call(x1, far)
-		var e: Vector2 = a + dir * more
-		var f: Vector2 = b + dir * more
-		var p := [_flat(a, ground.y + y), _flat(b, ground.y + y), _flat(e, height.call(e) + lift + 0.006), _flat(f, height.call(f) + lift + 0.006)]
-		_patch(p[0], p[1], p[2], p[3], c)
-		_slopes.append([PackedVector2Array([a, b, f, e]), Plane(p[0], p[1], p[2]), Rect2(a, Vector2.ZERO).expand(b).expand(e).expand(f)])
-		for k in 2:                        # the flanks
-			_patch(p[k], p[k] + Vector3.DOWN * 0.45, p[k + 2], p[k + 2] + Vector3.DOWN * 0.1, c)
-	# the roadway: level across the strip where the kerb is open, then down
-	var h: float = s[2]
-	var a: Vector2 = reach.call(-h, half - 0.05)
-	var b: Vector2 = reach.call(h, half - 0.05)
-	var e: Vector2 = reach.call(-h, half + beside)
-	var f: Vector2 = reach.call(h, half + beside)
-	if beside > 0.05:
-		_slopes.append([PackedVector2Array([a, b, f, e]), Plane(Vector3.UP, ground.y - 0.004), Rect2(a, Vector2.ZERO).expand(b).expand(e).expand(f)])
-		_patch(_flat(a, ground.y - 0.004), _flat(b, ground.y - 0.004), _flat(e, ground.y - 0.004), _flat(f, ground.y - 0.004), tone)
-	slope.call(-h, h, half + beside - 0.05, -0.005, 0.0, tone)
-	if not road or walk < 0.6:
-		return
-	var turned := dir.dot(s[1]) < 0.0
-	var net := route.track.net
-	for k: float in [1.0, -1.0]:
-		var right := (k > 0.0) != turned
-		var wide: float = (net.walk_r[s[6]] if right else net.walk_l[s[6]]) / 10.0
-		if wide > 0.6:
-			var outer: float = s[7] if right else s[8]
-			slope.call(minf(k * (outer - wide), k * outer), maxf(k * (outer - wide), k * outer), half + beside - 0.05, 0.108, Paving.KERB, Paving.PAVEMENT)
-
-
-func _flat(p: Vector2, y: float) -> Vector3:
-	return Vector3(p.x - route.origin.x, y, p.y - route.origin.y)
-
-
-## Four corners, a and b near, e and f far; seen from both sides.
-func _patch(a: Vector3, b: Vector3, e: Vector3, f: Vector3, c: Color) -> void:
-	var o := route.origin.posmod(4096.0)
-	var up := (b - a).cross(e - a).normalized()
-	if up.y < 0.0:
-		up = -up
-	for p: Vector3 in [a, f, b, a, e, f] if absf(up.y) > 0.5 and (b.x - a.x) * (f.z - a.z) - (b.z - a.z) * (f.x - a.x) < 0.0 else [a, b, f, a, f, e] if absf(up.y) > 0.5 else [a, b, f, a, f, e, a, f, b, a, e, f]:
-		_road_v.append(p)
-		_road_n.append(Vector3.UP)     # lit like the road, or the flanks would show as dark lines
-		_road_c.append(c)
-		_road_uv.append(o + Vector2(p.x, p.z))
-
-
-## The cut end of a kerb and its pavement where a side street begins or ends.
-func _kerb_ends(st: Array, d: float, which: Array) -> void:
-	var t := route.track
-	for m in 2:
-		if not which[m]:
-			continue
-		var s: float = [1.0, -1.0][m]
-		var walk := t.at(t.walk_l if m else t.walk_r, d)
-		if walk < 0.3:
-			continue
-		var from := route.half_at(d) + t.at(t.park_l if m else t.park_r, d)
-		var a: Vector3 = st[-2] + (st[-1] - st[-2]) * s * from + Vector3.UP * 0.11
-		var b: Vector3 = st[-2] + (st[-1] - st[-2]) * s * (from + walk) + Vector3.UP * 0.11
-		_patch(a, b, a + Vector3.DOWN * 0.45, b + Vector3.DOWN * 0.45, Paving.FACE)
-
-
-## Whether side streets leave the road at distance d to the right and to the left.
-func _openings(side: Array, d: float) -> Array:
-	if side.is_empty():
-		return [false, false]
-	var t := route.track
-	var mid := route.at(d)
-	var right := _road_right(d) - mid
-	return [_is_open(side, mid, right, route.half_at(d), t.at(t.park_r, d) + t.at(t.walk_r, d)), _is_open(side, mid, -right, route.half_at(d), t.at(t.park_l, d) + t.at(t.walk_l, d))]
-
-
-## Whether a side street leaves the road here. `out` points across the edge.
-func _is_open(side: Array, mid: Vector3, out: Vector3, half: float, beside: float) -> bool:
-	var net := route.track.net
-	var n := Vector2(out.x, out.z)
-	var m := Vector2(mid.x, mid.z) + route.origin
-	var p := m + n * (half + 0.2)
-	var q := m + n * (half + maxf(beside, 0.4))
-	for s: Array in side:
-		if not (s[9] as Rect2).has_point(p) and not (s[9] as Rect2).has_point(q):
-			continue
-		var ab: Vector2 = s[1]
-		var l := ab.length()
-		if l < 0.5 or absf(ab.dot(n)) < (0.2 if net.kind[s[6]] < 14 else 0.45) * l or absf(minf(s[3], s[4]) - mid.y) > 2.5:
-			continue
-		for x: Vector2 in [p, q]:
-			var t: float = (x - s[0]).dot(ab) / (l * l)
-			if t > -0.02 and t < 1.02 and absf(ab.cross(x - s[0])) / l < s[2]:
-				return true
-	return false
-
-
-## Tram tracks in or across the ridden road, its pavements and the edge of its verge: these lie higher than the land and would hide them.
-func _rails(start: float, stop: float) -> void:
-	var net := route.track.net
-	var tracks := []
-	var line := _line_of_road(start, stop)
-	var box := Rect2(Vector2(line[0][0].x, line[0][0].z) + route.origin, Vector2.ZERO)
-	for x: Array in line:
-		box = box.expand(Vector2(x[0].x, x[0].z) + route.origin)
-	for s in net.inside(box.grow(12.0)):
-		if net.kind[net.sway[s]] > 19 and not net.has_flag(s, Streets.TUNNEL):
-			tracks.append(s)
-	# height of the rails at a place, NAN away from the road
-	var top := func(p: Vector3) -> float:
-		var spot := Vector2(p.x, p.z)
-		for slope: Array in _slopes:
-			if (slope[2] as Rect2).has_point(spot) and Geometry2D.is_point_in_polygon(spot, slope[0]):
-				var hit: Variant = (slope[1] as Plane).intersects_ray(Vector3(p.x - route.origin.x, p.y + 50.0, p.z - route.origin.y), Vector3.DOWN)
-				if hit != null and absf(hit.y - p.y) < 1.5:
-					return hit.y + 0.018
-		var at := _on_line(line, Vector2(p.x, p.z), 14.0)
-		if at.is_empty():
-			return NAN
-		var here: Array = line[at[0]]
-		var next: Array = line[at[0] + 1]
-		var y := lerpf(here[0].y, next[0].y, at[1])
-		if absf(p.y - y) > 1.5:
-			return NAN
-		var x := absf(at[2])
-		var half: float = lerpf(here[2], next[2], at[1])
-		var beside: float = here[3] if at[2] > 0.0 else here[4]
-		var walk: float = here[5] if at[2] > 0.0 else here[6]
-		if x <= half + beside - walk:
-			return y + 0.018
-		var lift := 0.11 if walk > 0.3 else 0.0
-		if x <= half + beside:
-			return y + lift + 0.018
-		var down := (x - half - beside) * (0.6 + lift) / 1.6      # as the verge falls
-		return y + lift + 0.018 - down if down < 0.4 else NAN
-	for s: int in tracks:
-		var a := net.node(net.sa[s])
-		var b := net.node(net.sb[s])
-		var parts := maxi(1, ceili(a.distance_to(b) / 2.0))
-		var n := Vector3(a.z - b.z, 0, b.x - a.x).normalized()
-		var from := a
-		var y0: float = top.call(a)
-		for i in parts:
-			var p := a.lerp(b, (i + 1.0) / parts)
-			var y1: float = top.call(p)
-			_rail_piece(top, from, y0, p, y1, n, 0)
-			from = p
-			y0 = y1
-
-
-## Rails from u to w, whose height top() is known at both ends; halved where they go over a bend or the edge of the road.
-func _rail_piece(top: Callable, u: Vector3, yu: float, w: Vector3, yw: float, n: Vector3, deep: int) -> void:
-	var m := (u + w) / 2.0
-	var ym: float = top.call(m)
-	var none := int(is_nan(yu)) + int(is_nan(ym)) + int(is_nan(yw))
-	if none == 3:
-		return
-	if deep < 5 and (none > 0 or absf(ym - (yu + yw) / 2.0) > 0.008):
-		_rail_piece(top, u, yu, m, ym, n, deep + 1)
-		_rail_piece(top, m, ym, w, yw, n, deep + 1)
-		return
-	if none > 0:
-		return
-	var shift := Vector3(route.origin.x, 0, route.origin.y)
-	u = Vector3(u.x, yu, u.z) - shift
-	w = Vector3(w.x, yw, w.z) - shift
-	for rail: float in [-Trams.GAUGE, Trams.GAUGE]:
-		_band([u, u + n, w, w + n], rail - 0.10, rail + 0.10, rail - 0.10, rail + 0.10, 0.0, 0.0, Trams.GROOVE)
-		_band([u, u + n, w, w + n], rail - 0.04, rail + 0.04, rail - 0.04, rail + 0.04, 0.006, 0.006, Trams.STEEL)
-
-
-
-## Lane markings of a street, by what the map says about its lanes.
-func _mark(st: Array, marks: Array, h0: float, h1: float, d: float, open: Array) -> void:
-	var line := func(x0: float, x1: float, wide: float) -> void:       # metres from the middle, here and further on
-		_band(st, x0 - wide, x0 + wide, x1 - wide, x1 + wide, 0.012, 0.012, WHITE)
-	for k in 2:
-		var lane: float = marks[2 + k]
-		if lane <= 0.0:
-			continue
-		var s := 1.0 - 2.0 * k
-		var own := lane > 1.7              # a lane of its own has broad lines on both sides, and a buffer to the parking strip
-		var gap := maxf(lane - 2.1, 0.0) + (0.12 if own else 0.0)
-		var y := 0.012
-		if open[k]:                        # red where cars turn across it
-			_band(st, s * (h0 - lane), s * (h0 - gap), s * (h1 - lane), s * (h1 - gap), 0.008, 0.008, Color("d0343f"))
-		if own and open[k]:                # blocks instead of a line
-			for x: float in [h0 - lane, h0 - gap]:
-				for j in 2:
-					var a: Vector3 = st[0].lerp(st[2], j * 0.5 + 0.05)
-					var b: Vector3 = st[0].lerp(st[2], j * 0.5 + 0.30)
-					var r: Vector3 = st[1] - st[0]
-					_band([a, a + r, b, b + r], s * x - 0.24, s * x + 0.24, s * x - 0.24, s * x + 0.24, y, y, WHITE)
-		elif own:
-			line.call(s * (h0 - lane), s * (h1 - lane), 0.11)
-			if marks[4] & (2 << k):        # posts and bumps between two lines
-				line.call(s * (h0 - lane - 0.55), s * (h1 - lane - 0.55), 0.09)
-				if fmod(d, 4.0) < 0.9:
-					_guard.append([d + 0.5, s * (h0 - lane - 0.28), fmod(d, 12.0) < 0.9])
-			if gap > 0.2:
-				line.call(s * (h0 - gap), s * (h1 - gap), 0.11)
-		elif fmod(d, 4.0) < 1.9:
-			line.call(s * (h0 - lane), s * (h1 - lane), 0.06)
-	var n: int = marks[0] + marks[1]
-	if n < 2:
-		return
-	var right: float = h0 - marks[2] - (0.6 if marks[4] & 2 else 0.0)
-	var wide: float = (right + h0 - marks[3] - (0.6 if marks[4] & 4 else 0.0)) / n
-	var dash := fmod(d, 12.0) < 3.9
-	for k in range(1, n):
-		var x0 := right - k * wide
-		var x1 := x0 + (h1 - h0) * (1.0 - 2.0 * k / n)
-		if k != marks[0]:
-			if dash: line.call(x0, x1, 0.06)
-		elif marks[4] & 1:
-			if n > 2 and not open[0] and not open[1]:
-				line.call(x0, x1, 0.07)
-			elif dash:
-				line.call(x0, x1, 0.06)
-
-
-## The bicycle on the lane, upright for whoever rides towards it.
-func _bike_mark(d: float, x: float) -> void:
-	var c := route.at(d)
-	var right := route.at(d, 1.0) - c
-	var ahead := route.at(d + 1.0) - c
-	c += right * x + Vector3.UP * 0.016
-	var line := func(a: Vector2, b: Vector2) -> void:
-		var p := c + right * a.x + ahead * a.y * 1.5
-		var q := c + right * b.x + ahead * b.y * 1.5
-		var t := (q - p).normalized()
-		var n := Vector3(-t.z, 0, t.x) * 0.035
-		_band([p, p + n, q, q + n], -1.0, 1.0, -1.0, 1.0, 0.0, 0.0, WHITE)
-	for w: float in [-0.42, 0.42]:
-		for i in 12:
-			line.call(Vector2(w, 0.26) + Vector2.from_angle(i * TAU / 12) * 0.25, Vector2(w, 0.26) + Vector2.from_angle((i + 1) * TAU / 12) * 0.25)
-	for p: Array in [[-0.42, 0.26, -0.18, 0.66], [-0.18, 0.66, 0.26, 0.66], [0.42, 0.26, 0.24, 0.74], [-0.18, 0.66, 0.02, 0.26], [0.02, 0.26, 0.26, 0.62], [-0.42, 0.26, 0.02, 0.26], [-0.28, 0.76, -0.10, 0.76], [0.14, 0.78, 0.30, 0.74]]:
-		line.call(Vector2(p[0], p[1]), Vector2(p[2], p[3]))
 
 
 const WHITE := Color("f4f4f4")

@@ -1,5 +1,5 @@
 extends SceneTree
-## The streets beside the ridden one: nothing of the land may cover them, they lie below the road being ridden,
+## The streets beside the ridden one: nothing of the land may cover them, one rides right on them,
 ## and rails lie flush in the streets they cross.
 ##   godot --headless --path . -s tests/paving.gd
 const PLACES := ["Luegallee", "51.239552, 6.838371", "51.226311, 6.777076", "51.290900, 6.860700", "51.265652, 6.752763", "Gerresheim", "51.2690, 6.8420"]
@@ -45,15 +45,15 @@ func _init() -> void:
 							worst = over
 							where = Landmarks.to_map(Vector2(key) * 96.0 + Vector2(p.x, p.z))
 		_check(count > 0 and covered <= count / 500, "%s: %d of %d points of the streets lie under the ground (highest %+.2f m at %.6f, %.6f)" % [place, covered, count, worst, where.x, where.y])
-		var high := -INF
-		for k in range(4, mini(300, r.track.bridge.size())):                # the paving under and beside the ridden road
+		var high := 0.0
+		for k in range(4, mini(300, r.track.bridge.size())):                # one rides right on the paving
 			if r.track.bridge[k]:
 				continue
 			var p := r.at(k * 4.0)
 			var on: Array = _paving(net, Vector2i((Vector2(p.x, p.z) / 96.0).floor())).level(Vector2(p.x, p.z))
 			if on[1] >= 0:
-				high = maxf(high, on[0] - p.y)
-		_check(high < -0.01, "%s: the paving stays %.2f m below the ridden road" % [place, -high])
+				high = maxf(high, absf(on[0] - p.y))
+		_check(high < 0.2, "%s: the wheels are never more than %.2f m off the paving" % [place, high])
 	var o := (net.flat(net.find("51.265652, 6.752763")) / 96.0).floor()
 	var paving := _paving(net, Vector2i(o))
 	var flush := 0
@@ -111,6 +111,66 @@ func _level(net: Streets) -> void:
 		if net.has_flag(s, Streets.BRIDGE) and net.name_of(s) == "Niederrheinstraße":
 			low = minf(low, minf(net.node(net.sa[s]).y, net.node(net.sb[s]).y))
 	_check(low > 32.8 and low < 40.0, "Niederrheinstraße runs level over the motorway (%.1f m)" % low)
+	_parked(net)
+	_cutting(net)
+	_corners(net)
+
+
+## Cars stand beside the lanes, never in them, and there are some.
+func _parked(net: Streets) -> void:
+	var many := 0
+	var least := INF
+	for place in ["Luegallee", "Dorfstraße", "Gerresheim"]:
+		var r := Roam.new(net, net.find(place))
+		var b := ChunkBuilder.new(r, true)
+		var key := Vector2i((r.pts[0] / 96.0).floor())
+		for k in 4:
+			var at := key + Vector2i(k % 2, k / 2)
+			var buf: PackedFloat32Array = b.build(at).shore.items.get("car", PackedFloat32Array())
+			for i in range(0, buf.size(), 16):
+				many += 1
+				least = minf(least, net.room(Vector2(buf[i + 3], buf[i + 11]) + Vector2(at) * 96.0))
+	_check(many > 20 and least > 0.75, "%d parked cars, none closer than %.2f m to a lane" % [many, least])
+
+
+## The land before the retaining wall of the motorway at Stockum stays below its top instead of sticking out of it.
+func _cutting(net: Streets) -> void:
+	var p := City.place(51.27095, 6.7490)
+	var r := Roam.new(net, net.find("51.2713, 6.7490"))
+	var b := ChunkBuilder.new(r, true, [CityMap.new()._read(Vector2i(floori(6.7490 / CityMap.COL), floori(51.27095 / CityMap.ROW)))] as Array[OsmLand])
+	var strips := 0
+	for x in range(-1, 2):
+		strips += (b.build(Vector2i((p / 96.0).floor()) + Vector2i(x, 0)).lids as Array).size()
+	_check(strips > 10, "%d strips of land close the ditch behind retaining walls" % strips)
+
+
+## Streets and paths meet in rounded corners: between the edge of a corner and the place where the edges of its streets cross lies paving.
+func _corners(net: Streets) -> void:
+	var many := 0
+	var open := 0
+	for place in ["Luegallee", "Dorfstraße", "51.246544, 6.754603", "51.256490, 6.720680"]:
+		var at: Vector2 = Roam.new(net, net.find(place)).pts[0]
+		var key := Vector2i((at / 96.0).floor())
+		var p := _paving(net, key)
+		var inside := Rect2(p.base, Vector2.ONE * 96.0).grow(-8.0)
+		for node: int in p.arms:
+			if (p.arms[node] as Array).size() < 3 or not inside.has_point(net.flat(node)):
+				continue
+			for x: Array in p._corners(node):
+				var ring: PackedVector2Array = x[0]
+				if Paving._area(ring) < 0.2:
+					continue
+				var q := ring[0].lerp(ring[(x[4] + x[5]) / 2], 0.8) - p.base
+				many += 1
+				var hit := false
+				for i in range(0, p.v.size(), 3):
+					if Geometry2D.point_is_inside_triangle(q, Vector2(p.v[i].x, p.v[i].z), Vector2(p.v[i + 1].x, p.v[i + 1].z), Vector2(p.v[i + 2].x, p.v[i + 2].z)):
+						hit = true
+						break
+				if not hit:
+					print("      open at ", Landmarks.to_map(q + p.base))
+					open += 1
+	_check(many > 20 and open == 0, "%d corners at junctions are rounded, %d of them open" % [many, open])
 
 
 func _paving(net: Streets, key: Vector2i) -> Paving:

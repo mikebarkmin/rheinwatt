@@ -256,7 +256,7 @@ func _build_menu() -> void:
 	bikes.clip_text = true
 	both.add_child(bikes)
 	outfit_button.text = "Outfit"
-	outfit_button.tooltip_text = "Helmet, jersey, bibs, gloves and shoes, and their colours"
+	outfit_button.tooltip_text = "Hair, eyes, glasses, helmet, jersey, bibs, gloves and shoes, and their colours"
 	both.add_child(outfit_button)
 	col.add_child(both)
 	var w := HBoxContainer.new()

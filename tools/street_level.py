@@ -6,7 +6,7 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
 BRIDGE, TUNNEL, PASSAGE = 2, 4, 32
-SERVICE, PATH, LIGHT_RAIL, TRAM = 13, 18, 21, 22
+SERVICE, PATH, RAIL, LIGHT_RAIL, TRAM = 13, 18, 20, 21, 22
 
 
 def to_deck(Y, P, A, B, L, K, F, ground, under, reach=200.0, most=.07):
@@ -194,3 +194,28 @@ def ease(Y, A, B, L, ride, before, most=.13):
         d = Y[b] - Y[a]; over = np.sign(d) * np.maximum(np.abs(d) - most * l, 0) * .5
         if np.abs(over).max() < .01: break
         Y += (np.bincount(a, over, len(Y)) - np.bincount(b, over, len(Y))) / n
+
+
+def rails(Y, P, A, B, L, K, F, land, keep, reach=22.0):
+    """Railways run level or in long even slopes, whatever the ground does that they lie on: hollows shorter than about `reach` metres
+    are bridged and humps cut. Bridges, crossings with streets and `keep` stay as they are; where nothing was surveyed the slope runs on."""
+    mine = np.flatnonzero((K >= RAIL) & (K <= LIGHT_RAIL) & (F & TUNNEL == 0) & (L > 0))
+    near = collections.defaultdict(list)
+    for i in mine: near[int(A[i])].append((int(B[i]), L[i])); near[int(B[i])].append((int(A[i]), L[i]))
+    nodes = np.array(sorted(near)); at = {int(n): x for x, n in enumerate(nodes)}
+    fixed = set(np.r_[A[K <= PATH], B[K <= PATH]].tolist()) | set(np.r_[A[K == TRAM], B[K == TRAM]].tolist()) | {n for i in mine if F[i] & BRIDGE for n in (int(A[i]), int(B[i]))} | set(keep)
+    rows, w = [], np.zeros(len(nodes))
+    for x, n in enumerate(nodes):
+        l = near[int(n)]; w[x] = sum(k for _, k in l) / 2 * (1e4 if int(n) in fixed else land[n] > 1)
+        for p in range(len(l)):
+            for q in range(p):                     # the change of slope from each piece to each one that carries it on
+                (a, k), (b, m) = l[p], l[q]
+                if (P[a] - P[n]) @ (P[b] - P[n]) < -.8 * k * m: rows.append((at[a], x, at[b], 1 / k, 1 / m, max((k + m) / 2, 1.0)))
+    a, x, b, k, m, long = (np.array(c) for c in zip(*rows)); e = np.arange(len(rows))
+    C = coo_matrix((np.r_[k, m, -k - m], (np.r_[e, e, e], np.r_[a, b, x])), (len(e), len(nodes))).tocsr()
+    portal = [at[n] for i in np.flatnonzero((K >= RAIL) & (F & TUNNEL > 0)) for n in (int(A[i]), int(B[i])) if n in at and land[n] > 1]
+    first = Y[nodes]; first[portal] = land[nodes[portal]]                 # tunnels are not drawn, so the track does not dive towards them
+    M = (reach ** 4 * C.T @ diags(1 / long) @ C + diags(w + 1e-3)).tocsc()
+    Y[nodes] = spsolve(M, (w + 1e-3) * np.where((w > 0) | (first > 1), first, np.median(first)))
+    lost = land[nodes] <= 1; Y[nodes[lost]] = np.clip(Y[nodes[lost]], 15, 200)
+    return Y[nodes] - first

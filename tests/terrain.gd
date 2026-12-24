@@ -90,7 +90,7 @@ func _init() -> void:
 						var mid3 := (deck[m] + deck[m + 1] + deck[m + 2]) / 3.0 + Vector3(key.x, 0, key.y) * ChunkBuilder.SIZE
 						if absf(mid3.x - p3.x) < 9.0 and absf(mid3.z - p3.z) < 9.0 and lane == 0.0:
 							var a2 := deck[m] + Vector3(key.x, 0, key.y) * ChunkBuilder.SIZE
-							var on: Variant = Geometry3D.segment_intersects_triangle(r.at(d, r.line_at(d) - 0.6) + Vector3.UP * 0.7, r.at(d, r.line_at(d) + 0.6) + Vector3.UP * 0.7,
+							var on: Variant = Geometry3D.segment_intersects_triangle(r.at(d, r.line_at(d) - 0.6) + Vector3.UP * 0.77, r.at(d, r.line_at(d) + 0.6) + Vector3.UP * 0.77,
 								a2, a2 + deck[m + 1] - deck[m], a2 + deck[m + 2] - deck[m])
 							if on != null:
 								blocked += 1

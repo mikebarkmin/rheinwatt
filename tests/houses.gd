@@ -65,6 +65,9 @@ func _slope() -> void:
 
 func _init() -> void:
 	_slope()
+	_free_walls()
+	_stepped()
+	_sizes()
 	for label: String in ["tank", "hall"]:
 		var works := Shot.measured(21, Houses.Use.OFFICE, 10, 10, 20, 12, 16.0, false)
 		works.industry = label
@@ -192,6 +195,67 @@ func _looks() -> void:
 	ok("an unknown house takes after itself", Houses.looks(5) == [0, 0, 5])
 
 
+func _top(mesh: Array) -> float:
+	var y := -INF
+	for v: Vector3 in mesh[Mesh.ARRAY_VERTEX]: y = maxf(y, v.y)
+	return y
+
+
+## Free-standing walls on a hillside: surveyed ones keep their top, the others follow the ground, a pointed lid is no wall.
+func _free_walls() -> void:
+	var hill := func(x: float, _z: float) -> float: return 38.0 + x * 0.1
+	var wall := Shot.measured(21, Houses.Use.GARAGE, 0, 10, 40, 0.4, 5.0, false)
+	wall.code = Houses.FREE_WALLS[0]
+	ok("a surveyed wall keeps its top", absf(_top(Houses.build([wall], [], [], Transform3D(), hill).arrays) - 43.0) < 0.3)
+	wall = Shot.measured(21, Houses.Use.GARAGE, 0, 10, 40, 0.4, 3.0, false)
+	wall.code = Houses.FREE_WALLS[0]
+	var low := true
+	for v: Vector3 in Houses.build([wall], [], [], Transform3D(), hill).arrays[Mesh.ARRAY_VERTEX]: low = low and v.y < hill.call(v.x, v.z) + 1.4
+	ok("an unmeasured wall is a parapet along the ground", low)
+	wall = Shot.measured(21, Houses.Use.GARAGE, 0, 10, 10, 10, 8.0, false)
+	wall.code = Houses.FREE_WALLS[0]
+	wall.roof = PackedVector3Array([Vector3(0, 38, 10), Vector3(10, 38, 10), Vector3(5, 46, 15)])
+	ok("a pointed lid on the ground is no wall", Houses.build([wall], [], [], Transform3D(), hill).arrays.is_empty())
+
+
+## A wall with a lower annex at its end is no gable: it has windows up to the top.
+func _stepped() -> void:
+	var home := Shot.measured(17, Houses.Use.HOME, 10, 10, 14, 12, 18.0, false)
+	home.walls[0] = PackedVector3Array([Vector3(24, 38, 10), Vector3(10, 38, 10), Vector3(10, 56, 10), Vector3(18, 56, 10), Vector3(18, 46, 10), Vector3(24, 46, 10)])
+	var flat := func(_x: float, _z: float) -> float: return 38.0
+	var h: Houses.House = Houses._take(home, Transform3D(), flat)
+	Houses._measured(h, Transform3D(), flat)
+	ok("a stepped wall is no gable", h.walls.all(func(w: Houses.Wall) -> bool: return not w.gable and absf(w.eave - w.top) < 0.1))
+
+
+## Sizes far from the middle of the map, houses on the plot of a sight.
+func _sizes() -> void:
+	ok("sizes are right far out", absf(absf(ChunkBuilder.size_of(box(12529.3, -12416.7, 2.5, 2.0))) - 5.0) < 0.05)
+	var plot := box(12000, 9000, 20, 20)
+	var plots := [[Rect2(12000, 9000, 20, 20), plot]]
+	ok("a house on the plot of a sight is found, a neighbour is not",
+		ChunkBuilder.in_a_sight({ring = box(12005, 9005, 10, 10)}, plots) and not ChunkBuilder.in_a_sight({ring = box(12018, 9005, 10, 10)}, plots))
+
+
+## Houses at lanes give way by GIVE at the most.
+func _way(city: City) -> void:
+	var net := Streets.shared()
+	var most := 0.0
+	var gates := 0
+	var given := 0
+	for at: Vector2 in [Streets.project(51.181232, 6.805847), Vector2(-300, 850), Vector2(1500, 0)]:
+		for h: Dictionary in city.houses(Rect2(at, Vector2.ZERO).grow(150.0)):
+			var before: PackedVector2Array = h.ring.duplicate()
+			if not ChunkBuilder.make_way(net, h):
+				continue
+			var far := 0.0
+			for i in before.size(): far = maxf(far, before[i].distance_to(h.ring[i]))
+			most = maxf(most, far)
+			given += int(far > 0.0)
+			gates += int(h.has("lanes"))
+	ok("%d houses give way by %.2f m at most, %d have a gate" % [given, most, gates], given > 0 and gates > 0 and most < ChunkBuilder.GIVE + 0.01)
+
+
 ## The surveyed city, if it is there.
 func _real() -> void:
 	if not ResourceLoader.exists("res://scripts/city.gd") or not DirAccess.dir_exists_absolute("res://city/duesseldorf"):
@@ -200,6 +264,7 @@ func _real() -> void:
 	var city: Variant = script.open() if script.can_instantiate() else null
 	if city == null:
 		return
+	_way(city)
 	for h in city.houses(Rect2(-2260, -280, 100, 100)):
 		if h.id == ChunkBuilder.HEERDT_BLOCK:
 			var wings := ChunkBuilder._heerdt_wings(h)

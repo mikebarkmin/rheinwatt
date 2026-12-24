@@ -1,6 +1,6 @@
 class_name Paving extends RefCounted
 ## The streets and paths of one square of land with clean edges: roadway, parking strips, kerbs, pavements and markings.
-## Runs on worker threads. The road being ridden (World) lies LOW above it and hides its own street.
+## Runs on worker threads. One rides right on it: Route and Roam take their heights from top().
 
 const LOW := 0.26                  # below the height in the map
 const HEAD := 0.07                 # the same where a bridge begins
@@ -17,6 +17,7 @@ const GRIT := Color("bdb5a4")
 const STONES := Color("b3adb0")
 const FLAGS := Color("c9c3b8")
 const RED := Color("c98474")
+const RED_LANE := Color("d0343f")
 const BRICK := Color("b5705f")
 const DYKE := Rect2(-3700, -6750, 1750, 2700)      # city metres: the dyke of Meerbusch, whose paths are paved in red
 const PARKING := Color("a19fae")
@@ -35,6 +36,7 @@ var arms := {}                     # node -> its streets
 var heights := {}                  # node -> height of the paving there
 var mine := []                     # what _stations returns for every street and path here
 var roads := []                    # [segment, box, outline] of every roadway near
+var trails := []                   # the same for every path
 var v := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()
@@ -55,21 +57,28 @@ static func shows(streets: Streets, s: int) -> bool:
 	return streets.kind[streets.sway[s]] < 20 and not streets.has_flag(s, Streets.BRIDGE | Streets.TUNNEL)
 
 
-## Height of the paving at a node. The ridden road is rounded, so near a hilltop it runs a little lower than its street.
+## Height of the paving at a node.
 static func node_height(streets: Streets, node: int, touching: Array) -> float:
 	var y := streets.nodes[node * 3 + 1]
-	var steep := 0.0
 	for s: int in touching:
 		if streets.has_flag(s, Streets.BRIDGE):
 			return y - HEAD
-		var a := streets.node(streets.sa[s])
-		var b := streets.node(streets.sb[s])
-		steep = maxf(steep, absf(b.y - a.y) / maxf(Vector2(b.x - a.x, b.z - a.z).length(), 1.0))
-	return y - LOW - minf(steep * 3.0, 0.35)
+	return y - LOW
 
 
 ## The same for one node, anywhere.
 static func height_at(streets: Streets, node: int) -> float:
+	return node_height(streets, node, _touching(streets, node))
+
+
+## Height of the surface of a street or path at one of its nodes: what the wheels stand on.
+static func top(streets: Streets, s: int, node: int) -> float:
+	var touching := _touching(streets, node)
+	var path := streets.kind[streets.sway[s]] >= 14 and not touching.any(func(x: int) -> bool: return streets.has_flag(x, Streets.BRIDGE))
+	return node_height(streets, node, touching) + (PATH if path else 0.0)
+
+
+static func _touching(streets: Streets, node: int) -> Array:
 	var c := Vector2i(((streets.flat(node) - streets._origin) / streets._cell).floor()).clamp(Vector2i.ZERO, streets._dims - Vector2i.ONE)
 	var cell := c.y * streets._dims.x + c.x
 	var touching := []
@@ -77,7 +86,7 @@ static func height_at(streets: Streets, node: int) -> float:
 		var s := streets._gseg[k]
 		if (streets.sa[s] == node or streets.sb[s] == node) and streets.kind[streets.sway[s]] < 20 and not streets.has_flag(s, Streets.TUNNEL):
 			touching.append(s)
-	return node_height(streets, node, touching)
+	return touching
 
 
 ## {road = arrays, edge = arrays}, either may be empty. Points are metres from the corner of the square.
@@ -132,18 +141,26 @@ func _all() -> void:
 			continue
 		mine.append(x)
 		_note(x)
-		if net.kind[net.sway[s]] < 14:
-			var ring := PackedVector2Array()
-			var list: Array = x[3]
-			for st: PackedFloat32Array in list:
-				ring.append(_point(x, st, st[3], 1))
-			ring.append(_point(x, list[-1], 0.0, 1))      # the node itself: both sides may bend towards the street
-			for i in range(list.size() - 1, -1, -1):
-				ring.append(_point(x, list[i], list[i][8], -1))
-			ring.append(x[1])
-			roads.append([s, _box(ring), ring])
+		var ring := PackedVector2Array()
+		var list: Array = x[3]
+		for st: PackedFloat32Array in list:
+			ring.append(_point(x, st, st[3], 1))
+		ring.append(_point(x, list[-1], 0.0, 1))      # the node itself: both sides may bend towards the street
+		for i in range(list.size() - 1, -1, -1):
+			ring.append(_point(x, list[i], list[i][8], -1))
+		ring.append(x[1])
+		(roads if net.kind[net.sway[s]] < 14 else trails).append([s, _box(ring), ring])
+	var corners := []
+	for node: int in arms:
+		if box.grow(8.0).has_point(net.flat(node)):
+			corners.append_array(_corners(node))
+	for x: Array in corners:           # before the streets, whose pavements they cut
+		(roads if x[1] else trails).append([-1, _box(x[0]), x[0]])
 	for x: Array in mine:
 		_street(x, box)
+	for x: Array in corners:
+		if box.has_point(x[0][0]):
+			_corner(x)
 
 
 ## The topmost paving at a point of this square: [height, 0 roadway, 1 pavement, 2 path], or [NAN, -1] beside the streets.
@@ -264,6 +281,9 @@ func _stations(s: int) -> Array:
 	var l := _levels(net.sway[s], false)
 	var y0 := at_node(net.sa[s])
 	var y1 := at_node(net.sb[s])
+	if net.kind[net.sway[s]] >= 14:    # level with the deck of a bridge
+		y0 -= PATH if _on_deck(net.sa[s]) else 0.0
+		y1 -= PATH if _on_deck(net.sb[s]) else 0.0
 	var list := [PackedFloat32Array([0.0, y0]) + from]
 	if long > TAPER * 2.4:
 		var cuts := PackedFloat32Array()
@@ -281,6 +301,10 @@ func _stations(s: int) -> Array:
 	# seen from the far end right and left are swapped, and the slant points back
 	list.append(PackedFloat32Array([long, y1, -upto[5], upto[6], upto[7], upto[8], upto[9], -upto[0], upto[1], upto[2], upto[3], upto[4]]))
 	return [s, a, (b - a) / long, list]
+
+
+func _on_deck(node: int) -> bool:
+	return arms[node].any(func(x: int) -> bool: return net.has_flag(x, Streets.BRIDGE))
 
 
 func _differs(end: PackedFloat32Array, r: Vector3, l: Vector3) -> bool:
@@ -304,6 +328,11 @@ func _street(x: Array, box: Rect2) -> void:
 	for r: Array in roads:
 		if r[0] != s and line.intersects(r[1]):
 			others.append(r)
+	var crossed := []
+	if not road:
+		for r: Array in trails:
+			if r[0] != s and line.intersects(r[1]):
+				crossed.append(r)
 	# stones lie a hair below asphalt, so that two streets never fight for the same place
 	var lift := -0.006 * net.made[way]
 	var any := false
@@ -314,7 +343,7 @@ func _street(x: Array, box: Rect2) -> void:
 			continue
 		any = true
 		if not road:
-			_path(x, f, g, others, col)
+			_path(x, f, g, others, col, crossed)
 			continue
 		var m0 := _up(_point(x, f, 0.0, 1), f[1] + lift)
 		var m1 := _up(_point(x, g, 0.0, 1), g[1] + lift)
@@ -331,12 +360,13 @@ func _street(x: Array, box: Rect2) -> void:
 			if f[o + 2] + g[o + 2] > f[o + 1] + g[o + 1] + 0.3:
 				_strip(x, f, g, side, o + 1, o + 2, KERB, others, PAVEMENT, true)
 			else:
-				_skirt(x, f, g, side, o + 1, 0.0)
+				_skirt(x, f, g, side, o + 1, 0.0, others)
 	if any and road and net.made[way] == 0:
 		_marks(x, box)
+		_cycle_lanes(x, box)
 
 
-func _path(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, others: Array, col: Color) -> void:
+func _path(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, others: Array, col: Color, crossed: Array) -> void:
 	var ring := PackedVector2Array([_point(x, f, f[8], -1), _point(x, f, 0.0, 1), _point(x, f, f[3], 1), _point(x, g, g[3], 1), _point(x, g, 0.0, 1), _point(x, g, g[8], -1)])
 	var left := _cut(ring, others + _deck_ends(x[0]))
 	if left.size() == 1 and left[0] == ring:
@@ -344,10 +374,13 @@ func _path(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, others: Array
 		var m1 := _up(ring[4], g[1] + PATH)
 		_quad(_up(ring[0], f[1] + PATH), m0, _up(ring[5], g[1] + PATH), m1, col)
 		_quad(m0, _up(ring[2], f[1] + PATH), m1, _up(ring[3], g[1] + PATH), col)
-		_skirt(x, f, g, 1, 3, PATH)
-		_skirt(x, f, g, -1, 8, PATH)
+		_skirt(x, f, g, 1, 3, PATH, crossed)
+		_skirt(x, f, g, -1, 8, PATH, crossed)
 		return
 	for part: PackedVector2Array in left:
+		if _area(part) < 20.0 and Array(part).all(func(p: Vector2) -> bool: return absf(_along(x, f, g, p).x - 0.5) < 0.49):
+			_fill(x, f, g, part, -0.004, ASPHALT)      # between two roadways that it crosses: level with them
+			continue
 		_fill(x, f, g, part, PATH, col)
 		for i in part.size():
 			var p := part[i]
@@ -364,6 +397,121 @@ func _path(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, others: Array
 ## Whether a place (from _along) lies on the line of a level.
 func _is_at(f: PackedFloat32Array, g: PackedFloat32Array, u: Vector2, level: int) -> bool:
 	return absf(absf(u.y) - lerpf(f[level], g[level], clampf(u.x, 0.0, 1.0))) < 0.05
+
+
+## What rounds a junction off: [outline, whether it is roadway, heights along the outline, colour, first and last point of its outer edge,
+## the two points at a roadway below (-1: none)]. The outline of a corner begins where the edges of its two streets cross.
+func _corners(node: int) -> Array:
+	var out := []
+	var here := net.flat(node)
+	var y := at_node(node)
+	var around := []                   # [angle, direction, length, slope, right, left edge, road, way]
+	for s: int in arms[node]:
+		if net.has_flag(s, Streets.BRIDGE):
+			return []
+		var ahead := net.sa[s] == node
+		var other := net.sb[s] if ahead else net.sa[s]
+		var to := net.flat(other) - here
+		var long := to.length()
+		if long < 0.05:
+			return []
+		var way := net.sway[s]
+		around.append([to.angle(), to / long, long, (at_node(other) - y) / long, _levels(way, ahead).x, _levels(way, not ahead).x, net.kind[way] < 14, way])
+	if around.size() < 2:
+		return []
+	around.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in around.size():
+		var a: Array = around[i]
+		var b: Array = around[(i + 1) % around.size()]
+		var phi := fposmod(b[0] - a[0], TAU)
+		var road: bool = a[6] and b[6]
+		var mixed: bool = a[6] != b[6]
+		var ta: Vector2 = a[1]
+		var tb: Vector2 = b[1]
+		var na := Vector2(-ta.y, ta.x)     # to the right of a, where b is
+		var nb := Vector2(tb.y, -tb.x)
+		var first: bool = net.width[a[7]] >= net.width[b[7]] if road else not a[6] if mixed else net.made[a[7]] >= net.made[b[7]]
+		var col := tone(net, a[7] if first else b[7])
+		var ring := PackedVector2Array()
+		var ys := PackedFloat32Array()
+		if phi > 5.0 and not mixed:        # a hairpin: round on its outer side
+			ring.append(here)
+			ys.append(y)
+			var turn := fposmod(nb.angle() - na.angle(), TAU)
+			for k in 7:
+				ring.append(here + na.rotated(turn * k / 6.0) * lerpf(a[4], b[5], k / 6.0))
+				ys.append(y)
+			out.append([ring, road, ys, col, 1, 7, -1, -1])
+			continue
+		if mixed and phi > 2.6 and phi < 3.7:      # a street goes on as a path: it becomes narrower bit by bit
+			var path: Array = b if a[6] else a
+			var wide: float = a[4] if a[6] else b[5]
+			var slim: float = b[5] if a[6] else a[4]
+			if around.size() > 2 or wide < slim + 0.2:
+				continue
+			var t: Vector2 = path[1]
+			var side := nb if a[6] else na
+			var far := minf(maxf((wide - slim) * 2.5, 2.0), path[2] * 0.9)
+			var end := y + (path[3] as float) * far
+			ring.append_array([here + side * slim, here + t * far + side * slim, here + t * far * 0.45 + side * lerpf(slim, wide, 0.42), here + side * wide])
+			ys.append_array([y, end, lerpf(y, end, 0.45), y])
+			out.append([ring, false, ys, col, 1, 3, 3, 0])
+			continue
+		if phi < 0.35 or phi > 2.8:
+			continue
+		var ua: float = (a[4] * cos(phi) + b[5]) / sin(phi)
+		var ub: float = (b[5] * cos(phi) + a[4]) / sin(phi)
+		var radius := 1.3 if mixed else 5.0 if not road else 3.2 if 13 in [net.kind[a[7]], net.kind[b[7]]] else 4.5      # as wide as a bicycle turns
+		var t := minf(minf(radius / tan(phi / 2.0), 6.0), minf((a[2] - ua) * 0.8, (b[2] - ub) * 0.8))
+		if t < 0.25:
+			continue
+		var k: Vector2 = here + ta * ua + na * a[4]
+		var p: Vector2 = k + ta * t
+		var q: Vector2 = k + tb * t
+		ring.append(k)
+		ys.append(y + (ua * a[3] + ub * b[3]) / 2.0)
+		for j in 7:
+			var u := j / 6.0
+			ring.append(p.lerp(k, u).lerp(k.lerp(q, u), u))
+			ys.append(lerpf(y + (ua + t * (1.0 - u)) * a[3], y + (ub + t * u) * b[3], u))
+		out.append([ring, road, ys, col, 1, 7, (0 if a[6] else 7) if mixed else -1, (1 if a[6] else 0) if mixed else -1])
+	return out
+
+
+func _corner(x: Array) -> void:
+	var ring: PackedVector2Array = x[0]
+	var ys: PackedFloat32Array = x[2]
+	var lift: float = -0.003 if x[1] else PATH - 0.003
+	var up := PackedVector3Array()
+	for i in ring.size():
+		up.append(_up(ring[i], ys[i] + lift))
+	for part: PackedVector2Array in ([ring] if x[1] else _cut(ring, roads)):
+		var tops := PackedVector3Array()
+		for p in part:                     # the height of the closest point of the outline
+			var best := 0
+			for m in ring.size():
+				if ring[m].distance_squared_to(p) < ring[best].distance_squared_to(p):
+					best = m
+			tops.append(_up(p, ys[best] + lift))
+		var tri := Geometry2D.triangulate_polygon(part)
+		for i in range(0, tri.size(), 3):
+			_face(tops[tri[i]], tops[tri[i + 1]], tops[tri[i + 2]], Vector3.UP, x[3])
+	for i in range(x[4], x[5]):            # the land beside it
+		var p := ring[i]
+		var q := ring[i + 1]
+		var out := _outside(p, q, ring)
+		var beyond := (p + q) / 2.0 + out * 0.08
+		if roads.any(func(r: Array) -> bool: return (r[1] as Rect2).has_point(beyond) and Geometry2D.is_point_in_polygon(beyond, r[2])):
+			continue                       # another roadway lies there: the edge would show on it as a hairline
+		_run(up[i] + Vector3.DOWN * 0.002, up[i + 1] + Vector3.DOWN * 0.002, _up(p + out * SKIRT, ys[i] - SKIRT), _up(q + out * SKIRT, ys[i + 1] - SKIRT), (q - p).cross(out) > 0.0, _land((p + q) / 2.0, out * SKIRT))
+	if x[6] >= 0:                          # down to the roadway
+		var i: int = x[6]
+		var j: int = x[7]
+		var out := _outside(ring[i], ring[j], ring) * 0.6
+		var d := _up(ring[i] + out, ys[i] - 0.01)
+		var e := _up(ring[j] + out, ys[j] - 0.01)
+		_face(up[i], up[j], d, Vector3.UP, x[3])
+		_face(up[j], d, e, Vector3.UP, x[3])
 
 
 ## A band beside the roadway between two levels (indices into a station), without what lies in other roadways.
@@ -383,15 +531,16 @@ func _strip(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, side: int, f
 		if kerb:
 			var t: Vector2 = x[2]
 			_stone(a, d, Vector2(-t.y, t.x) * side)
-			_skirt(x, f, g, side, upto, KERB)
+			_skirt(x, f, g, side, upto, KERB, others)
 			if f[ends] == 0.0:             # nothing goes on here
 				_stone(a, b, t)
 			if g[ends] == 0.0:
 				_stone(d, e, -t)
 		return
 	for part: PackedVector2Array in left:
-		if _area(part) < 5.0 and not _goes_on(x, f, g, part, ends):
-			continue                       # a splinter between the roadways of a divided junction
+		if _area(part) < 14.0 and not _goes_on(x, f, g, part, ends):
+			_fill(x, f, g, part, -0.004, ASPHALT)      # a splinter between the roadways of a junction
+			continue
 		_fill(x, f, g, part, lift, col)
 		if not kerb:
 			continue
@@ -504,12 +653,12 @@ func _fill(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, ring: PackedV
 		_face(up[tri[i]], up[tri[i + 1]], up[tri[i + 2]], Vector3.UP, col)
 
 
-## A tree pit in a parking strip: a kerb round some green, high enough for the ridden road as well.
+## A tree pit in a parking strip: a kerb round some green.
 func _bed(p: Vector2, along: Vector2, wide: float) -> void:
 	var y: float = level(p)[0]
 	if is_nan(y):
 		return
-	y += LOW + 0.09
+	y += 0.12
 	var across := along.orthogonal()
 	var outer := []
 	var inner := []
@@ -540,12 +689,27 @@ func _stone(a: Vector3, b: Vector3, into: Vector2) -> void:
 
 
 ## The land beside a street, from its edge down below the ground.
-func _skirt(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, side: int, level: int, lift: float) -> void:
+func _skirt(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, side: int, level: int, lift: float, others := []) -> void:
 	var a := _point(x, f, f[level], side)
 	var b := _point(x, g, g[level], side)
 	var p := _point(x, f, f[level] + SKIRT, side)
 	var q := _point(x, g, g[level] + SKIRT, side)
-	_run(_up(a, f[1] + lift - 0.002), _up(b, g[1] + lift - 0.002), _up(p, f[1] - SKIRT), _up(q, g[1] - SKIRT), side > 0, _land((a + b + p + q) / 4.0, (p + q - a - b) / 2.0))
+	var col := _land((a + b + p + q) / 4.0, (p + q - a - b) / 2.0)
+	var left := [PackedVector2Array([a, b])]
+	for r: Array in others:            # none on the roadway of another street: it would show there as a splinter
+		if not Rect2(a, Vector2.ZERO).expand(b).grow(0.1).intersects(r[1]):
+			continue
+		var next := []
+		for line: PackedVector2Array in left:
+			next.append_array(Geometry2D.clip_polyline_with_polygon(line, r[2]))
+		left = next
+	var long := maxf(a.distance_to(b), 0.001)
+	for line: PackedVector2Array in left:
+		var u := a.distance_to(line[0]) / long
+		var v := a.distance_to(line[-1]) / long
+		var y0 := lerpf(f[1], g[1], u)
+		var y1 := lerpf(f[1], g[1], v)
+		_run(_up(line[0], y0 + lift - 0.002), _up(line[-1], y1 + lift - 0.002), _up(p.lerp(q, u), y0 - SKIRT), _up(p.lerp(q, v), y1 - SKIRT), side > 0, col)
 
 
 ## The same for one edge of a shape that was cut. A path goes down to the road that cuts it without a step.
@@ -593,7 +757,7 @@ func _land(p: Vector2, out: Vector2) -> Color:
 	return first
 
 
-## Lane markings by what the map says, as World._mark has them on the ridden road.
+## Lane markings by what the map says.
 func _marks(x: Array, box: Rect2) -> void:
 	var s: int = x[0]
 	var way := net.sway[s]
@@ -659,6 +823,103 @@ func _marks(x: Array, box: Rect2) -> void:
 				line.call(at, 0.07)
 			else:
 				line.call(at, 0.06, 12.0, 3.9)
+
+
+## What belongs to the cycle lanes of a street: red where cars turn across them, a painted bicycle now and then, posts and bumps.
+func _cycle_lanes(x: Array, box: Rect2) -> void:
+	var s: int = x[0]
+	var way := net.sway[s]
+	if net.bike_r[way] + net.bike_l[way] == 0:
+		return
+	var long: float = x[3][-1][0]
+	var t: Vector2 = x[2]
+	var across := Vector2(-t.y, t.x)
+	var at := func(d: float, side: float, lift: float) -> Vector3:
+		return _up(x[1] + t * d + across * side, lerpf(x[3][0][1], x[3][-1][1], clampf(d / long, 0.0, 1.0)) + lift)
+	var band := func(d0: float, d1: float, u: float, w: float, lift: float, col: Color) -> void:
+		if box.has_point(x[1] + t * ((d0 + d1) / 2.0)):
+			_quad(at.call(d0, minf(u, w), lift), at.call(d0, maxf(u, w), lift), at.call(d1, minf(u, w), lift), at.call(d1, maxf(u, w), lift), col)
+	var from := minf(_free_from(s, net.sa[s]), long)
+	var upto := maxf(long - _free_from(s, net.sb[s]), from)
+	var h := net.width[way] / 20.0
+	for k in 2:
+		var lane := (net.bike_r[way] if k == 0 else net.bike_l[way]) / 10.0
+		if lane <= 0.0:
+			continue
+		var side := 1.0 - 2.0 * k
+		var inner := h - lane
+		var outer := h - maxf(lane - 2.1, 0.0) - (0.12 if lane > 1.7 else 0.0)
+		for e: Array in [[net.sa[s], 0.0, from, t, side], [net.sb[s], upto, long, -t, -side]]:
+			if e[2] - e[1] < 0.5 or not _crossed(s, e[0], e[3], e[4]):
+				continue
+			band.call(e[1], e[2], side * inner, side * outer, 0.009, RED_LANE)
+			var d: float = e[1]
+			while d < e[2] - 0.5:      # blocks instead of a line
+				for u: float in [inner, outer]:
+					band.call(d, d + 0.5, side * (u - 0.12), side * (u + 0.12), 0.013, WHITE)
+				d += 1.0
+		var mid := (inner + outer) / 2.0
+		var ahead := side if net.against[way] > 0 or k == 0 else 1.0
+		for i in range(ceili((from + 4.0) / 70.0), floori((upto - 4.0) / 70.0) + 1) if upto - from > 80.0 else [0]:
+			var d: float = i * 70.0 if upto - from > 80.0 else from + 4.0
+			if d + 3.0 < upto and long > 14.0:
+				_bicycle(at, d, side * mid, ahead, box, x[1] + t * d)
+		if net.centre[way] & (2 << k):
+			var u := side * (inner - 0.28)
+			for i in range(ceili(from / 4.0), floori((upto - 1.0) / 4.0) + 1):
+				var d := i * 4.0
+				if not box.has_point(x[1] + t * d):
+					continue
+				var a: Vector3 = at.call(d, u, 0.0)
+				var b: Vector3 = at.call(d + 0.9, u, 0.0)
+				_block(a, b, across * 0.12, 0.11, Color("f3f3ee"))
+				if i % 3 == 0:
+					_block(b + _up(t * 0.2, 0.0), b + _up(t * 0.29, 0.0), across * 0.045, 0.9, Color("f08a3c"))
+
+
+## Whether a cycle lane goes on beyond the junction at a node while a street leaves on its side; dir: from there into this street.
+func _crossed(s: int, node: int, dir: Vector2, side: float) -> bool:
+	var on := false
+	var off := false
+	for x: int in arms.get(node, []):
+		var way := net.sway[x]
+		if x == s or net.kind[way] > 12:
+			continue
+		var turn := dir.angle_to(net.flat(net.sb[x] if net.sa[x] == node else net.sa[x]) - net.flat(node))
+		if absf(turn) > 2.4:
+			on = on or net.bike_r[way] + net.bike_l[way] > 0
+		elif absf(turn) > 0.5 and turn * side > 0.0:
+			off = true
+	return on and off
+
+
+## A small box on the paving from a to b.
+func _block(a: Vector3, b: Vector3, half: Vector2, tall: float, col: Color) -> void:
+	var w := _up(half, 0.0)
+	var up := Vector3.UP * tall
+	_quad(a - w + up, a + w + up, b - w + up, b + w + up, col)
+	for f: Array in [[a - w, b - w, -w], [a + w, b + w, w], [a - w, a + w, a - b], [b - w, b + w, b - a]]:
+		var out := (f[2] as Vector3).normalized()
+		_face(f[0], f[1], f[1] + up, out, col)
+		_face(f[0], f[1] + up, f[0] + up, out, col)
+
+
+## The bicycle on a lane, upright for whoever rides towards it. at: place d metres along and x beside the middle.
+func _bicycle(at: Callable, d: float, x: float, ahead: float, box: Rect2, spot: Vector2) -> void:
+	if not box.has_point(spot):
+		return
+	var line := func(a: Vector2, b: Vector2) -> void:
+		var w := Vector2(-(b - a).y, (b - a).x).normalized() * 0.035
+		var p := []
+		for q: Vector2 in [a - w, a + w, b - w, b + w]:
+			p.append(at.call(d + q.y * 1.5 * ahead, x + q.x * ahead, 0.016))
+		_face(p[0], p[1], p[2], Vector3.UP, WHITE)
+		_face(p[1], p[2], p[3], Vector3.UP, WHITE)
+	for w: float in [-0.42, 0.42]:
+		for i in 10:
+			line.call(Vector2(w, 0.26) + Vector2.from_angle(i * TAU / 10) * 0.25, Vector2(w, 0.26) + Vector2.from_angle((i + 1) * TAU / 10) * 0.25)
+	for p: Array in [[-0.42, 0.26, -0.18, 0.66], [-0.18, 0.66, 0.26, 0.66], [0.42, 0.26, 0.24, 0.74], [-0.18, 0.66, 0.02, 0.26], [0.02, 0.26, 0.26, 0.62], [-0.42, 0.26, 0.02, 0.26], [-0.28, 0.76, -0.10, 0.76], [0.14, 0.78, 0.30, 0.74]]:
+		line.call(Vector2(p[0], p[1]), Vector2(p[2], p[3]))
 
 
 ## Metres from a node to where markings may begin: outside the junction.

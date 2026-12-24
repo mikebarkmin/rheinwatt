@@ -1,13 +1,13 @@
 extends SceneTree
 ## Turns the riders' sculpted parts (one binary STL per part, in mm) into the meshes in models/.
-##   godot --headless --path . -s tools/import_rider.gd -- STL_DIR
+##   godot --headless --path . -s tools/import_rider.gd -- STL_DIR [NAME ...]      # only the models whose names contain one of these
 ## The source is art/riders/; its axes are x = left, y = back, z = up.
 
 const Kit := preload("res://scripts/rider_kit.gd")
 const Cad := preload("res://tools/cad_mesh.gd")
 ## How far a simplified surface may lie from the sculpted one, in mm.
 const ERROR := {"jersey_white": 0.2, "jersey_blue": 0.2, "jersey_hem": 0.2, "shorts": 0.25, "legs": 0.15, "arms": 0.15, "neck": 0.3, "collar": 0.25,
-	"head": 0.02, "hair": 0.25, "hand_bare": 0.2, "ponytail": 0.3, "helmet": 0.2, "helmet_red": 0.2, "helmet_blue": 0.25, "helmet_liner": 0.5, "shoe": 0.2, "shoe_sole": 0.25}
+	"head": 0.02, "ponytail_hair": 0.25, "short_hair": 0.25, "hand_bare": 0.2, "ponytail_tail": 0.3, "helmet": 0.2, "helmet_red": 0.2, "helmet_blue": 0.25, "helmet_liner": 0.5, "shoe": 0.2, "shoe_sole": 0.25}
 ## Parts that keep only the skin that shows below a garment: new part -> [from, first point on the arm or leg that shows].
 const BELOW := {"wrists_long": ["arms", 4, 0.224]}
 
@@ -19,13 +19,19 @@ var new := {}        # parts of art/riders/wardrobe.py: as smooth as the sculpte
 
 func _init() -> void:
 	dir = OS.get_cmdline_user_args()[0]
-	for slot: String in Kit.WEAR:
+	for slot: String in Kit.SLOTS.keys().filter(func(id: String) -> bool: return id not in ["hair", "eyes", "glasses"]):
 		for m: String in Kit.WEAR[slot].keys().slice(1):
 			for p: String in Kit.WEAR[slot][m].parts.merged(Kit.WEAR[slot][m].get("arms", {})):
 				if not Kit.WEAR[slot].values()[0].parts.has(p): new[p] = true
 	new.erase("arms")
+	for m: String in Kit.WEAR.hair:
+		for p: String in Kit.WEAR.hair[m].parts.merged(Kit.WEAR.hair[m].get("tail", {})):
+			if not ERROR.has(p) and p != "hair_tie": new[p] = true
 	var known := {}
 	var files := Kit.files()
+	var only := Array(OS.get_cmdline_user_args()).slice(1)
+	for name: String in files.keys():
+		if only and not only.any(func(o: String) -> bool: return name.contains(o)): files.erase(name)
 	for name: String in files:
 		var who: String = files[name][0]
 		for p: String in files[name][1]:

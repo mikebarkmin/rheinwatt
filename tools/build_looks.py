@@ -212,7 +212,9 @@ def main():
     look[on("farmyard") & np.isin(use, (HOME, FLATS)) & free & (flat < 0.4) & (at[:, 0] > 7500) & (luck < 0.5)] = L["VILLAGE"]     # farms of the Bergisches Land
     fuel = on("fuel") & np.isin(use, (WORKS, GARAGE, SHOP, OFFICE)) & (tall < 7)
     glass = (code == 310012740) | is_built("greenhouse", "greenhouse_horticulture") | on("greenhouse_horticulture") & (code == 310012000) & (tall < 7) & (area > 200)
-    look[glass & (tall < 9)] = L["GLASS"]
+    lift = (code == 310013094) & (tall < 9) & (area < 60) | is_built("elevator") & (area < 25) & (tall < 12)      # ways down to the underground
+    glass |= lift
+    look[glass & (tall < 9) | lift] = L["GLASS"]
     disc = (shapely.get_num_coordinates(G) >= 9) & (4 * math.pi * area > 0.87 * border ** 2)
     silo = np.isin(code, (510031200, 510031201, 510031205)) | is_built("silo", "storage_tank") | on("silo", "storage_tank", "gasometer")
     look[disc & (tall > 4) & (silo | works & trade | (code == 310012700) & (area > 12))] = L["TANK"]

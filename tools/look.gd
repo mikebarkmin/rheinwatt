@@ -95,6 +95,11 @@ func _ride(dir: String, from: float, to: float, step: float, seen: Dictionary) -
 			await process_frame
 			main.world.finish_loading(d)
 			main.snap_camera = true
+			if OS.has_environment("ABOVE"):      # from above, to see how the ridden road joins the others
+				var eye := Camera3D.new()
+				root.add_child(eye)
+				eye.look_at_from_position(r.at(d + 6.0, 0.0) + Vector3.UP * 16.0, r.at(d + 7.0, 0.0), Vector3.UP)
+				eye.make_current()
 			await create_timer(0.25).timeout
 			var file := "%03d.jpg" % rows.size()
 			root.get_texture().get_image().save_jpg(dir + "/" + file, 0.88)

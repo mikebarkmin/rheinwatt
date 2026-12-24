@@ -175,11 +175,9 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 			for l: Array in marks:
 				if not l[0].intersects(boxes[i]):
 					continue
-				var centre := Vector2.ZERO
-				for p: Vector2 in h.ring:
-					centre += p / h.ring.size()
-				if Geometry2D.is_point_in_polygon(centre, l[1]):
+				if ChunkBuilder.in_a_sight(h, marks):
 					break
+				var centre := mid
 				var shared := _size(Geometry2D.intersect_polygons(h.ring, l[1]))
 				if shared > 6.0:
 					var s0 := _nearest(segs, centre)
@@ -211,7 +209,7 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 			if not boxes[i].intersects(boxes[k]) or minf(h.base + h.tall, g.base + g.tall) - maxf(h.base, g.base) < 1.0:
 				continue
 			var shared := _size(Geometry2D.intersect_polygons(h.ring, g.ring))
-			var least := minf(absf(_area(h.ring)), absf(_area(g.ring)))
+			var least := minf(absf(ChunkBuilder.size_of(h.ring)), absf(ChunkBuilder.size_of(g.ring)))
 			if shared > 5.0 and shared > least * 0.2:
 				var s1 := _nearest(segs, mid)
 				if _on(s1, mid)[0] < 45.0:
@@ -283,17 +281,10 @@ func _nearest(segs: Array, p: Vector2) -> int:
 	return best
 
 
-func _area(r: PackedVector2Array) -> float:
-	var sum := 0.0
-	for i in r.size():
-		sum += r[i - 1].cross(r[i])
-	return sum / 2.0
-
-
 func _size(rings: Array[PackedVector2Array]) -> float:
 	var sum := 0.0
 	for r in rings:
-		sum += _area(r)
+		sum += ChunkBuilder.size_of(r)
 	return absf(sum)
 
 

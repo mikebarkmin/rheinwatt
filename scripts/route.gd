@@ -109,8 +109,8 @@ func build(track: Array) -> String:
 		none.resize(pts.size())
 		_add_loops(none)
 	_index()
-	ele = _smooth(_smooth(ele, 8), 6) if net == null else _smooth(ele, 3)
-	if _join_parallel_passes():
+	ele = _smooth(_smooth(ele, 8), 6) if net == null else _smooth(ele, 1)      # in the city the wheels stay on the paving
+	if net == null and _join_parallel_passes():
 		ele = _smooth(_smooth(ele, 5), 4)
 	_limit_grade()
 	_measure()
@@ -257,7 +257,7 @@ func _drape(net: Streets) -> void:
 		decks.append(1 if hit[0] >= 0 and net.has_flag(hit[0], Streets.BRIDGE) else 0)
 		move.append(Vector2.ZERO)
 		if hit[0] >= 0:
-			ele[i] = net.height_on(hit[0], hit[1])
+			ele[i] = lerpf(Paving.top(net, hit[0], net.sa[hit[0]]), Paving.top(net, hit[0], net.sb[hit[0]]), hit[1])
 			move[i] = net.flat(net.sa[hit[0]]).lerp(net.flat(net.sb[hit[0]]), hit[1]) - pts[i]
 		else:
 			ele[i] = city.height(pts[i]) + 0.2 if city else (ele[i - 1] if i > 0 else 0.0)
@@ -276,6 +276,8 @@ func _drape(net: Streets) -> void:
 		pts[i] = line[i] + (pts[i] - line[i]).limit_length(0.4 if decks[i] else 1.2)
 	below = _add_loops(below)
 	for i in pts.size():
+		_seat(net, city, below, i)
+	for i in pts.size():
 		self.track.add(below[i], pts[i])
 	self.track.finish(0, pts)
 	for i in range(1, pts.size()):
@@ -284,6 +286,38 @@ func _drape(net: Streets) -> void:
 				if not seen.has(n) and net.flat(n).distance_to(pts[i]) < 3.5:
 					seen[n] = true
 					self.track.cross(i, n, (pts[i] - pts[i - 1]).normalized())
+
+
+## Puts a sample on the street that really lies below the finished line. Where there is none the ride goes across country, on the land.
+func _seat(net: Streets, city: Variant, below: PackedInt32Array, i: int) -> void:
+	if below[i] >= 0 and _beside(net, below[i], pts[i])[0] < 0.6:
+		return
+	var best := 1.6
+	var high := 0.0
+	below[i] = -1
+	for s in net.inside(Rect2(pts[i], Vector2.ZERO).grow(12.0)):
+		if net.kind[net.sway[s]] > 18 or net.has_flag(s, Streets.TUNNEL):
+			continue
+		var at := _beside(net, s, pts[i])
+		var y := lerpf(Paving.top(net, s, net.sa[s]), Paving.top(net, s, net.sb[s]), at[1])
+		var beside := net.reach(net.sway[s]) - net.width[net.sway[s]] / 20.0      # parking strip and pavement belong to it
+		var far := at[0] - beside if at[0] > beside else minf(at[0], 0.0)
+		if far < best and absf(y - ele[i]) < 1.5:        # not on a bridge above or below
+			best = far
+			below[i] = s
+			high = y + (Paving.KERB if at[0] > beside * 0.5 and beside > 1.0 else 0.0)
+	if below[i] >= 0:
+		ele[i] = high
+	elif city:
+		ele[i] = city.height(pts[i]) + 0.2
+
+
+## [metres from p to the edge of a street, 0 or less on it; place along it 0 ... 1].
+static func _beside(net: Streets, s: int, p: Vector2) -> PackedFloat32Array:
+	var a := net.flat(net.sa[s])
+	var ab := net.flat(net.sb[s]) - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return PackedFloat32Array([p.distance_to(a + ab * t) - maxf(net.width[net.sway[s]] / 20.0, 0.75), t])
 
 
 func _project(lat: float, lon: float) -> Vector2:
@@ -390,19 +424,20 @@ func _measure() -> void:
 	length = (n - 1) * STEP
 	grade.resize(n)
 	side.resize(n)
+	var soft := _smooth(ele, 3) if in_city else ele      # what the legs feel does not change from one metre to the next
 	ascent = 0.0
 	min_ele = ele[0]
 	max_ele = ele[0]
 	for i in n:
 		var a := maxi(i - 2, 0)
 		var b := mini(i + 2, n - 1)
-		grade[i] = (ele[b] - ele[a]) / ((b - a) * STEP)
+		grade[i] = (soft[b] - soft[a]) / ((b - a) * STEP)
 		var t := (pts[b] - pts[a]).normalized()
 		side[i] = Vector2(-t.y, t.x)
 		min_ele = minf(min_ele, ele[i])
 		max_ele = maxf(max_ele, ele[i])
 		if i > 0:
-			ascent += maxf(ele[i] - ele[i - 1], 0.0)
+			ascent += maxf(soft[i] - soft[i - 1], 0.0)
 
 
 ## Point on the road, `lane` metres right of the centre line.

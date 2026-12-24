@@ -33,7 +33,13 @@ const KINDS := {
 	"pylon": [0.0, false, ["ffffff"]],
 	"halt": [260.0, false, ["ffffff"]],
 	"shrub": [150.0, false, ["3f8f45", "4a9b48", "57a84a", "358246", "4f9450"]],
+	"trim": [160.0, false, ["ffffff"]],      # what is not painted on a car, see show()
+	"bloom": [120.0, false, ["ffe838", "a48df0", "ff6fa8"]],
+	"sunflower": [170.0, false, ["ffffff"]],
 }
+## Quay cranes seen on the aerial photo that the map does not have: x, z, turn, colour.
+const CRANES := [[-488, 2109, -0.53, 1], [-425, 2134, -0.53, 1], [-204, 2187, -0.42, 3], [-481, 2413, 0.90, 0], [-701, 2473, -2.21, 2], [-536, 2513, 0.90, 1], [-3569, 4092, -1.37, 1]]
+const BASINS := Rect2(-1218, 1979, 1740, 1246)      # the harbour of Düsseldorf, joined to the Rhine in the data
 const STONE := Color("bdb5a7")
 const EARTH := Color("8f7d5c")
 const BANK := Color("a39d91")
@@ -244,6 +250,9 @@ static func build(ground: Dictionary, sea: Dictionary, found: Dictionary, base: 
 	for f: Array in found.fences:
 		_fence(s, bars, f, base, height, kind)
 	var names := KINDS.keys()
+	for c: Array in CRANES:
+		if Rect2(base, Vector2.ONE * SIZE).has_point(Vector2(c[0], c[1])):
+			found.items.append([names.find("crane"), c[0], c[1], c[2], c[3]])
 	for i: Array in found.items:
 		var what: String = names[int(i[0])]
 		var facts: Array = KINDS[what]
@@ -283,6 +292,7 @@ static func _put(buf: PackedFloat32Array, what: String, p: Vector3, turn: float,
 		"goal": size = Vector3(variant / 73.0, minf(1.0, variant / 73.0 + 0.15), 1)
 		"pylon": size = Vector3.ONE * variant / 30.0
 		"shrub": size = Vector3(0.8 + variant % 5 * 0.12, 0.7 + variant % 7 * 0.11, 0.8 + variant % 3 * 0.15)
+		"bloom", "sunflower": size = Vector3.ONE * (0.85 + absf(sin(p.x * 7.0 + p.z * 3.0)) * 0.35)
 		"halt": p.y += variant / 100.0
 		"scraper": size = Vector3(1, 1, variant)
 		"car": size = Vector3(1, [1.0, 0.96, 1.1, 1.02, 1.16][variant % 5], [1.0, 0.92, 1.04][variant % 3])
@@ -293,6 +303,45 @@ static func _put(buf: PackedFloat32Array, what: String, p: Vector3, turn: float,
 
 
 # --- water
+
+## The bare strip of stones and gravel along the Rhine, 5 to 14 m wide, and the narrow stone
+## foot of the banks in the harbours, painted on the land beside the water. Quay walls have none.
+static func strand(found: Dictionary, sea: Dictionary, base: Vector2) -> void:
+	if sea.is_empty():
+		return
+	var near := Rect2(base, Vector2.ONE * SIZE).grow(16.0)
+	var wide := func(p: Vector2) -> float: return 9.5 + 3.0 * sin(p.x * 0.021 + p.y * 0.013) + 1.6 * sin(p.x * 0.05 - p.y * 0.062)
+	for w: Array in found.water:
+		if w[0] not in [RIVER, HARBOUR] or not w[1] is Array or maxf(w[2].size.x, w[2].size.y) < 400.0:
+			continue
+		for ring: PackedVector2Array in w[3]:
+			for i in ring.size():
+				var a := ring[i - 1]
+				var b := ring[i]
+				if not near.intersects(Rect2(a, Vector2.ZERO).expand(b)) or a.distance_to(b) < 0.1:
+					continue
+				var t := (b - a).normalized()
+				var n := t.orthogonal()
+				var parts := ceili(a.distance_to(b) / 10.0)
+				for k in parts:
+					var p := a.lerp(b, k / float(parts))
+					var q := a.lerp(b, (k + 1.0) / parts)
+					var mid := (p + q) / 2.0
+					if not near.has_point(mid):
+						continue
+					var g := Vector2i(((mid - base) / Q).round()).clamp(Vector2i.ZERO, Vector2i.ONE * N) + Vector2i.ONE
+					if sea.quay[g.y * (N + 3) + g.x] == 1:
+						continue
+					var basin: bool = w[0] == HARBOUR or BASINS.has_point(mid)
+					var x: float = wide.call(p) if not basin else 4.5
+					var y: float = wide.call(q) if not basin else 4.5
+					p -= t * 2.0
+					q += t * 2.0
+					found.lines.append([-7.0 - i - k * 0.001, 3.95, Color("ddd2ba") if not basin else Color("c9c1b0"), OsmLand.Kind.SAND, [PackedVector2Array([p - n * x, q - n * y, q + n * y, p + n * x])]])
+					x *= 0.42
+					y *= 0.42
+					found.lines.append([-7.0 - i - k * 0.001, 3.96, Color("b9b2a4"), OsmLand.Kind.SAND, [PackedVector2Array([p - n * x, q - n * y, q + n * y, p + n * x])]])
+
 
 ## Takes the ground out of the water, cuts it along the banks, adds the walls. Returns the arrays of the water itself.
 static func _cut(g: Dictionary, sea: Dictionary, base: Vector2, s: Solid) -> Array:
@@ -466,6 +515,10 @@ static func _bank(s: Solid, sea: Dictionary, p: Vector2, q: Vector2, yp: float, 
 			s.quad(a + side * 0.12 + up, b + side * 0.12 + up, b - side * 0.42 + up, a - side * 0.42 + up, Vector3.UP, edge)
 			s.quad(a + side * 0.12 + up, b + side * 0.12 + up, b + side * 0.12 - up * 1.8, a + side * 0.12 - up * 1.8, side, edge.darkened(0.08))
 			s.quad(a - side * 0.42 + up, b - side * 0.42 + up, b - side * 0.42 - up, a - side * 0.42 - up, -side, edge.darkened(0.12))
+		if look != LAKE and y - level > 1.5 and hash(Vector2i((p + q) * 10.0)) % 6 == 0:      # a bollard
+			var foot := (p + q) / 2.0 - out * 1.0
+			s.post(foot, y, y + 0.5, 0.15, Color("3f4654"))
+			s.post(foot, y + 0.42, y + 0.6, 0.24, Color("3f4654"))
 		s.quad(Vector3(a.x, level + 0.35, a.z) + side * 0.03, Vector3(b.x, level + 0.35, b.z) + side * 0.03, Vector3(b.x, deep, b.z) + side * 0.03, Vector3(a.x, deep, a.z) + side * 0.03, side, tone.darkened(0.34))
 	elif look == RIVER:            # loose blocks
 		var luck := hash(Vector2i((p + q) * 10.0))
@@ -545,6 +598,14 @@ static func _deck(s: Solid, ring: PackedVector2Array, base: Vector2, height: Cal
 		var b := local[i]
 		var out := (b - a).orthogonal().normalized() * way
 		s.quad(Vector3(a.x, top, a.y), Vector3(b.x, top, b.y), Vector3(b.x, top - 0.7, b.y), Vector3(a.x, top - 0.7, a.y), Vector3(out.x, 0, out.y), Color("8d8478"))
+		var long := a.distance_to(b)
+		if long < 3.0:
+			continue
+		s.bar(Vector3(a.x, top + 0.06, a.y), Vector3(b.x, top + 0.06, b.y), 0.1, Color("6b5d4c"))
+		for k in maxi(1, roundi(long / 9.0)):      # mooring piles, so that it reads as a jetty
+			var m := a.lerp(b, (k + 0.5) / maxi(1, roundi(long / 9.0))) + out * 0.22
+			if Rect2(0, 0, SIZE, SIZE).has_point(m):
+				s.post(m, top - 2.0, top + 1.5, 0.17, Color("5a5148"))
 
 
 ## A piece of a raised platform with a white line along its edges.
@@ -664,12 +725,28 @@ static func _fence(s: Solid, bars: Dictionary, f: Array, base: Vector2, height: 
 		return
 	if wet:
 		return
+	if style == "airport":         # mesh on grey posts with white arms like a Y, barbed wire along them
+		var ahead := (b - a) / long
+		var out := Vector3(-ahead.z, 0, ahead.x)
+		var grey := Color("8b939b")
+		var n := maxi(1, roundi(long / 3.0))
+		for k in n:
+			var m := a.lerp(b, k / float(n))
+			s.post(Vector2(m.x, m.z), m.y - 0.3, m.y + 2.4, 0.045, grey)
+			for t: float in [-1.0, 1.0]:
+				s.bar(m + Vector3.UP * 2.35, m + Vector3.UP * 2.85 + out * 0.42 * t, 0.045, Color("eef0ee"))
+		for y: float in [0.15, 0.6, 1.05, 1.5, 1.95, 2.35]:
+			s.bar(a + Vector3.UP * y, b + Vector3.UP * y, 0.014, grey)
+		for t: float in [-1.0, 1.0]:
+			for part: float in [0.35, 0.65, 0.95]:
+				s.bar(a + Vector3.UP * (2.35 + 0.5 * part) + out * 0.42 * t * part, b + Vector3.UP * (2.35 + 0.5 * part) + out * 0.42 * t * part, 0.009, grey.darkened(0.2))
+		tall = 2.35
 	var steel := Color("5f7f6d") if style in ["cage", "chain_link", "wire_mesh"] else Color("6a7280")
-	var parts := maxi(1, roundi(long / 3.0))
+	var parts := maxi(1, roundi(long / 3.0)) if style != "airport" else 0
 	for k in parts:
 		var m := a.lerp(b, k / float(parts))
 		s.post(Vector2(m.x, m.z), m.y - 0.3, m.y + tall + 0.04, 0.035, steel)
-	for y: float in [0.12, tall]:
+	for y: float in [0.12, tall] if style != "airport" else []:
 		s.bar(a + Vector3.UP * y, b + Vector3.UP * y, 0.022, steel)
 	var u: float = fposmod(f[1].x + f[1].y, 100.0)
 	for c: Array in [[a, 0.1, 0.0], [b, 0.1, long], [b, tall, long], [a, 0.1, 0.0], [b, tall, long], [a, tall, 0.0]]:
@@ -705,6 +782,12 @@ static func show(node: Node3D, data: Dictionary) -> void:
 		if x[1] != _solid or is_same(x[0], shore.thin):
 			i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(i)
+	if shore.items.has("car") and not shore.items.has("trim"):
+		var trim: PackedFloat32Array = shore.items.car.duplicate()
+		for k in range(12, trim.size(), 16):
+			for c in 3:
+				trim[k + c] = 1.0
+		shore.items.trim = trim
 	for what: String in shore.items:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -715,9 +798,9 @@ static func show(node: Node3D, data: Dictionary) -> void:
 		mm.buffer = buf
 		var i := MultiMeshInstance3D.new()
 		i.multimesh = mm
-		i.material_override = _things
+		i.material_override = _things if what not in ["bloom", "sunflower"] else _solid      # ink would swallow thin leaves
 		i.visibility_range_end = KINDS[what][0]
-		if what in ["rock", "bush", "shrub", "container", "trailer"]:
+		if what in ["trim", "rock", "bush", "shrub", "bloom", "sunflower", "container", "trailer"]:
 			i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(i)
 
@@ -730,6 +813,8 @@ static func mesh_of(what: String) -> Mesh:
 			for b: Array in [[Vector3(0, 0.75, 0), Vector3(0.85, 0.95, 0.8)], [Vector3(0.65, 0.5, 0.35), Vector3(0.65, 0.65, 0.6)], [Vector3(-0.6, 0.45, -0.3), Vector3(0.62, 0.6, 0.65)]]:
 				parts.append([Props._blob(b[0], b[1], 0.7, 1.5, 3, 9, 6), Transform3D(Basis(), b[0] as Vector3), Color.WHITE])
 			_meshes[what] = Props.merge(parts)
+		elif what in ["bloom", "sunflower"]:
+			_meshes[what] = Props.blossoms() if what == "bloom" else Props.sunflower()
 		elif what == "rock":
 			_meshes[what] = Props.merge([[Props._blob(Vector3.ZERO, Vector3(0.95, 0.62, 0.75), 0.9, 0.8, 4, 8, 5), Transform3D(Basis(), Vector3(0, 0.1, 0)), Color.WHITE]])
 		else:
