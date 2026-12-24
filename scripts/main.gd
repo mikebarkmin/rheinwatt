@@ -797,6 +797,7 @@ func _process(dt: float) -> void:
 	host.step(dt, channel if state == State.RIDE and not resting else "", music, workout, voice.is_processing(), race.on or group.racing, recorder.seconds, world.weather.look)
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
+	life.weather = world.weather.look
 	world.weather.update(dt, rider.position if state != State.FLY else cam.position, route.origin, world.town != null)
 	if state != State.PAUSE:
 		life.update(dt, Streets.shared() if world.town else null, route, shown_distance, state == State.RIDE, fly.pos if state == State.FLY else null)

@@ -16,7 +16,7 @@ var kinds := PackedByteArray()
 var guessed := PackedByteArray()
 var looks := PackedByteArray()         # which one of its kind, see Furniture.looks
 var life := {}                         # the rest of life.json: herds, busy, churches
-var placed := {}                       # number -> where build() has put it, for those who sit on it; guarded by _lock
+var placed := {}                       # number -> where build() has put it, for those who sit on it or walk round it; guarded by _lock
 var _grid := {}                        # cell -> numbers
 var _footprints: Array[Vector2] = []
 var _parts := []                       # kind -> look -> [points, normals, colours], every triangle on its own
@@ -229,10 +229,9 @@ func build(net: Streets, base: Vector2, size: float, height: Callable, blocked :
 		var m := 0 if kinds[i] in TALL else 1
 		var part: Array = _parts[kinds[i]][looks[i]]
 		var y := stand(net, p, height.call(q.x, q.y))
-		if Goods.SEATS.has(Furniture.KINDS[kinds[i]]) or Goods.STANDS.has(Furniture.KINDS[kinds[i]]) or kinds[i] in [12, 18]:
-			_lock.lock()
-			placed[i] = Vector3(p.x, y, p.y)
-			_lock.unlock()
+		_lock.lock()
+		placed[i] = Vector3(p.x, y, p.y)
+		_lock.unlock()
 		v[m].append_array(Transform3D(turn, Vector3(q.x, y, q.y)) * (part[0] as PackedVector3Array))
 		n[m].append_array(Transform3D(turn, Vector3.ZERO) * (part[1] as PackedVector3Array))
 		c[m].append_array(part[2])

@@ -4,33 +4,29 @@ class_name Life extends Node3D
 ## Children stand at city positions; the node itself takes the floating origin away.
 
 const RAILS := [21, 22]
-const STROLL := {14: 1.0, 17: 0.35, 18: 0.10, 15: 0.06, 16: 0.03, 7: 0.25, 5: 0.22, 4: 0.22, 3: 0.20, 2: 0.14}     # kind -> how much people like it
-const MOST := 40                        # people at the same time
-const NEAR := 130.0                     # they are only made this close
+const MOST := Crowd.WALKING + Crowd.STILL      # people at the same time
 const TRAM_LONG := 28.8
-const SHIRTS: PackedStringArray = ["e8e6df", "d95f4c", "3f77b8", "f0c04a", "5f9d6d", "2f3a55", "c98fb0", "8fb7cf", "7a6bb0", "e2895a", "37424c", "bcd0a0"]
 
 var net: Streets
 var trams: Array[Mover] = []
 var cars: Array[Mover] = []
 var bikes: Array[Mover] = []
-var people: Array[Walker] = []
+var crowd: Crowd
+var people: Array[Crowd.Walker]:          # everybody on foot, see Crowd
+	get: return crowd.people
 var ships := {}                         # number -> node
 var river := 0.0                        # 1 at the water
 var night := false
-var want := 0.0                         # people that fit the streets around
+var weather := {}                       # Weather.look
 var sound: Sound
 var loaded := {}                        # the pieces of land around, see World.chunks
 var stream := PackedVector3Array()      # the middle of the Rhine downstream: x, level, z
 var _reach := PackedFloat32Array()      # metres along it
 var _way := PackedVector3Array()        # where the rider will be, from a little behind to 80 m ahead
 var _rng := RandomNumberGenerator.new()
-var _wait := {tram = 1.0, car = 25.0, bike = 14.0, walk = 0.0, way = 0.0, far = 0.0}
+var _wait := {tram = 1.0, car = 25.0, bike = 14.0, way = 0.0}
 var _clock := 0.0
-var _crowd: Array[MultiMeshInstance3D] = []
 var _spare: Array[Cyclist] = []
-var _segs := PackedInt32Array()         # where people may turn up, and how likely
-var _odds := PackedFloat32Array()
 var _tram_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
 var _trim_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
 var _paints := {}
@@ -134,21 +130,6 @@ class Mover:
 	var lead := -1.0                    # metres its tail keeps ahead of the rider while it is chased, below 0: rides as it likes
 
 
-class Walker:
-	var path: Path
-	var s := 0.0
-	var pace := 1.3
-	var full := 1.3
-	var pos := Vector3.ZERO
-	var turn := 0.0
-	var phase := 0.0
-	var swing := 1.0
-	var shape := 0
-	var shirt := Color.WHITE
-	var tall := 1.0
-	var luck := Vector2.ZERO
-
-
 func _init() -> void:
 	_rng.randomize()
 	_tram_mat.set_shader_parameter("vertex_colors", true)
@@ -159,61 +140,8 @@ func _init() -> void:
 	for p: Array in line if line is Array else []:
 		stream.append(Vector3(p[0], p[2], p[1]))
 		_reach.append(0.0 if _reach.is_empty() else _reach[-1] + stream[-1].distance_to(stream[-2]))
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://shaders/people.gdshader")
-	paint.next_pass = ShaderMaterial.new()
-	(paint.next_pass as ShaderMaterial).shader = preload("res://shaders/people_ink.gdshader")
-	for shape in 2:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = _figure(shape == 1)
-		mm.instance_count = MOST
-		mm.visible_instance_count = 0
-		var i := MultiMeshInstance3D.new()
-		i.multimesh = mm
-		i.material_override = paint
-		i.custom_aabb = AABB(Vector3(-300, -60, -300), Vector3(600, 160, 600))
-		add_child(i)
-		_crowd.append(i)
-
-
-## A person of 1.72 m facing -z, see people.gdshader for what UV says.
-static func _figure(woman: bool) -> ArrayMesh:
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var idx := PackedInt32Array()
-	var add := func(mesh: ArrayMesh, tone: int, part: int, move := Vector3.ZERO) -> void:
-		var a := mesh.surface_get_arrays(0)
-		var o := v.size()
-		for p: Vector3 in a[Mesh.ARRAY_VERTEX]: v.append(p + move)
-		n.append_array(a[Mesh.ARRAY_NORMAL])
-		for p: Vector3 in a[Mesh.ARRAY_VERTEX]: uv.append(Vector2(tone, part))
-		for i: int in a[Mesh.ARRAY_INDEX]: idx.append(o + i)
-	var wide := 0.155 if woman else 0.18
-	for s: int in [-1, 1]:
-		var leg := 1 if s < 0 else 2
-		add.call(Shape.loft([Vector3(s * 0.085, 0.92, 0), Vector3(s * 0.085, 0.50, -0.01), Vector3(s * 0.085, 0.10, 0.01)], [0.088, 0.062, 0.045], Vector3.RIGHT, 7, 2, 0.0), 1, leg)
-		add.call(Shape.soft_box(Vector3(0.10, 0.09, 0.26), 0.5), 4, leg, Vector3(s * 0.085, 0.05, -0.05))
-		add.call(Shape.loft([Vector3(s * (wide + 0.015), 1.40, 0), Vector3(s * (wide + 0.065), 1.14, 0.02), Vector3(s * (wide + 0.075), 0.92, -0.03)], [0.052, 0.043, 0.036], Vector3.RIGHT, 6, 2, 0.6), 0, 3 if s < 0 else 4)
-		add.call(Shape.loft([Vector3(s * (wide + 0.075), 0.92, -0.03), Vector3(s * (wide + 0.075), 0.82, -0.05)], [0.034, 0.030], Vector3.RIGHT, 6, 1, 0.8), 2, 3 if s < 0 else 4)
-	add.call(Shape.loft([Vector3(0, 0.84 if not woman else 0.72, 0), Vector3(0, 1.08, 0), Vector3(0, 1.34, 0), Vector3(0, 1.46, 0)],
-		[Vector2(0.16, 0.12) if not woman else Vector2(0.21, 0.17), Vector2(0.145 if not woman else 0.125, 0.105), Vector2(wide, 0.115), Vector2(0.075, 0.065)], Vector3.RIGHT, 9, 2, 0.4), 0, 0)
-	add.call(Shape.loft([Vector3(0, 1.44, 0), Vector3(0, 1.54, -0.01)], [0.048, 0.046], Vector3.RIGHT, 7, 1, 0.0), 2, 0)
-	add.call(Shape.loft([Vector3(0, 1.53, -0.02), Vector3(0, 1.62, -0.015), Vector3(0, 1.70, 0)], [0.066, 0.092, 0.070], Vector3.RIGHT, 9, 2, 0.9), 2, 0)
-	add.call(Shape.loft([Vector3(0, 1.60, 0.035), Vector3(0, 1.68, 0.015), Vector3(0, 1.74, 0.005)], [0.094, 0.104, 0.070], Vector3.RIGHT, 9, 2, 0.8), 3, 0)
-	if woman: add.call(Shape.loft([Vector3(0, 1.68, 0.05), Vector3(0, 1.52, 0.085), Vector3(0, 1.38, 0.10)], [Vector2(0.09, 0.05), Vector2(0.10, 0.04), Vector2(0.07, 0.025)], Vector3.RIGHT, 8, 2, 0.6), 3, 0)
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = n
-	a[Mesh.ARRAY_TEX_UV] = uv
-	a[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+	crowd = Crowd.new(self)
+	add_child(crowd)
 
 
 ## Nothing moves outside the map, and after a jump everything starts anew.
@@ -221,13 +149,10 @@ func clear() -> void:
 	for list: Array[Mover] in [trams, cars, bikes]:
 		for m: Mover in list: _drop(m)
 		list.clear()
-	people.clear()
-	for i in _crowd: i.multimesh.visible_instance_count = 0
+	crowd.clear()
 	for k: int in ships: (ships[k] as Node3D).queue_free()
 	ships.clear()
 	river = 0.0
-	want = 0.0
-	_wait.walk = 0.0
 	_wait.way = 0.0
 
 
@@ -264,7 +189,7 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 			for i in range(-3, 28):
 				if d + i * 3.0 > 0.0 and d + i * 3.0 < route.length: _way.append(_line(route, d + i * 3.0) + o)
 	_update_ships()
-	_update_walkers(dt)
+	crowd.update(dt)
 	if _wait.tram <= 0.0:
 		_wait.tram = 0.4
 		if trams.size() < 3: _new_tram()
@@ -545,117 +470,6 @@ func _new_bike() -> bool:
 	m.parts[0].show()
 	bikes.append(m)
 	return true
-
-
-# --- people
-
-func _good_walk(s: int, _n: int, turn: float) -> float:
-	var way := net.sway[s]
-	if not STROLL.has(net.kind[way]) or net.has_flag(s, Streets.TUNNEL) or net.kind[way] < 14 and maxi(net.walk_r[way], net.walk_l[way]) < 12: return 0.0
-	return (0.4 + float(STROLL[net.kind[way]])) * (3.3 - turn) * _rng.randf_range(0.6, 1.0)
-
-
-## People keep to the edge of a path and to the pavement of a street.
-func _pavement(s: int, forth: bool, side: float, spread: float) -> Array:
-	var way := net.sway[s]
-	var half := net.width[way] / 20.0
-	if net.kind[way] == 14: return [side * maxf(half - 0.4, 0.3) * spread, 0.0]
-	if net.kind[way] > 14: return [side * maxf(half - 0.35, 0.2), 0.0]
-	var right := (side > 0.0) == forth
-	if (net.walk_r[way] if right else net.walk_l[way]) < 12:
-		right = not right
-		side = -side
-	var walk := (net.walk_r[way] if right else net.walk_l[way]) / 10.0
-	return [side * (half + (net.park_r[way] if right else net.park_l[way]) / 10.0 + walk * lerpf(0.45, 0.8, spread)), Paving.KERB]
-
-
-func _update_walkers(dt: float) -> void:
-	if _wait.far <= 0.0:
-		_wait.far = 2.0
-		_segs.clear()
-		_odds.clear()
-		var sum := 0.0
-		var c := Vector2(_here.x, _here.z)
-		for s in net.inside(Rect2(c, Vector2.ZERO).grow(NEAR)):
-			var way := net.sway[s]
-			var like: float = STROLL.get(net.kind[way], 0.0)
-			if like <= 0.0 or net.has_flag(s, Streets.TUNNEL) or net.kind[way] < 14 and maxi(net.walk_r[way], net.walk_l[way]) < 12: continue
-			var a := net.flat(net.sa[s])
-			if a.distance_to(c) > NEAR: continue
-			sum += like * a.distance_to(net.flat(net.sb[s])) * (1.0 + 1.5 * river)
-			_segs.append(s)
-			_odds.append(sum)
-		want = minf(sum / 45.0, MOST) * (0.3 if night else 1.0)
-	var fresh := people.is_empty()
-	if people.size() < int(want) and (fresh or _wait.walk <= 0.0):
-		_wait.walk = 0.25
-		for i in (int(want) if fresh else 1): _new_walker(0.0 if fresh else 85.0)
-	var count := [0, 0]
-	for i in range(people.size() - 1, -1, -1):
-		var w := people[i]
-		w.path.reach(w.s + 4.0)
-		if not w.path.open and w.s > w.path.cum[-1] - 0.5:      # back again
-			var e := w.path.seg
-			w.path = Path.new(net, e, w.path.node, _good_walk, w.path.aside, 0.8)
-			w.s = 0.0
-		# in the way of the rider: step aside and wait until they have passed, never cross right in front of them
-		var held := false
-		for k in mini(16, _way.size()):
-			var x := w.path.at(w.s + 0.9)
-			if absf(_way[k].y - x.y) < 2.5 and Vector2(_way[k].x - x.x, _way[k].z - x.z).length() < 1.6: held = true
-		w.pace = move_toward(w.pace, 0.0 if held else w.full, dt * (4.0 if held else 1.0))
-		w.s += w.pace * dt
-		var to := w.path.at(w.s)
-		# step aside for the rider
-		var near := 1.45
-		for q in _way:
-			var off := Vector2(to.x - q.x, to.z - q.z)
-			if absf(q.y - to.y) < 2.5 and off.length() < near:
-				near = off.length()
-				var out := off / near if near > 0.05 else Vector2(1, 0)
-				to = Vector3(q.x + out.x * 1.45, to.y, q.z + out.y * 1.45)
-		var last := w.pos
-		w.pos = w.pos.move_toward(to, dt * (3.2 if near < 1.45 else maxf(w.pace * 1.7, 1.6))) if w.pos != Vector3.ZERO else to
-		w.pos.y = lerpf(w.pos.y, to.y, 1.0 - exp(-dt * 8.0))
-		var went := Vector2(w.pos.x - last.x, w.pos.z - last.z)
-		if w.full > 0.0 and went.length() > 0.2 * dt and last != Vector3.ZERO: w.turn = lerp_angle(w.turn, atan2(-went.x, -went.y), 1.0 - exp(-dt * 6.0))
-		w.swing = lerpf(w.swing, clampf(went.length() / maxf(dt, 0.001) / 1.1, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
-		w.phase = fmod(w.phase + (went.length() if last != Vector3.ZERO else 0.0) / 1.45 / w.tall * TAU, TAU)
-		var gap := Vector2(w.pos.x - _here.x, w.pos.z - _here.z).length()
-		if gap > NEAR + 25.0 or gap < 0.9 and not _way.is_empty() or people.size() > int(want) + 12:
-			people.remove_at(i)
-			continue
-		var mm := _crowd[w.shape].multimesh
-		var k: int = count[w.shape]
-		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, w.turn).scaled(Vector3.ONE * w.tall), w.pos - _here))
-		mm.set_instance_color(k, w.shirt)
-		mm.set_instance_custom_data(k, Color(w.phase, w.swing, w.luck.x, w.luck.y))
-		count[w.shape] += 1
-	for i in 2:
-		_crowd[i].multimesh.visible_instance_count = count[i]
-		_crowd[i].position = _here
-
-
-func _new_walker(least: float) -> void:
-	if _segs.is_empty(): return
-	var s := _segs[mini(_odds.bsearch(_rng.randf() * _odds[-1]), _segs.size() - 1)]
-	var w := Walker.new()
-	var side := -1.0 if _rng.randf() < 0.5 else 1.0
-	var spread := _rng.randf()
-	w.path = Path.new(net, s, net.sa[s] if _rng.randf() < 0.5 else net.sb[s], _good_walk, func(x: int, forth: bool) -> Array: return _pavement(x, forth, side, spread), 0.8)
-	w.s = _rng.randf() * w.path.cum[-1]
-	w.pos = w.path.at(w.s)
-	if w.pos.distance_to(_here) < least: return
-	w.shape = _rng.randi() % 2
-	w.tall = _rng.randf_range(0.93, 1.07) if _rng.randf() < 0.9 else _rng.randf_range(0.68, 0.8)
-	w.full = _rng.randf_range(1.0, 1.6)
-	w.pace = w.full
-	w.phase = _rng.randf() * TAU
-	w.shirt = Color(SHIRTS[_rng.randi() % SHIRTS.size()]).srgb_to_linear()
-	w.luck = Vector2(_rng.randf(), _rng.randf())
-	var on := w.path.at(w.s + 0.5) - w.path.at(w.s - 0.5)
-	w.turn = atan2(-on.x, -on.z)
-	people.append(w)
 
 
 # --- ships
