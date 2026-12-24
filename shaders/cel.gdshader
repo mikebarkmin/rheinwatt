@@ -13,6 +13,7 @@ uniform bool asphalt = false;
 uniform bool vertex_colors = false;
 uniform bool textured = false;
 uniform vec3 panes = vec3(-1.0);     // vertex colour of windows with light behind them after dark
+uniform float backlight = 0.0;
 uniform bool verge = false;    // the strip between a road and the land takes the land's colours
 uniform bool painted = false;  // terrain with a ground picture from the map
 uniform sampler2D ground : source_color, filter_linear, repeat_disable;
@@ -99,6 +100,11 @@ void fragment() {
 	}
 	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) EMISSION = vec3(1.0, 0.80, 0.48) * lamps;      // Furniture.BULB
 	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, panes) < 0.02) EMISSION = vec3(0.95, 0.80, 0.50) * lamps;
+	if (backlight > 0.0) {          // the bike computer: light behind its screen from the evening on
+		float on = smoothstep(0.2, 0.42, lamps) * backlight;
+		EMISSION = c * on;
+		c *= 1.0 - on;
+	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }

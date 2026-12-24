@@ -116,6 +116,7 @@ static func build(bike: String, group: String, parent: Node3D) -> MeshInstance3D
 		var look: Array = LOOKS[i.mesh.surface_get_name(s)]
 		var m := Cyclist.cel(look[0], 0.35, look[1])
 		m.set_shader_parameter("gloss", look[2])
+		if i.mesh.surface_get_name(s) == "screen": m.set_shader_parameter("backlight", 0.85)
 		if m.next_pass: m.next_pass.set_shader_parameter("welded", true)
 		i.set_surface_override_material(s, m)
 	parent.add_child(i)

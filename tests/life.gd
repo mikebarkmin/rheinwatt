@@ -111,5 +111,11 @@ func _run() -> void:
 	_check(ahead, "every bicycle has a front and a rear lamp")
 	day.update(0.1, Vector3.ZERO, Basis(), main.rider.front_lamp, Vector2.ZERO, true)
 	_check(day.beam.visible and day.beam.global_position.z < -main.rider.kit.computer.x - 0.04 and day.beam.global_position.y < main.rider.kit.computer.y, "the light starts in front of the bike computer")
+	var bright := 0
+	for n: Node in main.rider.find_children("*", "MeshInstance3D", true, false):
+		for k in (n as MeshInstance3D).mesh.get_surface_count():
+			var m := (n as MeshInstance3D).get_surface_override_material(k) as ShaderMaterial
+			if m and m.get_shader_parameter("backlight") != null: bright += 1
+	_check(bright == 1, "the bike computer, and nothing else, has a backlight")
 	print("SOMETHING FAILED" if failed else "ALL CHECKS PASSED")
 	quit(1 if failed else 0)
