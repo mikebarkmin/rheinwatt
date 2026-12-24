@@ -295,6 +295,7 @@ func _bike(id: String) -> void:
 	for g: String in kit.groups:
 		var want := {}
 		for look: String in kit.groups[g].values(): want[look] = true
+		if g == "body": for w: Array in kit.words: want[w[1]] = true
 		check(looks_ok("res://models/%s_%s.res" % [id, g], want.keys(), BikeKit.LOOKS), "%s: %s has all its looks" % [id, g])
 	var wheel: AABB = load("res://models/%s_wheel.res" % id).get_aabb()
 	check(absf(wheel.size.y / 2 - kit.wheel) < 0.004 and absf(kit.rear.y - kit.wheel) < 0.008, "%s: wheels stand on the road" % id)

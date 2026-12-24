@@ -5,6 +5,8 @@ class_name BikeKit
 ## Part -> look, by group. A group is one mesh, models/BIKE_GROUP.res.
 ## places: where the CAD assembly holds the parts that have their own axes (mm, CAD axes).
 ## tail_lamp: the red light, right behind the seatpost.
+## words: [word, look of the letters, look of the tube, line on which it lies (metres, game axes), height of the capitals, seen from the "sides" or the "top"];
+## tools/bike_letters.gd presses them onto the tubes.
 ## bottles: on the down tube and on the seat tube, where the bottom stands and which way it points: (back, up).
 ## Positions are (forward, up) or (forward, up, right), in metres. Cables are listed for the right side;
 ## "both" are mirrored to the left.
@@ -15,6 +17,7 @@ const BIKES := {
 		"rear": Vector2(-0.42, 0.34), "front": Vector2(0.60, 0.34), "wheel": 0.340,
 		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937), "tail_lamp": Vector2(-0.192, 0.800),
 		"label": "RHEINWATT",
+		"words": [["RW", "white", "carbon", [Vector3(-0.02, 0.8929, -0.4367), Vector3(0.02, 0.8929, -0.4367)], 0.0085, "top"]],
 		"bottles": [[Vector2(-0.0547, 0.4388), Vector2(-0.7169, 0.6972)], [Vector2(0.0006, 0.4984), Vector2(0.2915, 0.9566)]],
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.575, 0.872, 0.13), Vector3(0.535, 0.845, 0.06), Vector3(0.448, 0.770, 0.012)]],
 		"single": [],
@@ -23,7 +26,7 @@ const BIKES := {
 				"frameset": "paint_red", "stays": "paint_white", "fork": "paint_white", "seatpost": "black", "rails": "metal", "saddle": "black",
 				"chain": "chain", "derailleur": "black", "guide_wheels": "red", "front_derailleur": "black", "bar": "carbon", "tape": "tape",
 				"tape_edge": "line", "trim": "red", "hoods": "hood", "levers": "lever", "paddles": "black", "mount": "black",
-				"stem": "carbon", "stem_bolts": "metal", "stem_cap": "red", "stem_text": "white", "spacers": "black", "computer": "black",
+				"stem": "carbon", "stem_bolts": "metal", "stem_cap": "red", "spacers": "black", "computer": "black",
 				"screen": "screen", "buttons": "red",
 				"caliper_front": "black", "caliper_rear": "black",
 			},
@@ -36,7 +39,6 @@ const BIKES := {
 			"stem": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.99123, -0.13216), Vector3(0, 0.13216, 0.99123), Vector3(0, -400, 888)),
 			"stem_bolts": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.99123, -0.13216), Vector3(0, 0.13216, 0.99123), Vector3(0, -400, 888)),
 			"stem_cap": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.99123, -0.13216), Vector3(0, 0.13216, 0.99123), Vector3(0, -400, 888)),
-			"stem_text": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.99123, -0.13216), Vector3(0, 0.13216, 0.99123), Vector3(0, -400, 888)),
 			"computer": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.94275, -0.33349), Vector3(0, 0.33349, 0.94275), Vector3(0, -568, 937)),
 			"screen": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.94275, -0.33349), Vector3(0, 0.33349, 0.94275), Vector3(0, -568, 937)),
 			"buttons": Transform3D(Vector3(1, 0, 0), Vector3(0, 0.94275, -0.33349), Vector3(0, 0.33349, 0.94275), Vector3(0, -568, 937)),
@@ -52,6 +54,12 @@ const BIKES := {
 		"rear": Vector2(-0.437, 0.344), "front": Vector2(0.597, 0.344), "wheel": 0.344,
 		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961), "tail_lamp": Vector2(-0.203, 0.800),
 		"label": "",
+		"words": [
+			["RHEINWATT", "decal", "matt", [Vector3(0.040, 0.612, -0.478), Vector3(0.048, 0.478, -0.532), Vector3(0.054, 0.378, -0.580)], 0.027, "sides"],
+			["RHEINWATT", "decal", "matt", [Vector3(0.03948, 0.56065, 0.27795), Vector3(0.04665, 0.49917, 0.32212), Vector3(0.05366, 0.43924, 0.36504)], 0.0125, "sides"],
+			["RHEINWATT", "decal_orange", "matt", [Vector3(0.0, 0.822, 0.16912), Vector3(0.0, 0.882, 0.18784)], 0.0068, "sides"],
+			["CROSS", "print", "paint_grey", [Vector3(0.0, 0.7843, 0.0), Vector3(0.0, 0.793, -0.110), Vector3(0.0, 0.8085, -0.250)], 0.013, "top"],
+		],
 		"bottles": [[Vector2(-0.0965, 0.5054), Vector2(-0.6527, 0.7577)], [Vector2(-0.0066, 0.4694), Vector2(0.2980, 0.9546)]],
 		"both": [
 			[Vector3(0.470, 0.912, 0.088), Vector3(0.548, 0.878, 0.074), Vector3(0.500, 0.800, 0.046), Vector3(0.366, 0.718, 0.0225)],
@@ -63,8 +71,8 @@ const BIKES := {
 		],
 		"groups": {
 			"body": {
-				"frameset": "paint_grey", "stays": "paint_grey", "stay_paint": "matt", "fork": "matt", "fork_text": "decal", "stay_text": "decal",
-				"frame_text": "print", "fittings": "black", "seatpost": "matt", "post_text": "decal_orange", "rails": "black", "saddle": "matt",
+				"frameset": "paint_grey", "stays": "paint_grey", "stay_paint": "matt", "fork": "matt",
+				"fittings": "black", "seatpost": "matt", "rails": "black", "saddle": "matt",
 				"saddle_base": "orange", "chain": "chain", "derailleur": "black", "derailleur_body": "gunmetal", "guide_wheels": "black",
 				"front_derailleur": "gunmetal", "bar": "matt", "tape": "tape", "tape_orange": "orange_tape", "tape_edge": "line",
 				"tape_edge_orange": "line_orange", "trim": "black", "hoods": "hood", "levers": "gunmetal", "lever_caps": "metal", "paddles": "black",

@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = {"mpris", "voice", "host", "music", "streets", "landmarks", "fit", "osm_land", "city_map", "city", "chunk_builder", "houses", "furniture", "gr7_calibration",
         "shore", "shore_models", "props", "paving", "stretches", "stone_bridge", "skytrain", "trams", "sound", "ghost", "cyclist", "recorder", "horizon"}
-QUIET = {"English", "Deutsch", "Manual target", "Sim ERG", "Horizon GR7", "Assioma", "Power meter ", "Button", "OptionButton", "LineEdit",
+QUIET = {"RW", "CROSS", "English", "Deutsch", "Manual target", "Sim ERG", "Horizon GR7", "Assioma", "Power meter ", "Button", "OptionButton", "LineEdit",
          "going on", "ease off", "not on the map", "Tour: ", "Route", " ride", "Step ", " km", "Roadworks", "CadenceResting", "Warmup",
          "Cooldown", "OTHER", "Altstadt", "Carlstadt", "level 6", "%s %d km", "to %"}
 # said by bridge/sensor_bridge.py, or put together in the code

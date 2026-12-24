@@ -3,6 +3,7 @@ config_version=5
 [application]
 config/name="Rheinwatt"
 config/description="Anime-style virtual cycling driven by real power"
+config/version="1.0.0"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7", "GL Compatibility")

@@ -223,7 +223,9 @@ func open(the_plan: Plan, the_book: Logbook, the_ftp := 0.0) -> void:
 	for i in spans.item_count:
 		if spans.get_item_metadata(i) > 0: spans.set_item_text(i, Lang.t("%d weeks", spans.get_item_metadata(i)))
 		if spans.get_item_metadata(i) == plan.weeks: spans.select(i)
-	for i in 7: days[i].set_pressed_no_signal(plan.days.has(i))
+	for i in 7:
+		days[i].text = Lang.t(Plan.DAYS[i]).left(2)          # the language may have changed
+		days[i].set_pressed_no_signal(plan.days.has(i))
 	lift.set_pressed_no_signal(plan.strength)
 	UI.select(feels, plan.feeling(today))
 	_filling = false
