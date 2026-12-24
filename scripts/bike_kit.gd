@@ -27,6 +27,7 @@ const CROSS_PLACES := {
 
 ## Part -> look, by group. A group is one mesh, models/BIKE_GROUP.res.
 ## places: where the CAD assembly holds the parts that have their own axes (mm, CAD axes).
+## neon: where light tubes go: low on the left side of the down tube and on the back of the left seat stay, see Neon (x left or right, up, back).
 ## tail_lamp: the red light, right behind the seatpost.
 ## words: [word, look of the letters, look of the tube, line on which it lies (metres, game axes), height of the capitals, seen from the "sides" or the "top"];
 ## tools/bike_letters.gd presses them onto the tubes.
@@ -47,6 +48,7 @@ const BIKES := {
 		"bottles": [[Vector2(-0.0547, 0.4388), Vector2(-0.7169, 0.6972)], [Vector2(0.0006, 0.4984), Vector2(0.2915, 0.9566)]],
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.575, 0.872, 0.13), Vector3(0.535, 0.845, 0.06), Vector3(0.448, 0.770, 0.012)]],
 		"single": [],
+		"neon": [[Vector3(0.0192, 0.3470, -0.0878), Vector3(0.0175, 0.4470, -0.1888), Vector3(0.0169, 0.5670, -0.3058), Vector3(0.0178, 0.6470, -0.3798)], [Vector3(0.058, 0.4, 0.386), Vector3(0.05, 0.46, 0.336), Vector3(0.042, 0.52, 0.286), Vector3(0.036, 0.58, 0.237)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_red", "stays": "paint_white", "fork": "paint_white", "seatpost": "black", "rails": "metal", "saddle": "black",
@@ -86,6 +88,7 @@ const BIKES := {
 			[Vector3(0.470, 0.910, -0.080), Vector3(0.540, 0.850, -0.050), Vector3(0.512, 0.740, -0.034), Vector3(0.455, 0.680, -0.026)],      # front brake
 			[Vector3(-0.420, 0.334, 0.066), Vector3(-0.478, 0.338, 0.074), Vector3(-0.502, 0.300, 0.075), Vector3(-0.474, 0.274, 0.066)],     # rear derailleur
 		],
+		"neon": [[Vector3(0.0207, 0.3465, -0.0683), Vector3(0.0198, 0.4465, -0.1543), Vector3(0.0191, 0.5665, -0.2593), Vector3(0.0189, 0.6465, -0.3293)], [Vector3(0.058, 0.4, 0.407), Vector3(0.044, 0.52, 0.321), Vector3(0.038, 0.58, 0.278), Vector3(0.024, 0.68, 0.206)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_grey", "stays": "paint_grey", "stay_paint": "matt", "fork": "matt",
@@ -114,6 +117,7 @@ const BIKES := {
 		"bottles": [[Vector2(-0.0498, 0.4528), Vector2(-0.6971, 0.7170)], [Vector2(-0.0136, 0.4925), Vector2(0.2889, 0.9574)]],
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.575, 0.872, 0.13), Vector3(0.535, 0.845, 0.06), Vector3(0.448, 0.770, 0.012)]],
 		"single": [],
+		"neon": [[Vector3(0.0151, 0.3469, -0.1077), Vector3(0.0138, 0.4469, -0.2067), Vector3(0.0133, 0.5669, -0.3197), Vector3(0.0133, 0.6469, -0.3937)], [Vector3(0.056, 0.4, 0.38), Vector3(0.052, 0.46, 0.325), Vector3(0.042, 0.52, 0.27), Vector3(0.032, 0.58, 0.207)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_mint", "stays": "paint_mint", "fork": "paint_mint", "seatpost": "carbon", "rails": "metal", "saddle": "black",
@@ -136,17 +140,18 @@ const BIKES := {
 		"rear": Vector2(-0.42, 0.34), "front": Vector2(0.60, 0.34), "wheel": 0.340,
 		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937), "tail_lamp": Vector2(-0.192, 0.840),
 		"label": "",
-		"words": [["RHEINWATT", "cream", "paint_petrol", [Vector3(0.0, 0.3934, -0.120), Vector3(0.0, 0.6256, -0.370)], 0.018, "sides"]],
+		"words": [["RHEINWATT", "cream_word", "paint_petrol", [Vector3(0.0, 0.3934, -0.120), Vector3(0.0, 0.6256, -0.370)], 0.018, "sides"]],
 		"bottles": [[Vector2(-0.0801, 0.4308), Vector2(-0.7327, 0.6806)], [Vector2(0.0048, 0.4792), Vector2(0.2920, 0.9564)]],
 		"both": [[Vector3(0.60, 0.893, 0.186), Vector3(0.590, 0.862, 0.13), Vector3(0.535, 0.815, 0.06), Vector3(0.420, 0.720, 0.020)]],
 		"single": [[Vector3(0.535, 0.845, 0.040), Vector3(0.530, 0.800, 0.030), Vector3(0.510, 0.740, 0.030), Vector3(0.486, 0.690, 0.028)]],
 		"colors": {"tape": Color("9c5a34"), "line": Color("6e3b22"), "hood": Color("7a4a30")},
+		"neon": [[Vector3(0.0168, 0.3474, -0.0792), Vector3(0.0167, 0.4474, -0.1872), Vector3(0.0168, 0.5674, -0.3162), Vector3(0.0167, 0.6474, -0.4022)], [Vector3(0.054, 0.4, 0.395), Vector3(0.044, 0.52, 0.322), Vector3(0.034, 0.62, 0.264), Vector3(0.022, 0.74, 0.197)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_petrol", "stays": "paint_petrol", "fork": "paint_petrol", "crown": "chrome", "lugs": "chrome", "panel": "cream", "seatpost": "chrome",
 				"rails": "metal", "saddle": "leather", "chain": "chain", "derailleur": "chrome", "guide_wheels": "black", "front_derailleur": "chrome",
 				"bar": "chrome", "tape": "tape", "tape_edge": "line", "trim": "metal", "hoods": "hood", "levers": "lever", "paddles": "lever",
-				"mount": "black", "stem": "chrome", "computer": "black", "screen": "screen", "buttons": "cream", "brakes": "chrome", "pads": "black",
+				"mount": "black", "quill": "chrome", "computer": "black", "screen": "screen", "buttons": "cream", "brakes": "chrome", "pads": "black",
 			},
 			"wheel": {"tyre": "rubber", "tyre_line": "tan", "rim": "chrome", "spokes": "spokes"},
 			"cassette": {"cassette": "metal"},
@@ -157,8 +162,8 @@ const BIKES := {
 	},
 	"gravel": {
 		"cockpit": "cross",
-		"name": "Gravel bike with bags, sand and olive",
-		"mass": 11.4, "air": 1.05, "rough": 0.35,
+		"name": "Gravel bike, sand and olive",
+		"mass": 10.2, "air": 1.02, "rough": 0.35,
 		"rear": Vector2(-0.437, 0.344), "front": Vector2(0.597, 0.344), "wheel": 0.344,
 		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961), "tail_lamp": Vector2(-0.203, 0.790),
 		"label": "",
@@ -173,10 +178,11 @@ const BIKES := {
 			[Vector3(-0.420, 0.334, 0.066), Vector3(-0.478, 0.338, 0.074), Vector3(-0.502, 0.300, 0.075), Vector3(-0.474, 0.274, 0.066)],
 		],
 		"colors": {"tape": Color("5f6b3c"), "line": Color("3d4627")},
+		"neon": [[Vector3(0.0212, 0.3465, -0.0803), Vector3(0.0203, 0.4465, -0.1683), Vector3(0.0194, 0.5665, -0.2723), Vector3(0.0190, 0.6465, -0.3403)], [Vector3(0.058, 0.4, 0.385), Vector3(0.054, 0.46, 0.362), Vector3(0.048, 0.52, 0.313), Vector3(0.042, 0.58, 0.256)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_sand", "stays": "paint_sand", "fork": "olive", "seatpost": "matt", "rails": "black", "saddle": "matt", "saddle_base": "olive",
-				"bags": "canvas_olive", "straps": "black", "chain": "chain", "derailleur": "black", "derailleur_body": "gunmetal", "guide_wheels": "black",
+				"chain": "chain", "derailleur": "black", "derailleur_body": "gunmetal", "guide_wheels": "black",
 				"bar": "matt", "tape": "tape", "tape_orange": "tape", "tape_edge": "line", "tape_edge_orange": "line", "trim": "black", "hoods": "hood",
 				"levers": "gunmetal", "lever_caps": "metal", "paddles": "black", "mount": "black", "stem": "matt", "stem_bolts": "metal", "stem_cap": "matt",
 				"spacers": "matt", "computer": "black", "screen": "screen", "buttons": "tan", "caliper_front": "black", "caliper_rear": "black",
@@ -190,12 +196,12 @@ const BIKES := {
 	},
 	"touring": {
 		"cockpit": "cross",
-		"name": "Touring bike with panniers, green",
-		"mass": 17.0, "air": 1.10, "rough": 0.6,
+		"name": "Touring bike, green",
+		"mass": 13.5, "air": 1.05, "rough": 0.6,
 		"rear": Vector2(-0.437, 0.344), "front": Vector2(0.597, 0.344), "wheel": 0.344,
 		"grip": Vector3(0.551, 0.944, 0.206), "computer": Vector2(0.539, 0.961), "tail_lamp": Vector2(-0.668, 0.712),
 		"label": "",
-		"words": [["RHEINWATT", "cream", "paint_green", [Vector3(0.0, 0.3984, -0.110), Vector3(0.0, 0.6523, -0.350)], 0.019, "sides"]],
+		"words": [["RHEINWATT", "cream_word", "paint_green", [Vector3(0.0, 0.3984, -0.110), Vector3(0.0, 0.6523, -0.350)], 0.019, "sides"]],
 		"bottles": [[Vector2(-0.0761, 0.4441), Vector2(-0.6869, 0.7268)], [Vector2(0.0040, 0.4796), Vector2(0.2953, 0.9553)]],
 		"both": [
 			[Vector3(0.470, 0.912, 0.088), Vector3(0.548, 0.878, 0.074), Vector3(0.500, 0.800, 0.046), Vector3(0.366, 0.700, 0.0190)],
@@ -206,10 +212,11 @@ const BIKES := {
 			[Vector3(-0.420, 0.334, 0.066), Vector3(-0.478, 0.338, 0.074), Vector3(-0.502, 0.300, 0.075), Vector3(-0.474, 0.274, 0.066)],
 		],
 		"colors": {"tape": Color("8a4f2f"), "line": Color("5e341f")},
+		"neon": [[Vector3(0.0176, 0.3468, -0.0727), Vector3(0.0178, 0.4468, -0.1667), Vector3(0.0176, 0.5668, -0.2807), Vector3(0.0178, 0.6468, -0.3557)], [Vector3(0.056, 0.4, 0.408), Vector3(0.048, 0.52, 0.333), Vector3(0.04, 0.62, 0.273), Vector3(0.026, 0.74, 0.203)]],
 		"groups": {
 			"body": {
 				"frameset": "paint_green", "stays": "paint_green", "fork": "paint_green", "guards": "guard", "guard_wires": "metal", "rack": "black",
-				"bags": "canvas", "lids": "canvas_dark", "straps": "black", "patches": "white", "seatpost": "metal", "rails": "metal", "saddle": "leather",
+				"seatpost": "metal", "rails": "metal", "saddle": "leather",
 				"saddle_base": "black", "chain": "chain", "derailleur": "black", "derailleur_body": "gunmetal", "guide_wheels": "black", "front_derailleur": "gunmetal",
 				"bar": "metal", "tape": "tape", "tape_orange": "tape", "tape_edge": "line", "tape_edge_orange": "line", "trim": "black", "hoods": "hood",
 				"levers": "lever", "lever_caps": "metal", "paddles": "black", "mount": "black", "stem": "metal", "stem_bolts": "black", "stem_cap": "metal",
@@ -221,6 +228,31 @@ const BIKES := {
 			"pedal": {"pedal": "black"},
 		},
 		"places": CROSS_PLACES,
+	},
+	"future": {
+		"cockpit": "road",
+		"name": "Future bike, night blue with light",
+		"mass": 7.0, "air": 0.92,
+		"rear": Vector2(-0.42, 0.34), "front": Vector2(0.60, 0.34), "wheel": 0.340,
+		"grip": Vector3(0.598, 0.930, 0.200), "computer": Vector2(0.568, 0.937), "tail_lamp": Vector2(-0.206, 0.800),
+		"label": "",
+		"words": [["RHEINWATT", "glow_word", "paint_night", [Vector3(0.0, 0.350, -0.056), Vector3(0.0, 0.526, -0.209), Vector3(0.0, 0.715, -0.390)], 0.036, "sides"]],
+		"bottles": [[Vector2(-0.0381, 0.4597), Vector2(-0.6829, 0.7305)], [Vector2(-0.0156, 0.5044), Vector2(0.2988, 0.9543)]],
+		"both": [], "single": [],
+		"colors": {"tape": Color("e4e8f6"), "line": Color("a9b1cf")},
+		"lights": true,             # lines of light of its own
+		"neon": [[Vector3(0.023, 0.6945, -0.42), Vector3(0.023, 0.4995, -0.237), Vector3(0.023, 0.3245, -0.074)], [Vector3(0.018, 0.415, 0.04), Vector3(0.018, 0.52, 0.072), Vector3(0.018, 0.754, 0.146)]],
+		"groups": {
+			"body": {
+				"frameset": "paint_night", "lines": "glow", "fairing": "paint_white", "fairing_lines": "glow", "fork": "paint_white", "fork_lines": "glow",
+				"quill": "paint_night", "seatpost": "carbon", "rails": "metal", "saddle": "black", "bar": "carbon", "tape": "tape", "tape_edge": "line", "trim": "glow",
+				"hoods": "hood", "levers": "lever", "paddles": "black", "mount": "black", "computer": "black", "screen": "screen", "buttons": "glow",
+			},
+			"wheel": {"tyre": "rubber", "rim": "carbon", "rim_line": "glow"},
+			"cranks": {"disc": "carbon", "disc_line": "glow", "crankset": "carbon"},
+			"pedal": {"pedal": "black"},
+		},
+		"places": ROAD_PLACES,
 	},
 }
 
@@ -238,9 +270,10 @@ const LOOKS := {
 	"ring": [Color("474e60"), 1.2, 0.5], "orange": [Color("ff6a2b"), 1.3, 0.2], "orange_tape": [Color("ff6a2b"), 1.6, 0.0],
 	"line_orange": [Color("e0531a"), 0.0, 0.0], "decal": [Color("c6cbd8"), 0.0, 0.0], "decal_orange": [Color("ff6a2b"), 0.0, 0.0],
 	"print": [Color("2b2f42"), 0.0, 0.0], "paint_mint": [Color("35d6b8"), 1.8, 0.8], "mint": [Color("35d6b8"), 1.1, 0.3], "line_mint": [Color("35d6b8"), 0.0, 0.0],
-	"paint_petrol": [Color("14808c"), 1.6, 0.8], "chrome": [Color("dfe5ec"), 1.2, 1.0], "cream": [Color("fbf1d8"), 0.8, 0.2], "leather": [Color("a8653b"), 1.4, 0.4],
-	"paint_sand": [Color("e2cda4"), 1.8, 0.3], "olive": [Color("6d7a45"), 1.6, 0.3], "canvas_olive": [Color("5f6b3c"), 1.6, 0.0],
-	"paint_green": [Color("2c8a5a"), 1.6, 0.6], "guard": [Color("2c8a5a"), 1.4, 0.5], "canvas": [Color("ffc23d"), 1.6, 0.0], "canvas_dark": [Color("e89a24"), 1.6, 0.0],
+	"paint_petrol": [Color("14808c"), 1.6, 0.8], "chrome": [Color("dfe5ec"), 1.2, 1.0], "cream": [Color("fbf1d8"), 0.8, 0.2], "cream_word": [Color("fbf1d8"), 0.8, 0.2], "leather": [Color("a8653b"), 1.4, 0.4],
+	"paint_sand": [Color("e2cda4"), 1.8, 0.3], "olive": [Color("6d7a45"), 1.6, 0.3],
+	"paint_green": [Color("2c8a5a"), 1.6, 0.6], "guard": [Color("2c8a5a"), 1.4, 0.5],
+	"paint_night": [Color("3b3f78"), 1.8, 0.9], "glow": [Color("5cf2ff"), 0.0, 0.0], "glow_word": [Color("5cf2ff"), 0.0, 0.0],
 	"brown": [Color("b5795a"), 0.0, 0.0], "spokes_black": [Color("2b2f42"), 0.0, 0.0],
 }
 
@@ -253,8 +286,12 @@ static func build(bike: String, group: String, parent: Node3D, wear := {}) -> Me
 		var look: Array = LOOKS[i.mesh.surface_get_name(s)]
 		var m := Cyclist.cel(BIKES[bike].get("colors", {}).get(i.mesh.surface_get_name(s), look[0]), 0.35, look[1])
 		m.set_shader_parameter("gloss", look[2])
-		if i.mesh.surface_get_name(s) == "screen": m.set_shader_parameter("backlight", 0.85)
+		if i.mesh.surface_get_name(s) in ["screen", "glow", "glow_word"]: m.set_shader_parameter("backlight", 0.85 if i.mesh.surface_get_name(s) == "screen" else 0.7)
 		if m.next_pass: m.next_pass.set_shader_parameter("welded", true)
+		if i.mesh.surface_get_name(s).begins_with("glow"):
+			var part := 1 if group == "wheel" else 0
+			if wear: m.set_shader_parameter("col", RiderKit.colour(wear, "neon", part))
+			if not Neon.lit(bike, wear)[part]: m.set_shader_parameter("backlight", 0.0)
 		if wear: RiderKit.wrap(m, bike, i.mesh.surface_get_name(s), wear)
 		i.set_surface_override_material(s, m)
 	parent.add_child(i)

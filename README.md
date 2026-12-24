@@ -49,9 +49,9 @@ To ride your own tours from a Polar data export:
 They appear in the route list by date. The export and `my_rides/` stay on your computer: git ignores both.
 "Simulated" lets you try everything without hardware.
 
-There are six bikes, and the game remembers your choice:
+There are seven bikes, and the game remembers your choice:
 
-![The six bikes](docs/bikes.jpg)
+![The seven bikes](docs/bikes.jpg)
 
 | Bike | Weight | Air resistance | On gravel and cobbles |
 |---|---|---|---|
@@ -59,10 +59,11 @@ There are six bikes, and the game remembers your choice:
 | Cross bike, grey and orange | 10.3 kg | as usual | loses half as much |
 | Aero bike, mint | 8.4 kg | 5 % less | as usual |
 | Classic steel bike, petrol | 10.6 kg | 2 % more | as usual |
-| Gravel bike with bags, sand and olive | 11.4 kg | 5 % more | loses about a third |
-| Touring bike with panniers, green | 17.0 kg | 10 % more | loses about 60 % |
+| Gravel bike, sand and olive | 10.2 kg | 2 % more | loses about a third |
+| Touring bike, green | 13.5 kg | 5 % more | loses about 60 % |
+| Future bike, night blue with light | 7.0 kg | 8 % less | as usual |
 
-The numbers are estimates that make the bikes feel different, not measurements. On smooth asphalt they all roll the same.
+The future bike has wheels without hubs and lines that glow in the dark. Any other bike can have neon tubes on its frame and in its wheels: menu, Outfit, Neon. The numbers are estimates that make the bikes feel different, not measurements. On smooth asphalt they all roll the same.
 
 There are also two riders, a woman and a man. Either can ride either bike, and the choice is
 remembered too. It only changes the look; your weight is a setting of its own.

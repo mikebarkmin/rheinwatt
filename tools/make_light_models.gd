@@ -17,7 +17,7 @@ func _init() -> void:
 			var all: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			var lods := {}
 			var base := all
-			var most := 0.0003 if from.surface_get_name(s) in ["brown", "tan", "line_red", "line_orange"] else 0.003      # thin stripes would sink into what is below
+			var most := 0.0003 if from.surface_get_name(s) in ["brown", "tan", "line_red", "line_orange", "line_mint", "glow", "glow_word"] else 0.003      # thin stripes would sink into what is below
 			for k in im.get_surface_lod_count(0):
 				var idx := im.get_surface_lod_indices(0, k)
 				if im.get_surface_lod_size(0, k) < most and idx.size() < base.size():      # at most 3 mm off, about a pixel when they pass

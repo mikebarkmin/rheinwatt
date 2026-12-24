@@ -1,5 +1,5 @@
 extends Control
-## Chooses what the rider wears, their hair and eyes, and the tape and bottles on the bike. It takes the place of the menu on the left; the rider beside it changes at once.
+## Chooses what the rider wears, their hair and eyes, and the tape, bottles and neon lights on the bike. It takes the place of the menu on the left; the rider beside it changes at once.
 ## Drag with the mouse to walk round them, scroll to come closer.
 signal changed(outfit: Dictionary)
 signal closed
@@ -10,7 +10,7 @@ const LOOK := {
 	"hair": [Vector3(0, 1.62, -0.28), 1.10, 0.75], "eyes": [Vector3(0, 1.63, -0.38), 0.62, 0.30], "glasses": [Vector3(0, 1.63, -0.36), 0.72, 0.50],
 	"helmet": [Vector3(0, 1.66, -0.30), 1.35, 0.65], "jersey": [Vector3(0, 1.20, -0.12), 2.1, 0.75], "bibs": [Vector3(0, 0.80, -0.05), 2.3, 1.05],
 	"gloves": [Vector3(0, 0.98, -0.52), 1.25, 0.55], "shoes": [Vector3(0, 0.36, -0.08), 1.7, 1.0],
-	"tape": [Vector3(0, 0.88, -0.56), 1.15, 0.95], "bottle": [Vector3(0, 0.58, -0.08), 1.25, 0.80],
+	"tape": [Vector3(0, 0.88, -0.56), 1.15, 0.95], "bottle": [Vector3(0, 0.58, -0.08), 1.25, 0.80], "neon": [Vector3(0, 0.55, 0.05), 2.3, 2.2],
 }
 var outfit := RiderKit.outfit()
 var who := "woman"
@@ -309,6 +309,7 @@ static func surprise() -> Dictionary:
 		"glasses": {"colors": [["23273a", a, light].pick_random(), RiderKit.LENS_PALETTE.pick_random()]},
 		"tape": {"colors": [[dark, light, a].pick_random(), b], "pattern": RiderKit.WRAPS.keys().slice(1).pick_random()},
 		"bottle": {"colors": [a, light, dark, b, dark], "pattern": RiderKit.PRINTS.keys().pick_random(), "two": randf() < 0.4},
+		"neon": {"colors": [RiderKit.NEON_PALETTE.pick_random(), RiderKit.NEON_PALETTE.pick_random()]},
 	}
 	for id: String in out: out[id].model = RiderKit.WEAR[id].keys().pick_random()
 	return out

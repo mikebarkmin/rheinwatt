@@ -1,9 +1,9 @@
-"""Makes the parts of the aero, steel, gravel and touring bikes:
+"""Makes the parts of the aero, steel, gravel, touring and future bikes:
 
   uv run --with numpy,scipy,scikit-image python art/bikes/make.py ROAD CROSS OUT [BIKE ...]
 
 ROAD and CROSS hold the exported STL files of art/road_bike and art/cross_bike. Every bike gets a folder in OUT with its own frame, fork,
-wheels and bags, and with copies of what it shares with those two: the levers, the bar, the brakes. Rider and bike touch at the same places, so the
+and wheels, and with copies of what it shares with those two: the levers, the bar, the brakes. Rider and bike touch at the same places, so the
 riders fit. Frames are distance fields, melted at the joints. Axes: x = left, y = back, z = up, mm; the bottom bracket is at (0, 0, 280).
 Then: godot --headless --path . -s tools/import_bike.gd -- BIKE OUT/BIKE"""
 import os, shutil, sys
@@ -55,21 +55,6 @@ def slab(at, size, round=8, lean=0.0, pair=False):
         return np.linalg.norm(np.maximum(k, 0), axis=1) + np.minimum(k.max(1), 0) - r
     e = np.linalg.norm(h) * A(1, 1, 1); e[0] = h[0]
     f.box = (at - e if not pair else A(-at[0] - e[0], *(at - e)[1:]), at + e); return f
-
-
-def plate(poly, x, thick, round=6):
-    """A flat shape in the side view, (y, z) corners against or with the clock, thick from side to side."""
-    P = np.array(poly, float); Q = np.roll(P, -1, 0)
-    def f(p):
-        q = p[:, None, 1:] - P[None]; e = Q - P
-        t = np.clip((q * e).sum(2) / (e * e).sum(1), 0, 1)
-        d = np.linalg.norm(q - e * t[..., None], axis=2).min(1)
-        up = (P[:, 1] <= p[:, 2, None]) != (Q[:, 1] <= p[:, 2, None])
-        with np.errstate(divide="ignore", invalid="ignore"): cross = P[:, 0] + (p[:, 2, None] - P[:, 1]) / (Q[:, 1] - P[:, 1]) * e[:, 0]
-        d = np.where((up & (p[:, 1, None] < cross)).sum(1) % 2 == 1, -d, d)
-        k = np.column_stack([d + round, np.abs(p[:, 0] - x) - thick / 2 + round])
-        return np.linalg.norm(np.maximum(k, 0), axis=1) + np.minimum(k.max(1), 0) - round
-    f.box = (A(x - thick / 2, *P.min(0)), A(x + thick / 2, *P.max(0))); return f
 
 
 def join(*fs, blend=4.0):
@@ -288,12 +273,12 @@ def steel(w):
            sleeve((0, 0, 282), v((0, 0, 282), lo), 62, 37), sleeve((0, 0, 282), v((0, 0, 282), seat), 60, 34),
            sleeve(on(m["low"], m["up"], 6), m["up"], 42, 41), sleeve(on(m["top"], m["up"], -6), down(m["up"]), 42, 41)]
     w("lugs", mesh(join(*lug, blend=3), 1.1))
-    w("panel", mesh(join(limb([(0, 62, 511), (0, 84, 584)], 31.4), blend=0), 1.0))
+    w("panel", mesh(join(limb([(0, 72.0, 511), (0, 94.7, 584)], 31.4), blend=0), 1.0))
     w("fork", mesh(cut(join(bent([(30, -455, 655), (39, -478, 570), (46, -510, 478), (52, -552, 398), (57, -600, 341)], [(17, 27, 27), (17, 26, 26), (15, 22, 22), (13, 17, 17), (12, 14, 14)]), blend=4), beyond(m["crown"], m["up"])), 1.2))
     w("crown", mesh(join(limb([(-31, -455, 660), (31, -455, 660)], (22, 32, 26)), limb([(0, -453, 660), on(m["low"], m["up"], -1)], 36), blend=5), 1.2))
     # the old kind of stem goes down into the head tube; one bolt on top, one under the bar
     top = on(m["top"], m["up"], 4)
-    w("stem", mesh(join(limb([on(m["top"], m["up"], 0), on(m["top"], m["up"], 14)], 38), limb([top, (0, -397, 886), (0, -428, 899), (0, -470, 900)], [25, 26, 27, 26]),
+    w("quill", mesh(join(limb([on(m["top"], m["up"], 0), on(m["top"], m["up"], 14)], 38), limb([top, (0, -397, 886), (0, -428, 899), (0, -470, 900)], [25, 26, 27, 26]),
                         cut(limb([(-24, -490, 900), (24, -490, 900)], 40), side(23)), limb([(0, -394, 890), (0, -391, 903)], 15), blend=5), 1.2))
     w("seatpost", mesh(join(limb([(0, 158, 800), (0, 181, 892)], 26), slab((0, 184, 900), (46, 42, 24), 7), blend=5), 1.3))
     w("rim", rim(321, 19, 24, True)); w("tyre", tyre(340, 30)); w("tyre_line", walls(340, 30, 313, 334)); w("spokes", spokes(304, 32, 2.2))
@@ -322,15 +307,6 @@ def gravel(w):
         limb([(18, -440, 700), (39, -454, 664), (46, -478, 612), (51, -532, 482), (56, -580, 382), (58, -597, 344)], [(28, 44, 40), (20, 48, 48), (17, 47, 47), (15, 44, 44), (14, 34, 34), (14, 27, 27)], True),
         blend=12), beyond(m["crown"], m["up"]), blend=1), 1.6))
     w("rim", rim(316, 34, 30)); w("tyre", np.concatenate([tyre(340.5, 43), knobs(344, 43, 72)])); w("tyre_line", walls(340.5, 43, 300, 320)); w("spokes", spokes(284, 28, 2.4))
-    # bags: under the top tube, on it behind the stem, behind the saddle, and a roll at the bar
-    w("bags", np.concatenate([
-        mesh(plate([(106, 752), (-60, 776), (-230, 800), (-338, 812), (-352, 796), (-262, 692), (84, 684)], 0, 46, 9), 1.6),
-        mesh(join(slab((0, -300, 866), (42, 118, 52), 12, -4), blend=0), 1.6),
-        mesh(join(limb([(0, 232, 880), (0, 330, 905), (0, 420, 934)], [(58, 60, 74), (92, 90, 92), (104, 80, 100)]), blend=0), 2.0)]))
-    strap = lambda a, b, x, d: rod(smooth([(-x, a[0], a[1]), (-x * .6, (a[0] + b[0]) / 2 - 3, max(a[1], b[1]) + 3), (x * .6, (a[0] + b[0]) / 2 - 3, max(a[1], b[1]) + 3), (x, b[0], b[1])], 6), d)
-    band = lambda y, z, tall, x: mesh(join(slab((0, y, z), (x, 14, tall), 6, -8), blend=0), 1.4)
-    w("straps", np.concatenate([band(-60, 785, 44, 49), band(-200, 805, 48, 50), band(60, 766, 46, 49), both(rod([(24.2, 92, 716), (24.2, -288, 726)], 4)),
-        mesh(limb([(0, 302, 898), (0, 311, 900)], [(88, 30, 92), (90, 30, 93)]), 1.6), mesh(limb([(0, 385, 921), (0, 394, 924)], [(103, 26, 102), (104, 26, 102)]), 1.6)]))
     w.share("cross", "seatpost rails saddle saddle_base chain derailleur derailleur_body guide_wheels bar tape tape_orange tape_edge tape_edge_orange trim hoods levers lever_caps paddles mount stem stem_bolts stem_cap spacers computer screen buttons caliper rotor cassette chainrings crankset pedal")
 
 
@@ -354,19 +330,64 @@ def touring(w):
             both(rod([(66, 442, 352), (62, 600, top)], 10)), both(rod([(46, 222, top - 6), (20, 178, top - 6)], 9)), rod([(-58, 330, top), (58, 330, top)], 9), rod([(-58, 460, top), (58, 460, top)], 9), rod([(-58, 580, top), (58, 580, top)], 9),
             both(rod([(20, 268, top + 1), (20, 645, top + 1)], 8))]
     w("rack", np.concatenate(rack))
-    bag = lambda s: plate([(352, 688), (634, 688), (622, 372), (430, 372), (352, 520)], s * 128, 118, 22)
-    w("bags", np.concatenate([mesh(bag(1), 2.4), mesh(bag(-1), 2.4)]))
-    lid = lambda s: plate([(344, 722), (642, 722), (642, 668), (344, 668)], s * 129, 128, 20)
-    w("lids", np.concatenate([mesh(lid(1), 2.2), mesh(lid(-1), 2.2), mesh(limb([(0, 300, top + 44), (0, 610, top + 44)], (190, 84, 84)), 2.2)]))
-    buckle = [mesh(slab((s * 193, yy, 610), (5, 22, 150), 2.4), 1.2) for s in (-1, 1) for yy in (425, 560)]
-    w("straps", np.concatenate(buckle + [mesh(limb([(0, yy, top + 44), (0, yy + 12, top + 44)], [(194, 40, 89)] * 2), 1.8) for yy in (380, 515)]))
-    # reflector patches, round, on the outside of the bags
-    patch = lambda s: move(turn([(-2, 0), (-2, 26), (2, 26), (2, 0)], 32), (s * 188, 492, 478))
-    w("patches", np.concatenate([patch(1), patch(-1)]))
     w.share("cross", "seatpost rails saddle saddle_base chain derailleur derailleur_body guide_wheels front_derailleur bar tape tape_orange tape_edge tape_edge_orange trim hoods levers lever_caps paddles mount stem stem_bolts stem_cap spacers computer screen buttons caliper rotor cassette chainrings crankset pedal")
 
 
-BIKES = dict(aero=aero, steel=steel, gravel=gravel, touring=touring)
+def arc(y, z, r, half, x, thick, start, end):
+    """A curved plate on both sides of a wheel; angles as in turn."""
+    m = np.radians((start + end) / 2); w = np.radians(end - start) / 2
+    def f(p):
+        q, h = p[:, 1] - y, p[:, 2] - z; d = np.hypot(q, h); t = np.abs((np.arctan2(q, h) - m + np.pi) % (2 * np.pi) - np.pi)
+        k = np.column_stack([np.abs(np.abs(p[:, 0]) - x) - thick / 2 + 3, np.abs(d - r) - half + 3, (t - w) * r + 3])
+        return np.linalg.norm(np.maximum(k, 0), axis=1) + np.minimum(k.max(1), 0) - 3
+    e = r + half; f.box = (A(-x - thick, y - e, z - e), A(x + thick, y + e, z + e)); return f
+
+
+def strip(on, path, wide, out=1.2, inner=6):
+    """A line of light along (y, z) points, a little proud of what it lies on."""
+    P = np.array(path, float)
+    def f(p):
+        d = np.full(len(p), 1e9)
+        for a, b in zip(P, P[1:]):
+            q = p[:, 1:] - a; e = b - a; t = np.clip(q @ e / (e @ e), 0, 1); d = np.minimum(d, np.linalg.norm(q - t[:, None] * e, axis=1))
+        return np.maximum(np.maximum(on(p) - out, d - wide / 2), inner - np.abs(p[:, 0]))
+    f.box = (A(on.box[0][0] - 2, *(P.min(0) - wide)), A(on.box[1][0] + 2, *(P.max(0) + wide))); return f
+
+
+def future(w):
+    """Wheels without hubs, held at the rim; a V instead of a triangle; no chain to be seen."""
+    m = ROAD; y, z = m["rear"]; fy, fz = m["front"]
+    beam = [(0, 0), (-215, 230), (-424, 455)]; mast = [(0, 0), (72, 230), (152, 482)]
+    at = lambda path, away: [(a + away[0], b + 290 + away[1]) for a, b in path]
+    shell = cut(join(
+        limb([(0, *q) for q in at(beam, (0, 0))], [(48, 92, 92), (42, 100, 100), (40, 96, 96)]),
+        limb([on(m["low"], m["up"], -6), on(m["low"], m["up"], 80), on(m["top"], m["up"], 6)], [(46, 70, 66), (40, 84, 76), (45, 64, 62)]),
+        limb([(0, *q) for q in at(mast, (0, 0))], [(46, 86, 86), (34, 84, 84), (27, 60, 60)]),
+        limb([(0, 146, 760), (0, 184, 890)], [(26, 58, 58), (24, 46, 40)]),
+        limb([(-46, 0, 280), (46, 0, 280)], 64),
+        limb([(20, 20, 300), (23, 84, 314), (22, 124, 330)], [(24, 70, 70), (15, 52, 52), (8, 26, 26)], True),
+        blend=26), lambda p: np.maximum(wheel(y, z, 349)(p), np.abs(p[:, 0]) - 19), *shell_cuts(m), blend=1)
+    w("frameset", mesh(shell, 2.0))
+    side_line = np.array([-.73, -.683]) * 30
+    w("lines", np.concatenate([mesh(strip(shell, [(-398 + side_line[0], 715 + side_line[1]), (-215 + side_line[0], 520 + side_line[1]), (-52 + side_line[0], 345 + side_line[1])], 7), 1.0),
+                               mesh(strip(shell, [(40, 415), (72, 520), (146, 754)], 7), 1.0)]))
+    w("seatpost", mesh(slab((0, 183, 899), (44, 46, 24), 6), 1.3))
+    w("fairing", mesh(arc(y, z, 301, 20, 23, 11, -150, -28), 1.4))
+    w("fork", mesh(cut(join(
+        limb([(-16, -450, 676), (16, -450, 676)], (44, 62, 46)),
+        limb([(16, -452, 668), (25, -464, 640), (25, -480, 606)], [(24, 60, 50), (15, 56, 50), (12, 50, 46)], True),
+        arc(fy, fz, 301, 20, 24, 11, -12, 78), blend=12), beyond(m["crown"], m["up"]), blend=1), 1.5))
+    glow = lambda a, b: both(turn([(28.0, 298), (29.9, 298), (29.9, 304), (28.0, 304)], 60, a, b))
+    w("fork_lines", move(glow(-6, 72), (0, fy, fz))); w("fairing_lines", move(glow(-144, -34), (0, y, z)))
+    w("quill", mesh(join(limb([on(m["top"], m["up"], 0), on(m["top"], m["up"], 20)], [(44, 60, 40), (38, 60, 40)]), limb([(0, -404, 868), (0, -440, 893), (0, -488, 900)], [(38, 56, 40), (46, 52, 26), (70, 40, 32)]), blend=14), 1.3))
+    w("tyre", tyre(340, 30)); w("rim", turn([(-14, 312), (-15, 306), (-15, 284), (-11, 278), (11, 278), (15, 284), (15, 306), (14, 312)], 160))
+    w("rim_line", np.concatenate([both(turn([(14.8, 283), (16.4, 283), (16.4, 290), (14.8, 290)], 48, a, a + 104)) for a in (0, 120, 240)]))
+    # a closed drive: a disc instead of the chainrings
+    w("disc", turn([(-50, 0), (-50, 92), (-47, 96), (-42, 96), (-39, 92), (-39, 0)], 96)); w("disc_line", turn([(-51.4, 82), (-51.4, 88), (-49.6, 88), (-49.6, 82)], 96))
+    w.share("road", "rails bar tape tape_edge trim hoods levers paddles mount computer screen buttons saddle crankset pedal")
+
+
+BIKES = dict(aero=aero, steel=steel, gravel=gravel, touring=touring, future=future)
 
 
 class Folder:

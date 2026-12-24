@@ -3006,8 +3006,8 @@ msgstr "Zwei"
 msgid "Sport"
 msgstr "Sport"
 
-msgid "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape and bottles, and their colours"
-msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe, Schuhe, Lenkerband und Flaschen, und ihre Farben"
+msgid "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape, bottles and neon lights, and their colours"
+msgstr "Haare, Augen, Brille, Helm, Trikot, Hose, Handschuhe, Schuhe, Lenkerband, Flaschen und Neonlicht, und ihre Farben"
 
 msgid "Tape"
 msgstr "Band"
@@ -3018,8 +3018,23 @@ msgstr "Aero-Rad, mint"
 msgid "Classic steel bike, petrol"
 msgstr "Klassisches Stahlrad, petrol"
 
-msgid "Gravel bike with bags, sand and olive"
-msgstr "Gravelbike mit Taschen, sand und oliv"
+msgid "Gravel bike, sand and olive"
+msgstr "Gravelbike, sand und oliv"
 
-msgid "Touring bike with panniers, green"
-msgstr "Reiserad mit Packtaschen, grün"
+msgid "Touring bike, green"
+msgstr "Reiserad, grün"
+
+msgid "Future bike, night blue with light"
+msgstr "Zukunftsrad, nachtblau mit Licht"
+
+msgid "Neon"
+msgstr "Neon"
+
+msgid "Bike frame"
+msgstr "Rahmen"
+
+msgid "Wheels"
+msgstr "Räder"
+
+msgid "Frame and wheels"
+msgstr "Rahmen und Räder"

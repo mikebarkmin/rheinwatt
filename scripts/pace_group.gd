@@ -94,7 +94,7 @@ func _outfit(i: int) -> Dictionary:
 			"helmet": {"model": "aero", "colors": [c, "3a4058", "ffffff"]}, "jersey": {"model": "long", "colors": ["3a4058", c, "ffffff"], "pattern": "stripe"},
 			"bibs": {"model": "shorts", "colors": ["3a4058", c, "3a4058"]}, "gloves": {"model": "short", "colors": ["3a4058", c]}, "shoes": {"model": "cover", "colors": [c, "ffffff"]}},
 	][i].merged({"tape": {"pattern": ["spiral", "plain", "own"][i], "colors": [["ffffff", c], [c, ""], ["", ""]][i]},
-		"bottle": {"model": ["steel", "wide", "aero"][i], "pattern": ["skyline", "hoops", "plain"][i], "colors": [c, "ffffff", "3a4058", c], "two": i == 1}})
+		"bottle": {"model": ["steel", "wide", "aero"][i], "pattern": ["skyline", "hoops", "plain"][i], "colors": [c, "ffffff", "3a4058", c], "two": i == 1}, "neon": {"model": ["none", "both", "wheels"][i], "colors": [c, c]}})
 
 
 func reset(watts: int) -> void:

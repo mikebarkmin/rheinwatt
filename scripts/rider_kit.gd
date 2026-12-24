@@ -30,7 +30,7 @@ const WATCH := {"watch_strap": "black", "watch_case": "black", "watch_face": "sc
 ## What can be worn: slot -> model -> its parts. The first model of every slot is the team kit.
 ## "arms" are the parts of a jersey that first person shows too. "straps": the head wears the helmet's straps.
 ## The other clothes than the team kit's are made by art/riders/wardrobe.py.
-const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes", "tape": "Bar tape", "bottle": "Bottles"}
+const SLOTS := {"hair": "Hair", "eyes": "Eyes", "glasses": "Glasses", "helmet": "Helmet", "jersey": "Jersey", "bibs": "Bibs", "gloves": "Gloves", "shoes": "Shoes", "tape": "Bar tape", "bottle": "Bottles", "neon": "Neon"}
 ## The slots that belong to the rider and not to the kit.
 const OWN := ["hair", "eyes"]
 const WEAR := {
@@ -113,6 +113,10 @@ const WEAR := {
 		"sport": {"name": "Sport", "parts": {}}, "wide": {"name": "Insulated", "parts": {}}, "steel": {"name": "Steel flask", "parts": {}},
 		"aero": {"name": "Aero", "parts": {}}, "none": {"name": "None", "parts": {}},
 	},
+	"neon": {      # see Neon
+		"own": {"name": "As the bike came", "parts": {}}, "frame": {"name": "Bike frame", "parts": {}}, "wheels": {"name": "Wheels", "parts": {}},
+		"both": {"name": "Frame and wheels", "parts": {}}, "none": {"name": "None", "parts": {}},
+	},
 }
 
 ## Colours of a slot: which looks take the first, second and third colour, and how dark. Left out: as in the team kit.
@@ -122,18 +126,18 @@ const TINTS := {
 	"jersey": {"white": [0, 1.0], "blue": [1, 1.0], "navy": [1, 0.62], "sleeve": [1, 1.0], "red": [2, 1.0]},
 	"bibs": {"shorts": [0, 1.0], "shorts_dark": [0, 0.84], "red": [1, 1.0], "white": [2, 1.0]},
 	"gloves": {"red": [0, 1.0], "hem": [0, 0.75], "red_line": [0, 1.0], "white": [1, 1.0]},
-	"shoes": {"shoe": [0, 1.0], "red": [1, 1.0]}, "tape": {}, "bottle": {},
+	"shoes": {"shoe": [0, 1.0], "red": [1, 1.0]}, "tape": {}, "bottle": {}, "neon": {},
 }
 const COLOURS := {
 	"hair": ["Colour"], "eyes": ["Colour"], "glasses": ["Frame", "Lens"],
 	"helmet": ["Shell", "Tail", "Stripe"], "jersey": ["Body", "Sleeves", "Stripe"], "bibs": ["Cloth", "Details", "Socks"],
-	"gloves": ["Glove", "Back"], "shoes": ["Shoe", "Straps"], "tape": ["Tape", "Second colour"], "bottle": ["Bottle", "Print", "Lid", "Nozzle", "Cage"],
+	"gloves": ["Glove", "Back"], "shoes": ["Shoe", "Straps"], "tape": ["Tape", "Second colour"], "bottle": ["Bottle", "Print", "Lid", "Nozzle", "Cage"], "neon": ["Bike frame", "Wheels"],
 }
 ## The colours each slot has without a choice. Hair and eyes: the rider's own.
 const TEAM := {
 	"hair": [""], "eyes": [""], "glasses": ["23273a", "3b2f7a"],
 	"helmet": ["ffffff", "2f6bff", "ff3b4e"], "jersey": ["ffffff", "2f6bff", "ff3b4e"], "bibs": ["26305e", "ff3b4e", "ffffff"],
-	"gloves": ["ff3b4e", "ffffff"], "shoes": ["ffffff", "ff3b4e"], "tape": ["3d4560", "ff6a2b"], "bottle": ["4cc3e0", "ffffff", "ffffff", "ff3b4e", "23273a"],
+	"gloves": ["ff3b4e", "ffffff"], "shoes": ["ffffff", "ff3b4e"], "tape": ["3d4560", "ff6a2b"], "bottle": ["4cc3e0", "ffffff", "ffffff", "ff3b4e", "23273a"], "neon": ["5cf2ff", "5cf2ff"],
 }
 const PALETTE := ["ffffff", "b9c1d6", "3a4058", "26305e", "2f6bff", "35b8ee", "1fae9b", "4fbf4a", "b6dc3c", "ffd23e", "ff8a2b", "ff3b4e", "b8264c", "ff8fc0", "8a5cf0", "a77b5a"]
 const HAIR_PALETTE := ["221d2e", "4a2c22", "7a4526", "a8602c", "c98a3c", "f0c860", "fff0b8", "c8432c", "9aa3b8", "f4f4fb", "4a3478", "8a5cf0", "2b56c8", "38b8c8", "e8508c", "ffa8c8"]
@@ -141,7 +145,8 @@ const EYE_PALETTE := ["2457cf", "1590c8", "14a08c", "3a9a3c", "8a9a2c", "d08a1c"
 const FRAME_PALETTE := ["23273a", "ffffff", "b9c1d6", "26305e", "2f6bff", "35b8ee", "1fae9b", "b6dc3c", "ffd23e", "ff8a2b", "ff3b4e", "b8264c", "ff8fc0", "8a5cf0", "6b3f24", "c99a52"]
 const LENS_PALETTE := ["3b2f7a", "23273a", "5a3a2a", "1d4f3c", "26408c", "2f6bff", "35b8ee", "1fae9b", "4fbf4a", "ffd23e", "e0902a", "ff5a2b", "d8263c", "d0489a", "8a5cf0", "b9c1d6"]
 ## Slots with colours of their own to choose from: one list for each colour.
-const PALETTES := {"hair": [HAIR_PALETTE], "eyes": [EYE_PALETTE], "glasses": [FRAME_PALETTE, LENS_PALETTE]}
+const NEON_PALETTE := ["5cf2ff", "3f8cff", "6a5cff", "b45cff", "ff5cf0", "ff4f9a", "ff4040", "ff8a2b", "ffe23e", "b4ff3e", "3effa0", "ffffff"]
+const PALETTES := {"hair": [HAIR_PALETTE], "eyes": [EYE_PALETTE], "glasses": [FRAME_PALETTE, LENS_PALETTE], "neon": [NEON_PALETTE, NEON_PALETTE]}
 const PATTERNS := {"stripe": "Chest stripe", "plain": "Plain", "hoops": "Hoops", "halves": "Two halves", "sash": "Sash", "dots": "Dots"}
 ## "own": as the bike came, the drops of the cross bike in the second colour
 const WRAPS := {"own": "As the bike came", "plain": "Plain", "drops": "Two parts", "spiral": "Spiral", "hoops": "Hoops", "dots": "Dots", "splash": "Splashes", "fade": "Fade"}

@@ -7,8 +7,8 @@ const Kit := preload("res://scripts/bike_kit.gd")
 const Cad := preload("res://tools/cad_mesh.gd")
 ## How far a simplified surface may lie from the CAD surface, in mm.
 const ERROR := {"tape_edge": 0.25, "chain": 0.25, "cassette": 0.35, "chainrings": 0.2, "tyre": 0.15, "rim": 0.15, "tyre_line": 0.15, "rim_line": 0.15,
-	"hoods": 0.10, "levers": 0.08, "stem": 0.05, "computer": 0.05, "tape": 0.10, "frameset": 0.2, "stays": 0.2, "fork": 0.2,
-	"tape_edge_orange": 0.25, "tape_orange": 0.10, "stay_paint": 0.2, "bags": 0.3, "lids": 0.3, "straps": 0.2, "guards": 0.1, "crown": 0.1, "lugs": 0.08, "panel": 0.05, "brakes": 0.1}
+	"hoods": 0.10, "levers": 0.08, "stem": 0.05, "quill": 0.05, "computer": 0.05, "tape": 0.10, "frameset": 0.2, "stays": 0.2, "fork": 0.2,
+	"tape_edge_orange": 0.25, "tape_orange": 0.10, "stay_paint": 0.2, "lines": 0.08, "guards": 0.1, "crown": 0.1, "lugs": 0.08, "panel": 0.05, "brakes": 0.1}
 
 var bike := ""
 var kit: Dictionary

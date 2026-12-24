@@ -25,6 +25,16 @@ func nearest(mesh: Mesh, looks: Array, p: Vector3) -> float:
 	return best
 
 
+## How far it is from a point to the nearest triangle that way, or a little against it.
+func under(corners: PackedVector3Array, p: Vector3, way: Vector3) -> float:
+	var best := INF
+	for i in range(0, corners.size(), 3):
+		if absf(corners[i].y - p.y) > 0.4: continue
+		var hit: Variant = Geometry3D.ray_intersects_triangle(p - way * 0.02, way, corners[i], corners[i + 1], corners[i + 2])
+		if hit != null: best = minf(best, p.distance_to(hit))
+	return best
+
+
 func looks_ok(file: String, want: Array, known: Dictionary) -> bool:
 	var mesh: Mesh = load(file)
 	var have := {}
@@ -297,6 +307,22 @@ func _bike(id: String) -> void:
 		for look: String in kit.groups[g].values(): want[look] = true
 		if g == "body": for w: Array in kit.words: want[w[1]] = true
 		check(looks_ok("res://models/%s_%s.res" % [id, g], want.keys(), BikeKit.LOOKS), "%s: %s has all its looks" % [id, g])
+	for w: Array in kit.words: check(not w[1] in kit.groups.body.values(), "%s: the word %s has a look of its own, or it would replace parts" % [id, w[0]])
+	for of: String in ["", "light/"]:
+		var box: AABB = load("res://models/%s%s_body.res" % [of, id]).get_aabb()
+		check(box.position.y > 0.0 and box.end.y < 1.02 and box.position.z > -1.0 and box.end.z < 0.8 and box.size.x < 0.5, "%s%s: no part hangs in the air (%.2f to %.2f m)" % [of, id, box.position.y, box.end.y])
+	for model: String in RiderKit.WEAR.neon:
+		var n := Cyclist.new(id, "woman", {"neon": {"model": model, "colors": ["ff5cf0", "3effa0"]}})
+		var on := Neon.lit(id, n.outfit)
+		var in_wheels := n.wheels.all(func(w: Node3D) -> bool: return w.get_children().any(func(c: Node) -> bool: return c.name.begins_with("neon")))
+		var on_frame := n.get_children().any(func(c: Node) -> bool: return c.name.begins_with("neon"))
+		check(on_frame == on[0] and in_wheels == on[1] and on == {"own": [id == "future", id == "future"], "frame": [true, false], "wheels": [false, true], "both": [true, true], "none": [false, false]}[model], "%s: neon %s shines where it should" % [id, model])
+		n.free()
+	var corners := (load("res://models/%s_body.res" % id) as Mesh).get_faces()
+	for line: Array in kit.neon:
+		var gap := 0.0
+		for p: Vector3 in line: gap = maxf(gap, minf(under(corners, p, Vector3.LEFT), under(corners, p, Vector3.FORWARD)))
+		check(gap < 0.008, "%s: the light tubes lie on the frame (%.1f mm away at most)" % [id, gap * 1000])
 	var wheel: AABB = load("res://models/%s_wheel.res" % id).get_aabb()
 	check(absf(wheel.size.y / 2 - kit.wheel) < 0.004 and absf(kit.rear.y - kit.wheel) < 0.008, "%s: wheels stand on the road" % id)
 	var body: Mesh = load("res://models/%s_body.res" % id)
@@ -457,7 +483,7 @@ func _run() -> void:
 		e.air = BikeKit.BIKES[id].get("air", 1.0)
 		for i in 600: e.step(200.0, 0.0, 1.0)
 		fast[id] = e.speed * 3.6
-	check(fast.aero > fast.road + 0.3 and fast.aero < fast.road + 1.0 and fast.touring < fast.road - 0.6 and fast.touring > fast.road - 2.0, "the bikes differ, but not much: %s km/h" % ", ".join(fast.keys().map(func(k: String) -> String: return "%s %.1f" % [k, fast[k]])))
+	check(fast.aero > fast.road + 0.3 and fast.aero < fast.road + 1.0 and fast.touring < fast.road - 0.3 and fast.future > fast.aero and fast.future < fast.road + 1.5 and fast.touring > fast.road - 2.0, "the bikes differ, but not much: %s km/h" % ", ".join(fast.keys().map(func(k: String) -> String: return "%s %.1f" % [k, fast[k]])))
 	check(main.rider.body.all(func(n: Node3D) -> bool: return not n.visible), "first person hides the rider's body on it")
 	main.free()
 	main = load("res://main.tscn").instantiate()
