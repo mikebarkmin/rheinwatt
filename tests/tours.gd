@@ -116,7 +116,7 @@ func _run() -> void:
 	main.voice.said.clear()
 	main.ui.pulse_limit.value = 175
 	_steps(main, 3)
-	_check("Time for a drink" in main.voice.said, "a drink after a quarter of an hour")
+	_check("Time for a drink." in main.voice.said, "a drink after a quarter of an hour")
 	main.sensors.heart = 182
 	_steps(main, 20)
 	_check(main.voice.said.count("Pulse 182. Ease off.") == 1, "one warning about the pulse, not twenty")
@@ -215,7 +215,24 @@ func _run() -> void:
 	f.store_string("<workout_file><workout><SteadyState Duration='x'/>")
 	f.close()
 	_check(OwnWorkouts.bring("user://broken.zwo") == "", "a broken one is refused")
-	_check(Voice.pick(["English (America)+whisper", "English (Caribbean)", "English (America)"]) == "English (America)" and Voice.pick([]) == "" and Voice.pick(["a+b"]) == "a+b", "a plain voice is chosen")
+	# the spoken cues
+	var voice := Voice.new()
+	for tongue in Voice.recorded():
+		voice.language = tongue
+		var lost := PackedStringArray()
+		var names := {}
+		for k: String in Workout.LIST: for s: Array in Workout.new(k, 200).steps: names[s[0]] = true
+		for n: String in names.keys() + ["Ramp", "Tempo", "Climb", "Steady", "As you like", "Hard"]: if not voice.has_piece(Voice.step_name(n)): lost.append(n)
+		for k: String in ["last", "uneven", "well", "very", "done", "ridden", "paused", "going on", "drink", "ease off", "ahead"]: if not voice.has_piece(k): lost.append(k)
+		for i in 700:
+			for k: String in [Voice.watts(i), Voice.time(i * 13.0), Voice.far(i * 90.0), Voice.pulse(i), Voice.cadence(i), Voice.grade(i / 1000.0)]: if not voice.has_piece(k) and not k in lost: lost.append(k)
+		for i in range(1, 25): if not voice.has_piece(Voice.resistance(i)): lost.append("r%d" % i)
+		_check(lost.is_empty(), "every cue is recorded, %s %s" % [Voice.LANGUAGES[tongue], ", ".join(lost)])
+		var one := voice.recording("w200")
+		_check(one != null and one.get_length() > 0.4 and one.get_length() < 3.0, "and can be played")
+	if "de" in Voice.recorded(): _check(voice.text_of(["threshold", Voice.turn("1/2"), Voice.watts(201), Voice.time(720), Voice.resistance(7), Voice.resistance(0)]) == "Schwelle. Nummer eins. 200 Watt. Für 12 Minuten. Widerstand 7.", "a whole sentence in German")
+	_check(Voice.time(150) == "h2" and Voice.time(30) == "s30" and Voice.time(90) == "h1" and Voice.time(3600) == "m60" and Voice.far(2430) == "d2400" and Voice.turn("3/3") == "last" and Voice.turn("") == "", "numbers find their recording")
+	voice.free()
 	# the plan
 	var plan := Plan.new()
 	plan.who = "test"

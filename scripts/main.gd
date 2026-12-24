@@ -140,7 +140,13 @@ func _ready() -> void:
 	ui.volume.value_changed.connect(func(v: float) -> void:
 		sound.volume = v / 100.0
 		voice.loud = v / 100.0)
-	ui.spoken.toggled.connect(func(yes: bool) -> void: voice.on = yes)
+	add_child(voice)
+	ui.spoken.toggled.connect(func(yes: bool) -> void:
+		voice.on = yes
+		if not yes: voice.quiet())
+	ui.tongue.item_selected.connect(func(i: int) -> void:
+		voice.language = ui.tongue.get_item_metadata(i)
+		voice.say(["threshold", "n1", "w200", "m12"]))
 	ui.power_changed.connect(func(w): sensors.sim_power = w)
 	if Streets.shared():
 		ui.add_route(ROAM, "Free roam: Düsseldorf, Meerbusch, Ratingen")
@@ -749,7 +755,7 @@ func _train(dt: float) -> void:
 	if workout.ratings.size() > rated:
 		var r: Dictionary = workout.ratings[-1]
 		tell("%s   %d W for %d   %d rpm ±%d" % [Workout.WORDS[r.grade].capitalize(), roundi(r.watts), r.target, roundi(r.cadence), roundi(r.sway)], 5.0)
-		voice.say(Workout.WORDS[r.grade].capitalize())
+		voice.say([["uneven", "well", "very"][r.grade]])
 	if workout.index != was and workout.active() and workout.hard(workout.index):
 		_begin_chase()
 	_hunt(dt)
@@ -763,7 +769,7 @@ func _train(dt: float) -> void:
 			sensors.set_erg(0)
 			group.quiet = false
 			tell("Workout done   ride on as you like", 8.0)
-			voice.say("Workout done. Well ridden.")
+			voice.say(["done", "ridden"])
 	if workout.result > 0 and not workout.told:
 		workout.told = true
 		tell("Test done   %d W%s" % [workout.result, "   pause to take it over as your FTP" if recorder.real else " with simulated power"], 12.0, "best")
@@ -823,10 +829,16 @@ func _end_chase() -> void:
 
 ## The resistance level for a power, on a bike whose lever nobody but the rider can move.
 func _lever(watts: int) -> String:
-	if not sensors.gr7 or sensors.erg_mode() != "Manual target": return ""
+	var l := _level(watts)
+	return "level %d" % l if l > 0 else ""
+
+
+## 0 if it is not known.
+func _level(watts: int) -> int:
+	if not sensors.gr7 or sensors.erg_mode() != "Manual target": return 0
 	var rpm := clampf(roundf(sensors.cadence / 5.0) * 5.0, 70.0, 100.0) if sensors.cadence > 60.0 else 85.0
 	var l := calibration.suggest(sensors.bike_id, watts, rpm)
-	return "" if l.is_empty() else "level %d" % l[0]
+	return 0 if l.is_empty() else l[0]
 
 
 func _race() -> void:
@@ -1068,20 +1080,22 @@ func turn_workout(way: int) -> void:
 
 func _announce() -> void:
 	var s: Array = workout.steps[workout.index]
-	var text: String = s[0]
-	if workout.target() > 0: text += ". %d watts" % workout.target()
-	text += ", for %s." % (Voice.time(s[1]) if not workout.by_place else "%.1f kilometres" % ((s[5].end - engine.distance) / 1000.0))
-	if workout.rpm_goal() != Vector2i.ZERO: text += " %d to %d R P M." % [workout.rpm_goal().x, workout.rpm_goal().y]
-	if workout.pulse_goal() != Vector2i.ZERO: text += " Pulse %d to %d." % [workout.pulse_goal().x, workout.pulse_goal().y]
-	var lever := _lever(workout.target()) if workout.target() > 0 else ""
-	voice.say(text + (" Resistance %s." % lever if lever != "" else ""))
+	var keys := PackedStringArray([Voice.step_name(s[0]), Voice.turn(s[4])])
+	if workout.target() > 0: keys.append(Voice.watts(workout.target()))
+	keys.append(Voice.time(s[1]) if not workout.by_place else Voice.far(s[5].end - engine.distance))
+	var rpm := workout.rpm_goal()
+	if rpm != Vector2i.ZERO: keys.append(Voice.cadence((rpm.x + rpm.y) / 2.0))
+	var pulse := workout.pulse_goal()
+	if pulse != Vector2i.ZERO: keys.append(Voice.pulse((pulse.x + pulse.y) / 2.0))
+	if workout.target() > 0: keys.append(Voice.resistance(_level(workout.target())))
+	voice.say(keys)
 
 
 ## Whoever stops pedalling to drink or to open the door does not lose the average. Rolling downhill is riding.
 func _watch_rest(dt: float) -> void:
 	var idle: bool = sensors.power <= 0.0 and sensors.cadence <= 0.0 and sensors.sources.power != "sim"
 	if not idle or not ui.auto_rest.button_pressed or race.on or group.racing:
-		if resting: voice.say("Going on")
+		if resting: voice.say(["going on"])
 		resting = false
 		still = 0.0
 		return
@@ -1090,7 +1104,7 @@ func _watch_rest(dt: float) -> void:
 	if not resting and still >= REST_AFTER:
 		resting = true
 		calibration.reset()
-		voice.say("Paused")
+		voice.say(["paused"])
 		recorder.keep_safe(_about())
 
 
@@ -1101,13 +1115,13 @@ func _care(dt: float) -> void:
 		drinks = due
 		if ui.drink.button_pressed:
 			tell("%d minutes   time for a drink" % (due * 15), 7.0, "hello")
-			voice.say("Time for a drink")
+			voice.say(["drink"])
 	var limit := int(ui.pulse_limit.value)
 	too_high = too_high + dt if limit > 0 and sensors.heart > limit and not sensors.is_lost("hr") else minf(too_high, 0.0)
 	if too_high > 6.0:
 		too_high = -60.0
 		tell("Pulse %d   above your limit of %d   ease off" % [roundi(sensors.heart), limit], 8.0, "go")
-		voice.say("Pulse %d. Ease off." % roundi(sensors.heart))
+		voice.say([Voice.pulse(sensors.heart), "ease off"])
 	elif too_high < 0.0: too_high = minf(too_high + dt, 0.0)
 
 
@@ -1201,7 +1215,7 @@ func _update_cue() -> void:
 		var lever := _lever(_hill_watts(ahead)) if not workout.active() else ""
 		cue_text = "%s ahead  %+.0f %%   %s resistance" % [what, ahead * 100.0, "add" if change > 0 else "reduce"]
 		if lever != "": cue_text += ": %s" % lever
-		if ahead > 0.03: voice.say("Climb ahead, %d percent%s." % [roundi(ahead * 100.0), ", resistance " + lever if lever != "" else ""])
+		if ahead > 0.03: voice.say(["ahead", Voice.grade(ahead), Voice.resistance(_level(_hill_watts(ahead)) if lever != "" else 0)])
 		cue_until = clock + 6.0
 		cue_block = d + 130.0
 	ui.set_cue(cue_text if clock < cue_until and not (workout.active() and "resistance" in cue_text and sensors.erg_mode() != "Manual target") and not group.following and not group.racing else "")
@@ -1286,6 +1300,8 @@ func _load_settings() -> void:
 	UI.select(ui.efforts, effort)
 	ui.auto_rest.button_pressed = c.get_value("ride", "auto_rest", true)
 	ui.spoken.button_pressed = c.get_value("ride", "spoken", true)
+	voice.language = c.get_value("ride", "voice", "de" if OS.get_locale_language() == "de" else "en")
+	UI.select(ui.tongue, voice.language)
 	ui.drink.button_pressed = c.get_value("ride", "drink", true)
 	set_time(c.get_value("ride", "time", "day"))
 	set_season(c.get_value("ride", "season", "clock"))
@@ -1311,6 +1327,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "effort", effort)
 	c.set_value("ride", "auto_rest", ui.auto_rest.button_pressed)
 	c.set_value("ride", "spoken", ui.spoken.button_pressed)
+	c.set_value("ride", "voice", voice.language)
 	c.set_value("ride", "drink", ui.drink.button_pressed)
 	c.set_value("ride", "time", world.daylight.mode)
 	c.set_value("ride", "season", world.weather.mode)

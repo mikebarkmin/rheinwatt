@@ -49,6 +49,7 @@ var ride_plan := HBoxContainer.new()
 var length_box := HBoxContainer.new()
 var auto_rest := CheckButton.new()
 var spoken := CheckButton.new()
+var tongue := OptionButton.new()       # the language of the spoken cues
 var drink := CheckButton.new()
 var pulse_limit := SpinBox.new()
 var rescue := ConfirmationDialog.new()
@@ -376,7 +377,7 @@ func _build_menu() -> void:
 	volume.tooltip_text = "M switches the sound off and on during a ride."
 	heard.add_child(volume)
 	spoken.text = "Spoken cues"
-	spoken.tooltip_text = "Says intervals, climbs and pauses aloud, with the voice of your computer."
+	spoken.tooltip_text = "Says intervals, climbs and pauses aloud."
 	auto_rest.text = "Pause when I stop"
 	auto_rest.tooltip_text = "Clock and workout wait while nobody pedals. Rolling downhill still counts as riding.\nNot with simulated power, and not in a race."
 	drink.text = "Drink reminder"
@@ -408,7 +409,11 @@ func _build_menu() -> void:
 	heard.add_child(shaking)
 	col.add_child(heard)
 	var helps := HFlowContainer.new()
-	for b: CheckButton in [spoken, auto_rest, drink]: helps.add_child(b)
+	for id in Voice.recorded():
+		tongue.add_item(Voice.LANGUAGES[id])
+		tongue.set_item_metadata(-1, id)
+	tongue.tooltip_text = "The language of the spoken cues"
+	for b: Control in [spoken, tongue, auto_rest, drink]: helps.add_child(b)
 	col.add_child(helps)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL

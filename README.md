@@ -157,7 +157,7 @@ Effort also works with your own GPX files. The menu shows the distance, the clim
 
 - **Pause when I stop:** four seconds without pedalling stop the clock and the workout until you go on. Rolling downhill counts as riding.
   Not with simulated power, and not in races.
-- **Spoken cues** says intervals, climbs and pauses, with the speech of your system (on Linux: speech-dispatcher with an English voice).
+- **Spoken cues** says intervals, climbs and pauses. The sentences are put together from recordings, so nothing is needed from your system or from the internet. The language can be chosen beside the switch.
 - **Drink reminder:** every 15 minutes. **Training zones** has a pulse limit of your own choice; it is off at first and no medical advice.
 - Before a climb the GR7 display names a resistance level, once it knows your bike (see *Sensors*). You set it yourself.
 - **Nothing gets lost:** the ride is written to disk every eight seconds. After a crash the game offers to go on where you were, or to save it.
@@ -331,7 +331,7 @@ To check both sensors without the game, use one of these commands.
 | `scripts/plan.gd`, `plan_page.gd` | The weekly plan |
 | `scripts/ride_page.gd` | One ride in detail, and the list of all rides |
 | `scripts/own_workouts.gd`, `workout_page.gd` | Own workouts and `.zwo` files |
-| `scripts/voice.gd` | Spoken cues |
+| `scripts/voice.gd`, `tools/make_voice.py`, `voice/` | Spoken cues: the player, the tool that made the recordings, one file for each language |
 | `scripts/daily.gd`, `chase.gd` | Task of the day, somebody to catch during intervals |
 | `scripts/race.gd`, `rivals.gd` | Races, and what the others remember |
 | `scripts/polar.gd` | Reads workouts from Polar Flow |
