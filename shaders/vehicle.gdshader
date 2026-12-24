@@ -8,6 +8,8 @@ uniform float lit = 0.0;        // 1: on the road, lamps on
 uniform float brake = 0.0;
 uniform float blink = 0.0;      // -1 right, 1 left
 uniform float inside = 0.0;     // 1: light behind the panes after dark
+uniform float seat = 1.8;       // height of the shoulders of those who sit inside
+uniform float luck = 0.0;       // who sits where
 global uniform vec3 sun_light;
 global uniform vec3 sun_dim;
 global uniform float lamps;
@@ -17,6 +19,7 @@ global uniform vec4 haze_paint : source_color;
 varying vec3 local;
 varying vec3 eye;
 varying flat vec3 coat;
+varying vec3 side;
 varying flat int stuff;
 
 float hash(vec2 p) { p = mod(p, 1024.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -35,13 +38,15 @@ void vertex() {
 		NORMAL.yz = vec2(NORMAL.y * t.x - NORMAL.z * t.y, NORMAL.y * t.y + NORMAL.z * t.x);
 	}
 	local = VERTEX;
+	side = NORMAL;
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec4 c = PROJECTION_MATRIX * v;
 	if (UV.y > 0.5) {      // a patch lies a hair in front of what it is laid on, further away as well
-		vec4 near = PROJECTION_MATRIX * (v * vec4(vec3(1.0 - 0.0001 * UV.y), 1.0));
+		vec4 near = PROJECTION_MATRIX * (v * vec4(vec3(1.0 - 0.00005 * UV.y), 1.0));
 		c.z = near.z / near.w * c.w;
 	}
+	if (IN_SHADOW_PASS && UV.y > 0.5) c = vec4(2.0, 2.0, 2.0, 1.0);      // the skin below throws the shadow, a patch would only spot itself
 	POSITION = c;
 }
 void fragment() {
@@ -63,7 +68,18 @@ void fragment() {
 		float band = smoothstep(0.30 - w, 0.30 + w, f) * (1.0 - smoothstep(0.46 - w, 0.46 + w, f)) + smoothstep(0.51 - w, 0.51 + w, f) * (1.0 - smoothstep(0.55 - w, 0.55 + w, f));
 		float on = stuff == 6 ? inside * dark : 0.0;
 		c = mix(c, haze_paint.rgb * 0.75, band * 0.42 * (1.0 - 0.8 * on));
-		if (on > 0.0) glow = vec3(0.92, 0.80, 0.55) * on * (0.72 + 0.28 * smoothstep(0.2, 0.9, fract(local.y * 0.5)));
+		if (stuff == 6) {        // heads and shoulders behind the windows of trams and buses
+			bool across = abs(side.x) < 0.7;      // in front only the driver
+			vec2 q = vec2(across ? local.x + 0.41 : local.z, local.y - seat);
+			float seatn = floor(q.x / 0.82);
+			float who = hash(vec2(seatn * 3.1 + sign(local.x) * 17.0, floor(luck * 50.0)));
+			q.x = (fract(q.x / 0.82) - 0.5) * 0.82 + (across ? 0.0 : (who - 0.5) * 0.3);
+			float gone = across ? max(step(0.5, abs(seatn)), step(side.z, 0.0)) : step(0.42, who);
+			float body = min(length(q - vec2(0.0, 0.10)) - 0.115, max(length((q + vec2(0.0, 0.34)) * vec2(1.0, 0.75)) - 0.235, q.y));
+			float seen = (1.0 - smoothstep(-0.008, 0.008, body)) * (1.0 - gone);
+			c = mix(c, c * 0.45, seen * (1.0 - band));
+			glow = vec3(0.92, 0.80, 0.55) * on * (1.0 - 0.80 * seen) * (0.86 + 0.14 * smoothstep(0.02, 0.05, local.y - seat - 0.42));
+		}
 		clean = true;
 	}
 	else if (stuff == 3) glow = vec3(1.0, 0.95, 0.80) * lit * (0.35 + 0.9 * dark);

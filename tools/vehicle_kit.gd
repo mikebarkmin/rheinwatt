@@ -14,6 +14,7 @@ var _codes := PackedVector2Array()
 var _hubs := PackedVector2Array()
 var _solid := PackedByteArray()        # 1: takes part in the ink line
 var _idx := PackedInt32Array()
+var signs := []                        # where the game writes something: [place, wide, high]
 var lift := 0.0                        # added to the height of all patches: coarse shapes need more
 var hub := Vector2.ZERO                # of what is built now, zero: does not turn
 var move := Transform3D()              # applied to all that is built now
@@ -181,6 +182,7 @@ func mesh(ink := true) -> ArrayMesh:
 	a[Mesh.ARRAY_INDEX] = _idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if ink else 0)
+	if not signs.is_empty(): m.set_meta("signs", signs)
 	return m
 
 
@@ -193,7 +195,7 @@ static func on(shell: Object, a: float, y: float, off: float) -> Vector3:
 	var da: Vector3 = shell.spot(a + 0.004, y) - shell.spot(a - 0.004, y)
 	var dy: Vector3 = shell.spot(a, y + 0.004) - shell.spot(a, y - 0.004)
 	var n := da.cross(dy).normalized()
-	if n.dot(p - Vector3(0, p.y - 0.15, p.z * 0.8)) < 0.0: n = -n
+	if n.dot(p - Vector3(0, p.y - 0.15, p.z * (0.8 if absf(p.x) < 0.95 else 0.97))) < 0.0: n = -n
 	return p + n * off
 
 
@@ -213,8 +215,8 @@ func patch(shell: Object, q: Array, tone: Color, code := F, round := Vector2.ZER
 			var row := PackedVector3Array()
 			for x: float in s:
 				var e := minf(x, 1.0 - x)
-				var lift := 0.0 if round.x <= 0.0 or e >= round.x else round.y * (1.0 - sqrt(maxf(0.0, 1.0 - pow(1.0 - e / round.x, 2.0))))
-				var t := lerpf(lift, 1.0 - lift, float(j) / tall)
+				var pull := 0.0 if round.x <= 0.0 or e >= round.x else round.y * (1.0 - sqrt(maxf(0.0, 1.0 - pow(1.0 - e / round.x, 2.0))))
+				var t := lerpf(pull, 1.0 - pull, float(j) / tall)
 				var c: Vector2 = (q[0] as Vector2).lerp(q[1], x).lerp((q[3] as Vector2).lerp(q[2], x), t)
 				var p := on(shell, c.x, c.y, off)
 				row.append(p if side == 0 else p * Vector3(-1, 1, 1))
@@ -243,6 +245,16 @@ func line(shell: Object, corners: Array, wide: float, tone: Color, off := 0.003,
 			top.append((p + w) * flip)
 		var deep := on(shell, points[0].x, points[0].y, -0.4)
 		grid([low, top], deep * (Vector3(-1, 1, 1) if side else Vector3.ONE), tone, code, false, false, off)
+
+
+## Room for words between two corners (a, y) of a shell, which look outwards there.
+func words(shell: Object, low: Vector2, top: Vector2, off := 0.05) -> void:
+	var a := (low.x + top.x) / 2.0
+	var y := (low.y + top.y) / 2.0
+	var p := on(shell, a, y, off)
+	var n := (on(shell, a, y, 0.1) - on(shell, a, y, 0.0)).normalized()
+	var x := Vector3.UP.cross(n).normalized()
+	signs.append([Transform3D(Basis(x, n.cross(x), n), p), on(shell, low.x, y, 0.0).distance_to(on(shell, top.x, y, 0.0)), top.y - low.y])
 
 
 ## Points of a curve through (x, y) pairs, linear outside.

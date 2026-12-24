@@ -16,6 +16,8 @@ const PAINTS := {
 	"old": ["b93a36", "d8b23c", "4d86bd", "2f5b9c", "e4e6e8", "8d939d", "5f8f6a", "2a2d35", "9fc3d6", "d9793f", "c9cdd2"],
 	"work": ["eef0f1", "f3f4f4", "e9ebec", "eef0f1", "a9aeb6", "545a66", "2f5b9c", "e2b52f"],
 	"taxi": ["efe6c4"], "camper": ["f1efe7", "8fb0b8", "b4bba0", "d9835c"]}
+const TRAM := 9.6                  # length of one of the three parts of a tram
+const WIRE := 5.5 + 0.24           # above the rails, see Trams
 const NEAR := 95.0                 # from here on the simple shapes do, measured from the middle of a piece of land
 const SEEN := 330.0
 
@@ -95,7 +97,10 @@ static func node(what: String, paint := Color.WHITE, far := 60.0) -> MeshInstanc
 	var i := MeshInstance3D.new()
 	i.mesh = mesh(what)
 	i.material_override = look(true)
-	(i.material_override as ShaderMaterial).set_shader_parameter("paint", Vector3(paint.r, paint.g, paint.b))
+	var m := i.material_override as ShaderMaterial
+	m.set_shader_parameter("paint", Vector3(paint.r, paint.g, paint.b))
+	m.set_shader_parameter("seat", 2.02 if what.begins_with("rail") else 1.62)
+	m.set_shader_parameter("luck", randf())
 	if ResourceLoader.exists("res://models/vehicles/%s_far.res" % what):
 		var f := MeshInstance3D.new()
 		f.mesh = mesh(what + "_far")
@@ -114,3 +119,19 @@ static func drive(i: MeshInstance3D, roll: float, lit: float, brake: float) -> v
 	m.set_shader_parameter("lit", lit)
 	m.set_shader_parameter("inside", lit)
 	m.set_shader_parameter("brake", brake)
+
+
+## Writes line and destination on the signs of a tram or a bus, in the amber of their lamps.
+static func sign(i: MeshInstance3D, line: String, to: String) -> void:
+	for s: Array in i.mesh.get_meta("signs", []):
+		var l := Label3D.new()
+		l.text = (line + "  " + to).strip_edges()
+		l.font_size = 64
+		var wide := ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
+		l.pixel_size = minf(float(s[2]) * 0.80 / l.font_size, float(s[1]) * 0.94 / wide)
+		l.outline_size = 0
+		l.modulate = Color("ffb52e")
+		l.double_sided = false
+		l.transform = s[0]
+		l.visibility_range_end = 120.0
+		i.add_child(l)

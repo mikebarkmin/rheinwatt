@@ -4,6 +4,7 @@ extends SceneTree
 
 const Kit := preload("res://tools/vehicle_kit.gd")
 const Cars := preload("res://tools/vehicle_cars.gd")
+const Rail := preload("res://tools/vehicle_rail.gd")
 
 
 func _init() -> void:
@@ -18,6 +19,10 @@ func _init() -> void:
 	all["camper"] = func(k: Kit, fine: bool) -> void:
 		Cars.car(k, "bus_van", fine)
 		Cars.camper(k, Cars.CARS.bus_van, fine)
+	all["bus"] = func(k: Kit, fine: bool) -> void: Rail.bus(k, fine)
+	for high: bool in [false, true]:
+		for part: int in [1, 0, -1]:
+			all["%s_%s" % ["rail" if high else "tram", ["middle", "front", "back"][part]]] = func(k: Kit, fine: bool) -> void: Rail.tram(k, high, part, fine)
 	for what: String in all:
 		if not only.is_empty() and not what in only: continue
 		var line := what
