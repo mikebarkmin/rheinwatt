@@ -17,6 +17,7 @@ signal place_entered(text: String)
 signal steered(step: int)
 signal turned_back
 signal zones_changed
+signal ftp_accepted
 
 const NAVY := Color(0.10, 0.11, 0.27, 0.92)
 const GLASS := Color(0.10, 0.11, 0.27, 0.78)      # on the ride, the street shows through
@@ -25,6 +26,11 @@ const RED := Color("ff3b4e")
 var sensor_menu := preload("res://scripts/sensor_menu.gd").new()
 var wardrobe := preload("res://scripts/wardrobe.gd").new()
 var outfit_button := Button.new()
+var progress_page := preload("res://scripts/progress_page.gd").new()
+var explorer_page := preload("res://scripts/explorer_page.gd").new()
+var progress_button := Button.new()
+var explorer_button := Button.new()
+var accept_button: Button            # takes over what an FTP test has found
 
 var menu := Control.new()
 var ride := Control.new()
@@ -105,6 +111,9 @@ func _init() -> void:
 	add_child(sensor_menu)
 	wardrobe.theme = menu.theme
 	add_child(wardrobe)
+	for page: Control in [progress_page, explorer_page]:
+		page.theme = menu.theme
+		add_child(page)
 	files.access = FileDialog.ACCESS_FILESYSTEM
 	files.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	files.use_native_dialog = true
@@ -212,6 +221,15 @@ func _build_menu() -> void:
 	add_rider.text = "Add"
 	account.add_child(add_rider)
 	col.add_child(account)
+	var pages := HBoxContainer.new()
+	progress_button.text = "Progress"
+	progress_button.tooltip_text = "What to ride today, your weeks and your best power"
+	explorer_button.text = "Explorer map"
+	explorer_button.tooltip_text = "The streets you have ridden and the landmarks you have been to"
+	for b: Button in [progress_button, explorer_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pages.add_child(b)
+	col.add_child(pages)
 	col.add_child(_heading("ROUTE"))
 	var row := HBoxContainer.new()
 	routes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -355,6 +373,11 @@ func _build_zones() -> void:
 			field.select_all_on_focus = true
 			grid.add_child(field)
 			zone_fields[key].append(field)
+	var own := _button("Power zones from the FTP", func():
+		var new := zones_of(ftp.value)
+		for i in 4: zone_fields.power[i].text = str(new[i]))
+	own.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(own)
 	col.add_child(zone_error)
 
 
@@ -381,6 +404,11 @@ func _save_zones() -> void:
 	zones = edited
 	zone_dialog.hide()
 	zones_changed.emit()
+
+
+## Five zones as shares of the FTP.
+static func zones_of(watts: float) -> Array:
+	return [0.56, 0.76, 0.91, 1.06].map(func(x: float) -> int: return roundi(watts * x))
 
 
 func _heading(text: String) -> Label:
@@ -711,6 +739,9 @@ func _build_dialog() -> void:
 	panel.add_child(col)
 	col.add_child(dialog_title)
 	col.add_child(dialog_text)
+	accept_button = _button("", func(): ftp_accepted.emit(), true)
+	accept_button.visible = false
+	col.add_child(accept_button)
 	resume_button = _button("Resume", func(): resume_pressed.emit(), true)
 	col.add_child(resume_button)
 	col.add_child(_button("Ride again from the start", func(): restart_pressed.emit()))

@@ -44,12 +44,19 @@ var ghost := Ghost.new()
 var life := Life.new()
 var stretches := Stretches.new()
 var workout := Workout.new()
+var logbook := Logbook.new()
+var explorer := Explorer.new()
+var polar := Polar.new()
+var notices := []                 # [text, seconds, sound] that wait for their turn
+var records_at := 0
+var efforts := {}                 # window -> [best before this ride, best of this ride, second of it, told]
 
 
 func _ready() -> void:
 	life.sound = sound
 	life.loaded = world.chunks
-	for n in [sensors, world, rider, group, cam, ui, fly, sound, ghost, life]:
+	ui.progress_page.polar = polar
+	for n in [polar, sensors, world, rider, group, cam, ui, fly, sound, ghost, life]:
 		add_child(n)
 	cam.near = 0.03
 	cam.far = 8000              # the Rheinturm shows from all over the city
@@ -75,6 +82,22 @@ func _ready() -> void:
 	ui.view_pressed.connect(next_view)
 	ui.fly_pressed.connect(toggle_fly)
 	fly.left.connect(toggle_fly)
+	ui.ftp_accepted.connect(_accept_ftp)
+	ui.streets.explorer = explorer
+	ui.progress_button.pressed.connect(func() -> void: 
+		ui.progress_page.open(logbook, ui.weight.value, _older().size())
+		if polar.due(): _sync_polar())
+	polar.changed.connect(ui.progress_page.flow_news)
+	ui.progress_page.sync_wanted.connect(_sync_polar)
+	ui.explorer_button.visible = Streets.shared() != null
+	ui.explorer_button.pressed.connect(func() -> void: ui.explorer_page.open(explorer, _city_place() if world.town else Vector2.ZERO))
+	ui.progress_page.picked.connect(func(id: String) -> void: UI.select(ui.workouts, id))
+	ui.progress_page.take_old.connect(func() -> void:
+		logbook.take(_older(), ui.ftp.value, explorer)
+		ui.progress_page.refresh(0))
+	ui.progress_page.closed.connect(ui.progress_button.grab_focus)
+	ui.explorer_page.closed.connect(ui.explorer_button.grab_focus)
+	ui.explorer_page.go.connect(load_roam)
 	group.greeted.connect(_group_sound)
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
 	ui.volume.value_changed.connect(func(v: float) -> void: sound.volume = v / 100.0)
@@ -211,6 +234,41 @@ func set_time(mode: String) -> void:
 	UI.select(ui.times, world.daylight.mode)
 
 
+func _sync_polar() -> void:
+	polar.sync(logbook, float(ui.zones.heart[3]))
+
+
+func _older() -> PackedStringArray:
+	return PackedStringArray() if logbook.asked_old else Logbook.nameless()
+
+
+## One thing after the other in the red strip.
+func tell(text: String, seconds := 5.0, what := "") -> void:
+	notices.append([text, seconds, what])
+
+
+func _next_notice() -> void:
+	if clock < cue_until or notices.is_empty() or state != State.RIDE:
+		return
+	var n: Array = notices.pop_front()
+	cue_text = n[0]
+	cue_until = clock + n[1]
+	cue_block = maxf(cue_block, engine.distance + 40.0)
+	if n[2] != "":
+		sound.play(n[2], 0.7)
+
+
+func _accept_ftp() -> void:
+	var own: bool = ui.zones.power == UI.DEFAULT_ZONES.power or ui.zones.power == UI.zones_of(ui.ftp.value)
+	ui.ftp.value = workout.result
+	if own:                       # zones that nobody has set by hand follow
+		ui.zones.power = UI.zones_of(ui.ftp.value)
+	group.ftp = int(ui.ftp.value)
+	workout.result = 0
+	ui.accept_button.visible = false
+	_save_settings()
+
+
 func _group_sound() -> void:
 	if state == State.RIDE and group.stage == group.Stage.MEETING:
 		sound.play("best" if group.result_time > 0.0 and group.result.begins_with("You win") else "hello", 0.6)
@@ -269,6 +327,10 @@ func start_ride() -> void:
 	stretches.reset(profiles[profile_index].name)
 	workout = Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
 	group.quiet = workout.active()
+	explorer.reset()
+	notices.clear()
+	efforts.clear()
+	for w: int in Logbook.WINDOWS: efforts[w] = [logbook.record(w), 0.0, 0, false, 0.0]
 	shown_distance = 0.0
 	cue_text = ""
 	cue_block = 0.0
@@ -331,6 +393,9 @@ func to_menu() -> void:
 
 func _save_ride() -> String:
 	var path := recorder.save()
+	if path != "":
+		logbook.add(Logbook.digest(recorder.points, recorder.began, ui.ftp.value, recorder.real, workout.id if workout.elapsed > 0.7 * workout.total or workout.result > 0 else ""))
+		explorer.save()
 	recorder = Recorder.new() if path != "" and state != State.FINISH else recorder
 	return path
 
@@ -345,6 +410,15 @@ func _show_result(title: String, saved: String) -> void:
 		lines.append("Average heart rate  %d bpm" % roundi(recorder.mean_heart()))
 	if stretches.done > 0:
 		lines.append("Timed stretches  %d" % stretches.done)
+	if explorer.fresh > 50.0 or explorer.fresh_stamps > 0:
+		lines.append("New streets  %.1f km%s" % [explorer.fresh / 1000.0, "   ·   new landmarks  %d" % explorer.fresh_stamps if explorer.fresh_stamps > 0 else ""])
+	for w: int in efforts:
+		if efforts[w][0] > 0.0 and efforts[w][1] > efforts[w][0]:
+			lines.append("Record over %s   %d W   (+%d)" % [Logbook.WINDOWS[w], roundi(efforts[w][1]), maxi(roundi(efforts[w][1] - efforts[w][0]), 1)])
+	ui.accept_button.visible = workout.result > 0 and recorder.real
+	if workout.result > 0:
+		lines.append("FTP test   %d W%s   (now %d W)" % [workout.result, "" if recorder.real else " with simulated power, so it does not count", roundi(ui.ftp.value)])
+		ui.accept_button.text = "Use %d W as my FTP" % workout.result
 	if workout.id != "" and workout.elapsed > 1.0:
 		lines.append("%s   ·   %d %% on target%s" % [Workout.LIST[workout.id][0].get_slice(" · ", 0), roundi(100.0 * workout.hit / workout.elapsed), "" if workout.active() else "   ·   done"])
 	if saved != "":
@@ -380,7 +454,7 @@ func toggle_fly() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible and not ui.wardrobe.visible:
+	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible and not ui.wardrobe.visible and not ui.progress_page.visible and not ui.explorer_page.visible:
 		toggle_fly()
 		return
 	if state == State.FLY and event.keycode != KEY_F11:
@@ -449,6 +523,8 @@ func _physics_process(dt: float) -> void:
 	recorder.add(dt, engine, route, sensors)
 	_train(dt)
 	_time_stretches()
+	_explore()
+	_watch_records()
 	var count := ceili(group.countdown) if group.racing and not group.lining_up else 0
 	group.step(route, engine, dt)
 	if group.racing and not group.lining_up and count > ceili(group.countdown):
@@ -478,6 +554,7 @@ func _process(dt: float) -> void:
 		world.clear_leaves(1.0)
 	else:
 		_place_camera(dt)
+	_next_notice()
 	_make_sound(dt)
 	world.daylight.update(dt, rider.position, rider.basis.orthonormalized(), rider.front_lamp, route.origin, state in [State.RIDE, State.PAUSE])
 	life.night = world.daylight.look.lamps > 0.8
@@ -504,8 +581,10 @@ func _train(dt: float) -> void:
 			sound.play("best", 0.8)
 			sensors.set_erg(0)
 			group.quiet = false
-			cue_text = "Workout done   ride on as you like"
-			cue_until = clock + 8.0
+			tell("Workout done   ride on as you like", 8.0)
+	if workout.result > 0 and not workout.told:
+		workout.told = true
+		tell("Test done   %d W%s" % [workout.result, "   pause to take it over as your FTP" if recorder.real else " with simulated power"], 12.0, "best")
 	if workout.active() and sensors.erg_target != workout.target():
 		sensors.set_erg(workout.target())
 
@@ -523,10 +602,36 @@ func _time_stretches() -> void:
 		var n: Array = stretches.news.pop_front()
 		if n[0] == "end":
 			var better: bool = n[3] == 0.0 or n[2] < n[3]
-			cue_text = "%s   %s   %s" % [n[1], UI.gap(n[2]), "first time" if n[3] == 0.0 else "new best, %s faster" % UI.gap(n[3] - n[2]) if better else "%s behind your best" % UI.gap(n[2] - n[3])]
-			cue_until = clock + 7.0
-			cue_block = engine.distance + 60.0
-			sound.play("best" if better else "go", 0.7)
+			tell("%s   %s   %s" % [n[1], UI.gap(n[2]), "first time" if n[3] == 0.0 else "new best, %s faster" % UI.gap(n[3] - n[2]) if better else "%s behind your best" % UI.gap(n[2] - n[3])], 7.0, "best" if better else "go")
+
+
+func _explore() -> void:
+	if not world.town:
+		return
+	explorer.step(Streets.shared(), _city_place())
+	while not explorer.news.is_empty():
+		var n: Array = explorer.news.pop_front()
+		if n[0] == "stamp":
+			tell("New landmark   %s   %d of %d" % [n[1], n[2], Explorer.STAMPS.size()], 6.0, "best")
+		else:
+			tell("%s   %d %% of the streets ridden" % [n[1], n[2]] if n[2] < 100 else "%s   every street ridden!" % n[1], 6.0, "best")
+
+
+## Tells about a new best power once it is over.
+func _watch_records() -> void:
+	var now := recorder.points.size()
+	if not recorder.real or now == records_at:
+		return
+	records_at = now
+	for w: int in efforts:
+		var e: Array = efforts[w]
+		e[4] += recorder.points[-1][2] - (recorder.points[now - 1 - w][2] if now > w else 0)
+		if now >= w and e[4] / w > e[1]:
+			e[1] = e[4] / w
+			e[2] = now
+		if e[0] > 0.0 and e[1] >= e[0] + 1.0 and not e[3] and now - e[2] > 6:
+			e[3] = true
+			tell("New %s record   %d W   +%d" % [Logbook.WINDOWS[w], roundi(e[1]), roundi(e[1] - e[0])], 6.0, "best")
 
 
 func _surface_at(d: float) -> int:
@@ -709,6 +814,9 @@ func _switch_profile(index: int) -> void:
 
 func _apply_profile(index: int) -> void:
 	profile_index = index
+	logbook.open(profiles[index].name)
+	explorer.open(profiles[index].name)
+	polar.open(profiles[index].name)
 	ui.riders.select(index)
 	var data: Dictionary = profiles[index]
 	sensors.load_profile(data)

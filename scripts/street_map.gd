@@ -6,6 +6,10 @@ const REACH := 330.0               # metres to the edge
 var roam: Roam
 var at := 0.0
 var _middle := Vector2.INF         # streets are collected again after some distance
+var explorer: Explorer             # ridden streets shine
+var _segs := {}                    # key of a piece -> its two ends around _middle
+var _done := PackedVector2Array()
+var _seen := -1
 var _lines := {}                   # width -> pairs of points around _middle
 
 
@@ -28,6 +32,8 @@ func _draw() -> void:
 	if p.distance_to(_middle) > 120.0:
 		_middle = p
 		_lines.clear()
+		_segs.clear()
+		_seen = -1
 		var net := roam.net
 		for s in net.inside(Rect2(p, Vector2.ZERO).grow(REACH * 1.5 + 120.0)):
 			if net.sride[s] == 1:
@@ -35,6 +41,12 @@ func _draw() -> void:
 				var list: PackedVector2Array = _lines.get_or_add(wide, PackedVector2Array())
 				list.append_array([net.flat(net.sa[s]) - _middle, net.flat(net.sb[s]) - _middle])
 				_lines[wide] = list
+				if explorer and Explorer.counts(net, s): _segs[Explorer.key(net, s)] = [list[-2], list[-1]]
+	if explorer and _seen != explorer.changed:
+		_seen = explorer.changed
+		_done.clear()
+		for k: Vector2i in _segs:
+			if explorer.ridden.has(k): _done.append_array(_segs[k])
 	var ahead := roam.pts[mini(i + 5, roam.pts.size() - 1)] - roam.pts[maxi(i - 2, 0)]
 	var turn := -ahead.angle() - PI / 2.0
 	var zoom := size.x / 2.0 / REACH
@@ -42,6 +54,7 @@ func _draw() -> void:
 	draw_set_transform(centre + ((_middle - p) * zoom).rotated(turn), turn, Vector2.ONE * zoom)
 	for wide in _lines:
 		draw_multiline(_lines[wide], Color("7d86c4"), wide / zoom)
+	if not _done.is_empty(): draw_multiline(_done, Color("ffc83d"), 2.0 / zoom)
 	draw_set_transform(centre, turn, Vector2.ONE * zoom)
 	var path := PackedVector2Array()
 	for k in range(maxi(i - 40, 0), mini(i + 130, roam.pts.size()), 1):

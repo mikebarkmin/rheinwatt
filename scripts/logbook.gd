@@ -1,0 +1,241 @@
+class_name Logbook extends RefCounted
+## All rides of one rider in short: time, distance, training load and best efforts. Kept in user://logbook, one file for each rider.
+## Load: 100 is one hour at the FTP (the square of the intensity, times the hours). Rides with simulated power count as time and
+## distance only. Workouts of other kinds come from Polar, see polar.gd: they have a `sport` and an estimated load.
+
+const FOLDER := "user://logbook"
+const WINDOWS := {5: "5 s", 60: "1 min", 300: "5 min", 1200: "20 min"}
+const HARD := 0.86                 # intensity from which a ride was hard; so was one with a hard workout
+const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty"]
+
+var who := ""
+var rides: Array = []              # dictionaries as made by digest(), oldest first
+var asked_old := false             # older rides without a name were taken over
+
+
+static func file_of(rider: String) -> String:
+	return "%s/%s.dat" % [FOLDER, rider.md5_text()]
+
+
+func open(rider: String) -> void:
+	who = rider
+	rides = []
+	asked_old = false
+	var f := FileAccess.open(file_of(rider), FileAccess.READ)
+	if f:
+		var data: Variant = f.get_var()
+		if data is Dictionary and data.get("rides") is Array:
+			rides = data.rides
+			asked_old = data.get("asked_old", false)
+
+
+func save() -> void:
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	var f := FileAccess.open(file_of(who), FileAccess.WRITE)
+	if f: f.store_var({rides = rides, asked_old = asked_old})
+
+
+## Best mean power over each window that the ride was long enough for.
+static func bests(power: PackedFloat32Array) -> Dictionary:
+	var sums := PackedFloat64Array([0.0])
+	for p in power: sums.append(sums[-1] + p)
+	var out := {}
+	for w: int in WINDOWS:
+		var top := 0.0
+		for i in range(w, sums.size()): top = maxf(top, (sums[i] - sums[i - w]) / w)
+		if power.size() >= w: out[w] = top
+	return out
+
+
+## Power that would have been as hard if held evenly: 30 s means, fourth power.
+static func even_power(power: PackedFloat32Array) -> float:
+	var sum := 0.0
+	var deep := 0.0
+	var n := 0
+	for i in power.size():
+		sum += power[i] - (power[i - 30] if i >= 30 else 0.0)
+		if i >= 29:
+			deep += pow(sum / 30.0, 4.0)
+			n += 1
+	return pow(deep / n, 0.25) if n > 0 else 0.0
+
+
+## points as Recorder keeps them: [second, metres, watts, cadence, heart, ...].
+static func digest(points: Array, when: int, ftp: float, real: bool, plan := "") -> Dictionary:
+	var power := PackedFloat32Array()
+	var climb := 0.0
+	var high := NAN
+	for p: Array in points:
+		power.append(p[2])
+		if is_nan(high): high = p[7]
+		elif p[7] > high + 1.0 or p[7] < high - 1.0:           # hills, not the ripple of the road
+			climb += maxf(p[7] - high, 0.0)
+			high = p[7]
+	var even := even_power(power)
+	var hard := even / maxf(ftp, 1.0)
+	return {when = when, seconds = points.size(), metres = float(points[-1][1]) if not points.is_empty() else 0.0, climb = climb, even = even,
+		ftp = ftp, real = real, plan = plan, load = hard * hard * points.size() / 36.0 if real else 0.0, best = bests(power) if real else {}}
+
+
+func add(ride: Dictionary) -> void:
+	var at := rides.size()
+	while at > 0 and rides[at - 1].when > ride.when: at -= 1
+	if at > 0 and rides[at - 1].when == ride.when: rides[at - 1] = ride
+	else: rides.insert(at, ride)
+	save()
+
+
+## A workout from elsewhere. False if it is known, or if it is a ride of the game that the watch has recorded as well.
+func add_workout(w: Dictionary) -> bool:
+	if w.is_empty(): return false
+	for r: Dictionary in rides:
+		if r.has("polar"):
+			if r.polar == w.polar or r.when == w.when: return false
+			continue
+		var both: float = minf(r.when + r.seconds, w.when + w.seconds) - maxf(r.when, w.when)
+		if both > 0.5 * minf(r.seconds, w.seconds):
+			if not r.real and r.load == 0.0:          # simulated power, but a real pulse
+				r.load = w.load
+				save()
+			return false
+	add(w)
+	return true
+
+
+func record(window: int) -> float:
+	var top := 0.0
+	for r: Dictionary in rides: top = maxf(top, r.best.get(window, 0.0))
+	return top
+
+
+## [watts, unix time] of the record, since a moment.
+func record_since(window: int, since: int) -> Array:
+	var out := [0.0, 0]
+	for r: Dictionary in rides:
+		if r.when >= since and r.best.get(window, 0.0) > out[0]: out = [r.best[window], r.when]
+	return out
+
+
+# --- days. A day is counted in local time.
+
+static func day_of(unix: int) -> int:
+	return floori((unix + int(Time.get_time_zone_from_system().bias) * 60) / 86400.0)
+
+
+## Mean load a day over about so many days, recent ones count more.
+func shape(days: int, today: int) -> float:
+	var sum := 0.0
+	for r: Dictionary in rides:
+		var ago := today - day_of(r.when)
+		if ago >= 0 and ago < days * 5: sum += r.load * exp(-float(ago) / days)
+	return sum * (1.0 - exp(-1.0 / days))
+
+
+## The last weeks, oldest first: {start (day), load, seconds, metres}. Weeks begin on Monday.
+func weeks(count: int, today: int) -> Array:
+	var monday := today - posmod(today + 3, 7)          # day 0 was a Thursday
+	var out := []
+	for i in count: out.append({start = monday - 7 * (count - 1 - i), load = 0.0, seconds = 0, metres = 0.0, rides = 0, load_other = 0.0, seconds_other = 0, others = 0})
+	for r: Dictionary in rides:
+		var i := floori((day_of(r.when) - out[0].start) / 7.0)
+		if i >= 0 and i < count:
+			var other: bool = r.has("sport") and not is_ride(r.sport)
+			out[i]["load_other" if other else "load"] += r.load
+			out[i]["seconds_other" if other else "seconds"] += r.seconds
+			out[i]["others" if other else "rides"] += 1
+			if not other: out[i].metres += r.metres
+	return out
+
+
+static func is_ride(sport: String) -> bool:
+	return "cycl" in sport.to_lower() or "bik" in sport.to_lower()
+
+
+static func was_hard(r: Dictionary) -> bool:
+	if r.has("sport"): return r.seconds > 900 and r.load / r.seconds * 3600.0 > 72.0
+	return r.real and r.seconds > 900 and (r.plan in HARD_PLANS or r.even / maxf(r.ftp, 1.0) > HARD)
+
+
+## What would do good today: [workout, title, why]. Simple rules: not hard on two days running, and rest after a lot.
+## night: how restful it was, 1 (very poor) to 6 (very good), 0 if unknown.
+func advice(today: int, night := 0) -> Array:
+	var real := rides.filter(func(r: Dictionary) -> bool: return (r.real or r.load > 0.0) and r.seconds > 600)
+	var what := "rode"
+	var now := 0.0
+	var since_ride := 9999
+	var since_hard := 9999
+	var since_test := 9999
+	var hard_before := 0
+	for r: Dictionary in real:
+		var ago := today - day_of(r.when)
+		if ago < 0: continue
+		since_ride = mini(since_ride, ago)
+		if ago == 0: now += r.load
+		if was_hard(r):
+			if ago <= since_hard: what = "did hard %s" % str(r.sport).to_lower() if r.has("sport") else "rode"
+			since_hard = mini(since_hard, ago)
+			hard_before += 1
+		if r.plan in ["ramp", "twenty"]: since_test = mini(since_test, ago)
+	if now >= 40.0: return ["", "That was today's training", "Load %d so far. Your legs get stronger while you rest; an easy spin is fine too." % roundi(now)]
+	if real.filter(func(r: Dictionary) -> bool: return r.real).size() < 2 and since_hard > 1: return ["easy", "An easy start", "A few relaxed rides first, then the FTP test. All targets follow from it."]
+	var tired := shape(7, today)
+	var fit := shape(42, today)
+	if tired > 25.0 and tired > fit * 1.5: return ["easy", "Easy today", "The last days were a lot more than you are used to."]
+	if since_hard <= 1: return ["endurance", "Steady and long", "You %s %s. Today a pace at which you could talk." % [what if what != "rode" else "rode hard", "today" if since_hard == 0 else "yesterday"]]
+	if night in [1, 2]: return ["easy", "Easy today", "Your night was %s, says Polar. Hard training does more good after a better one." % Polar.NIGHTS[night]]
+	if since_test > 42: return ["ramp", "Time for an FTP test", "The last one was %s. It takes about 25 minutes." % ("never" if since_test > 5000 else "%d weeks ago" % (since_test / 7)) if since_test < 5000 else "You have not done one yet. It takes about 25 minutes, and all targets follow from it."]
+	if since_ride > 10: return ["easy", "Welcome back", "After %d days off, begin gently." % since_ride]
+	var plan: String = ["sweetspot", "vo2", "threshold", "short"][hard_before % 4]
+	return [plan, "Ready for something hard", "%s: %s." % [Workout.LIST[plan][0].get_slice(" · ", 0), Workout.LIST[plan][1].to_lower()]]
+
+
+# --- rides from before there was a logbook
+
+## The CSV files that nobody's logbook knows yet.
+static func nameless() -> PackedStringArray:
+	var known := {}
+	for f in DirAccess.get_files_at(FOLDER) if DirAccess.dir_exists_absolute(FOLDER) else PackedStringArray():
+		var file := FileAccess.open(FOLDER + "/" + f, FileAccess.READ)
+		var data: Variant = file.get_var() if file else null
+		if data is Dictionary:
+			for r: Dictionary in data.get("rides", []): 
+				for k in range(-2, 3): known[int(r.when) + k] = true
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at("user://rides") if DirAccess.dir_exists_absolute("user://rides") else PackedStringArray():
+		if f.get_extension() == "csv" and not known.has(when_of(f)): out.append(f)
+	return out
+
+
+static func when_of(file: String) -> int:
+	var t := file.get_basename()                         # 2026-12-01T18-30-05, local time
+	return int(Time.get_unix_time_from_datetime_string(t.get_slice("T", 0) + "T" + t.get_slice("T", 1).replace("-", ":"))) - int(Time.get_time_zone_from_system().bias) * 60
+
+
+## The rows of a saved ride, as Recorder keeps them.
+static func read(file: String) -> Array:
+	var out := []
+	for l in FileAccess.get_file_as_string("user://rides/" + file).split("\n").slice(1):
+		var c := l.split(",")
+		if c.size() >= 10: out.append([c[0].to_int(), c[1].to_float(), c[2].to_int(), c[3].to_int(), c[4].to_int(), c[5].to_float() / 3.6, c[6].to_float() / 100.0, c[7].to_float(), c[8].to_float(), c[9].to_float()])
+	return out
+
+
+## Simulated power stands still for minutes on end; nobody's legs do that.
+static func looks_real(points: Array) -> bool:
+	var same := 0
+	for i in range(1, points.size()):
+		if points[i][2] == points[i - 1][2]: same += 1
+	return same < points.size() * 0.7
+
+
+func take(files: PackedStringArray, ftp: float, explorer: Explorer) -> int:
+	var n := 0
+	for f in files:
+		var points := read(f)
+		if points.size() < 10: continue
+		add(digest(points, when_of(f), ftp, looks_real(points)))
+		if explorer: explorer.follow(points)
+		n += 1
+	asked_old = true
+	save()
+	return n

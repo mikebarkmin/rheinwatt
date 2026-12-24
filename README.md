@@ -135,6 +135,25 @@ coming the other way, and ships on the Rhine. They all keep out of your way.
   Each rider profile keeps its own best times.
 - **Workouts:** choose one under **Sensors**. The steps follow your FTP, a compatible trainer holds the power (ERG), and nobody interrupts you.
 
+### Progress
+
+**Progress** in the menu shows the last twelve weeks (training load, hours or kilometres), your best power over 5 seconds, 1, 5 and 20 minutes, and one suggestion for today: easy, long and steady, hard, a test or rest. It never suggests hard training two days running. A load of 100 is one hour at your FTP. Only rides with measured power count for load and records; simulated power counts as time and distance. New records are announced during the ride. Each rider has their own logbook; rides from before there was one can be taken over there.
+
+The workout list has two **FTP tests**: a ramp that gets harder every minute until you can no more (FTP = 75 % of your best minute), and twenty minutes as hard as you can (95 % of the mean). The game offers the result as your new FTP; power zones follow unless you have set them by hand.
+
+### Polar Flow
+
+If you record with a Polar watch, **Progress > Polar Flow** also counts your workouts of all sports, and last night's Nightly Recharge, for load and suggestion. The game only reads. A ride in the game that the watch records as well counts once.
+
+1. Open https://admin.polaraccesslink.com, log in and create a client. Redirect URL: `http://localhost:8723/polar`
+2. Copy its client ID and client secret into the game, press Connect, and log in with your browser.
+
+Polar only hands out workouts that were synchronised after you connected, and at most 30 days back. The load of other sports is an estimate from the mean pulse; the beginning of your heart rate zone 5 counts as the threshold. Key and permission are kept unencrypted in `user://polar.cfg`, readable for your user account only. **Disconnect** deletes them and ends the permission at Polar.
+
+### Explorer map
+
+Every street with a name that you ride is coloured on the **Explorer map** and on the small map, with a percentage for each of the 105 districts. 48 landmarks and Rhine bridges can be collected; click one to start there. After changing the streets of the map, run `godot --headless --path . -s tools/explore_totals.gd`.
+
 ## Meeting other cyclists
 
 You start alone. After a while somebody comes into view about 110 m ahead, with their name above them. You
@@ -260,6 +279,9 @@ To check both sensors without the game, use one of these commands.
 | `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
+| `scripts/logbook.gd`, `progress_page.gd` | Rides of each rider, load, records, today's suggestion |
+| `scripts/explorer.gd`, `explorer_page.gd` | Ridden streets and landmarks |
+| `scripts/polar.gd` | Reads workouts from Polar Flow |
 | `scripts/ghost.gd`, `stretches.gd`, `workout.gd`, `fit.gd` | Best rides, timed stretches, workouts, FIT files |
 | `scripts/things.gd`, `furniture.gd` | Street furniture: where it stands; the models |
 | `scripts/city.gd`, `city_map.gd`, `city/` | The offline city: measured ground and buildings, map tiles |
