@@ -3,7 +3,7 @@ class_name Paving extends RefCounted
 ## Runs on worker threads. The road being ridden (World) lies LOW above it and hides its own street.
 
 const LOW := 0.26                  # below the height in the map
-const HEAD := 0.16                 # the same where a bridge begins
+const HEAD := 0.07                 # the same where a bridge begins
 const GROUND := 0.50               # and the land below the streets
 const KERB := 0.11
 const PATH := 0.12                 # paths lie over the pavement that they cross
@@ -13,6 +13,7 @@ const TAPER := 6.0                 # where the width changes from one street to 
 
 const ASPHALT := Color("7f86a6")
 const LOOSE := Color("cbb487")
+const GRIT := Color("bdb5a4")
 const STONES := Color("b3adb0")
 const FLAGS := Color("c9c3b8")
 const RED := Color("c98474")
@@ -45,6 +46,8 @@ static func tone(streets: Streets, way: int) -> Color:
 	var k := streets.kind[way]
 	if k in [16, 18] and streets.made[way] == 2 and DYKE.has_point(streets.flat(streets.sa[streets.sway.bsearch(way)])):
 		return BRICK
+	if streets.made[way] == 1 and k in [3, 4, 5, 6, 7]:      # gravel or fine grit between houses, not a field lane of sand
+		return GRIT
 	return LOOSE if streets.made[way] == 1 else STONES if streets.made[way] == 2 else RED if k == 16 else FLAGS if k in [14, 17] else ASPHALT
 
 
@@ -335,7 +338,7 @@ func _street(x: Array, box: Rect2) -> void:
 
 func _path(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, others: Array, col: Color) -> void:
 	var ring := PackedVector2Array([_point(x, f, f[8], -1), _point(x, f, 0.0, 1), _point(x, f, f[3], 1), _point(x, g, g[3], 1), _point(x, g, 0.0, 1), _point(x, g, g[8], -1)])
-	var left := _cut(ring, others)
+	var left := _cut(ring, others + _deck_ends(x[0]))
 	if left.size() == 1 and left[0] == ring:
 		var m0 := _up(ring[1], f[1] + PATH)
 		var m1 := _up(ring[4], g[1] + PATH)
@@ -440,9 +443,39 @@ func _cut(ring: PackedVector2Array, others: Array) -> Array:
 				continue
 			for o in Geometry2D.clip_polygons(part, r[2]):
 				if _area(o) > 0.03 and not Geometry2D.is_polygon_clockwise(o):       # clockwise: a hole
-					next.append(o)
+					next.append(_without_tongues(o))
 		left = next
 	return left
+
+
+## Where two outlines only touch, clipping leaves tongues without any width between them.
+static func _without_tongues(ring: PackedVector2Array) -> PackedVector2Array:
+	var out := ring.duplicate()
+	var i := 0
+	while i < out.size() and out.size() > 3:
+		var p := out[i - 1]
+		var q := out[i]
+		var next := out[(i + 1) % out.size()]
+		if p.distance_squared_to(q) < 0.0001 or (q - p).dot(next - q) < 0.0 and absf((q - p).normalized().cross((next - q).normalized())) < 0.03:
+			out.remove_at(i)
+			i = maxi(i - 2, 0)
+		else:
+			i += 1
+	return out
+
+
+## The first metres of the roadway on bridges that begin at an end of a path: it stops there as at any other street.
+func _deck_ends(s: int) -> Array:
+	var out := []
+	for node: int in [net.sa[s], net.sb[s]]:
+		for x: int in arms.get(node, []):
+			if net.has_flag(x, Streets.BRIDGE) and net.kind[net.sway[x]] < 14:
+				var here := net.flat(node)
+				var t := (net.flat(net.sb[x] if net.sa[x] == node else net.sa[x]) - here).normalized() * 8.0
+				var w := t.orthogonal().normalized() * (net.width[net.sway[x]] / 20.0)
+				var ring := PackedVector2Array([here + w, here - w, here + t - w, here + t + w])
+				out.append([x, _box(ring), ring])
+	return out
 
 
 static func _area(ring: PackedVector2Array) -> float:

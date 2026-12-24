@@ -12,6 +12,7 @@ static var folder := ""                # "light/" while the other riders are bui
 
 var bike := "road"
 var who := "woman"
+var outfit := {}                      # what the rider wears, see RiderKit.outfit
 var kit: Dictionary                   # the bike's entry in BikeKit.BIKES
 var grips := {}                       # side -> where the hand rests
 var head := Node3D.new()
@@ -43,9 +44,10 @@ static func P(f: float, y: float, x := 0.0) -> Vector3:
 	return Vector3(x, y, -f)
 
 
-func _init(which := "road", figure := "woman") -> void:
+func _init(which := "road", figure := "woman", wear := {}) -> void:
 	bike = which
 	who = figure
+	outfit = RiderKit.outfit(wear)
 	kit = BikeKit.BIKES[bike]
 	_build_bike()
 	_build_cockpit()
@@ -128,11 +130,11 @@ func _build_rider() -> void:
 		skeleton.add_bone("bone%d" % i)
 		skeleton.set_bone_rest(i, rest[i])
 		skeleton.set_bone_pose(i, rest[i])
-	for group in ["body", "limbs"]:
-		var mesh := RiderKit.build(who, group, skeleton)
+	for piece: Array in [["jersey", ""], ["jersey", "arms"], ["bibs", ""]]:
+		var mesh := RiderKit.build(who, RiderKit.file(who, outfit, piece[0], piece[1]), skeleton, piece[0], outfit)
 		mesh.skin = skeleton.create_skin_from_rest_transforms()
 		mesh.skeleton = NodePath("..")
-		if group == "body": body.append(mesh)
+		if piece == ["jersey", ""]: body.append(mesh)
 	for i in 2:
 		var s: int = [-1, 1][i]
 		var grip := P(kit.grip.x, kit.grip.y, s * kit.grip.z)
@@ -141,20 +143,22 @@ func _build_rider() -> void:
 		skeleton.set_bone_pose(3 + i * 4, arm[0])
 		skeleton.set_bone_pose(4 + i * 4, arm[1])
 		# hands and shoes are sculpted for the left and mirrored for the right
-		var hand := RiderKit.build(who, "hand", self)
+		var hand := RiderKit.build(who, RiderKit.file(who, outfit, "gloves"), self, "gloves", outfit)
 		hand.position = grip
 		hand.scale.x = -s
 		var shoe := Node3D.new()
 		add_child(shoe)
 		shoes.append(shoe)
-		RiderKit.build(who, "shoe", shoe).scale.x = -s
+		RiderKit.build(who, RiderKit.file(who, outfit, "shoes"), shoe, "shoes", outfit).scale.x = -s
 	add_child(head)
 	head.position = P(RiderKit.HEAD.x, RiderKit.HEAD.y)
 	head.rotation.x = -0.04
-	RiderKit.build(who, "head", head)
+	RiderKit.build(who, who + "_head", head)
+	RiderKit.build(who, RiderKit.file(who, outfit, "helmet"), head, "helmet", outfit)
+	if RiderKit.WEAR.helmet[outfit.helmet.model].straps: RiderKit.build(who, who + "_straps", head)
 	head.add_child(tail)
 	tail.position = RiderKit.TIE
-	if RiderKit.RIDERS[who].tail: RiderKit.build(who, "tail", tail)
+	if RiderKit.RIDERS[who].tail: RiderKit.build(who, who + "_tail", tail)
 
 
 func set_first_person(on: bool) -> void:

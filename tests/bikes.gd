@@ -71,23 +71,70 @@ func solid(surfaces: Array) -> TriangleMesh:
 
 
 ## Share of these skin points that have cloth over them, close by. Leave out the cut ends hidden inside the clothes.
-func covered(skin: Array, pick: Callable, cloth: TriangleMesh) -> float:
+func covered(skin: Array, pick: Callable, cloth: TriangleMesh, near := 0.03) -> float:
 	var n := 0
 	var ok := 0
 	for k in skin[0].size():
 		if not pick.call(skin[3][k]): continue
 		n += 1
 		var hit := cloth.intersect_ray(skin[0][k], skin[1][k])
-		if hit and hit.position.distance_to(skin[0][k]) < 0.03: ok += 1
+		if hit and hit.position.distance_to(skin[0][k]) < near: ok += 1
 	return float(ok) / n if n else 0.0
 
 
 func _rider(who: String) -> void:
-	for g: String in RiderKit.KIT:
-		if g == "tail" and not RiderKit.RIDERS[who].tail: continue
+	var files := RiderKit.files()
+	for name: String in files:
+		if files[name][0] != who: continue
 		var want := {}
-		for look: String in RiderKit.KIT[g].values(): want[look] = true
-		check(looks_ok("res://models/%s_%s.res" % [who, g], want.keys(), RiderKit.LOOKS), "%s: %s has all its looks" % [who, g])
+		for look: String in files[name][1].values(): want[look] = true
+		check(looks_ok("res://models/%s.res" % name, want.keys(), RiderKit.LOOKS) and ResourceLoader.exists("res://models/light/%s.res" % name), "%s has all its looks, and a light copy" % name)
+
+
+## No skin and no hair shows through any of the clothes, through a turn of the cranks.
+func _clothes(who: String) -> void:
+	var rest := RiderKit.rest(who)
+	var r := Cyclist.new("cross", who)
+	root.add_child(r)
+	var worst := {}
+	for step in 4:
+		r.pose(step * TAU / 4 + 0.4, 0.0)
+		var moves := []
+		for i in rest.size(): moves.append(r.skeleton.get_bone_pose(i) * rest[i].affine_inverse())
+		# what is left of the skin or sock below each garment has to end under its cloth: [bibs, look, on the shin, from, to in metres along the bone]
+		for m: Array in [["knee", "skin", true, 0.058, 0.078], ["tights", "white", true, 0.386, 0.393], ["loose", "skin", false, 0.285, 0.335]]:
+			var b := bent("res://models/%s_bibs_%s.res" % [who, m[0]], moves)
+			var pick := func(v: Vector3) -> bool:
+				var bone: Transform3D = rest[(1 if v.x < 0 else 5) + int(m[2])]
+				var t := (v - bone.origin).dot(bone.basis.y)
+				return t > m[3] and t < m[4]
+			worst[m[0]] = minf(worst.get(m[0], 1.0), covered(b[m[1]], pick, solid([b.shorts]), 0.05 if m[0] == "loose" else 0.03))
+		if step: continue
+		var sleeve := bent("res://models/%s_arms_long.res" % who, moves)
+		worst.long = covered(sleeve.skin, func(v: Vector3) -> bool:
+				var bone: Transform3D = rest[4 if v.x < 0 else 8]
+				var t := (v - bone.origin).dot(bone.basis.y)
+				return t > 0.227 and t < 0.239, solid([sleeve.sleeve, sleeve.white]))
+	for m: String in worst: check(worst[m] > 0.99, "%s: skin and socks end under the cloth: %s (%.1f %% covered)" % [who, m, worst[m] * 100])
+	r.free()
+	# the hair stays under every helmet: seen from the middle of the head, the shell lies outside
+	var hair: Array = bent("res://models/%s_head.res" % who, []).hair
+	var middle := Vector3(0, 0.03, 0)
+	for m: String in RiderKit.WEAR.helmet:
+		var shell := bent("res://models/helmet_%s.res" % m, [])
+		var all := []
+		for look: String in shell: all.append(shell[look])
+		var hat := solid(all)
+		var n := 0
+		var out := 0.0
+		for v: Vector3 in hair[0]:
+			if v.y < 0.078: continue
+			n += 1
+			var dir := (v - middle).normalized()
+			if hat.intersect_ray(v, dir).is_empty():
+				var hit := hat.intersect_ray(middle + dir * 0.4, -dir)
+				if hit: out = maxf(out, v.distance_to(hit.position))
+		check(n > 200 and out < 0.004, "%s: hair stays under the helmet %s (%.1f mm out)" % [who, m, out * 1000])
 
 
 ## The rider fits the bike and the clothes fit the rider, through a turn of the cranks.
@@ -126,7 +173,8 @@ func _fit(who: String, id: String) -> void:
 			joint = maxf(joint, (pose[1 + i * 4] * Vector3(0, RiderKit.THIGH, 0)).distance_to(pose[2 + i * 4].origin))
 			joint = maxf(joint, (pose[3 + i * 4] * Vector3(0, RiderKit.UPPER, 0)).distance_to(pose[4 + i * 4].origin))
 		if step % 2: continue
-		var limbs := bent("res://models/%s_limbs.res" % who, moves)
+		var limbs := bent("res://models/%s_bibs_shorts.res" % who, moves)
+		var arms := bent("res://models/%s_arms_bare.res" % who, moves)
 		var bottom := INF
 		for v: Vector3 in limbs.shorts[0]:
 			if absf(v.x) < 0.05 and v.z > 0.2 and v.z < 0.26: bottom = minf(bottom, v.y)
@@ -141,16 +189,16 @@ func _fit(who: String, id: String) -> void:
 		sock = minf(sock, covered(limbs.skin, func(v: Vector3) -> bool: return v.y < 0.55 and (v - rest[2 if v.x < 0 else 6].origin).dot(rest[2 if v.x < 0 else 6].basis.y) > 0.265 and (v - rest[2 if v.x < 0 else 6].origin).dot(rest[2 if v.x < 0 else 6].basis.y) < 0.2815, socks))
 		if step: continue      # the arms don't move with the cranks
 		for s in [-1, 1]:
-			var hand := bent("res://models/%s_hand.res" % who, [], Transform3D(Basis.from_scale(Vector3(-s, 1, 1)), r.grips[s]))
+			var hand := bent("res://models/gloves_short.res", [], Transform3D(Basis.from_scale(Vector3(-s, 1, 1)), r.grips[s]))
 			var fore := rest[4 if s < 0 else 8]
-			cuff = minf(cuff, covered(limbs.skin, func(v: Vector3) -> bool: return v.x * s > 0.15 and v.y > 0.9 and v.y < 1.1 and (v - fore.origin).dot(fore.basis.y) > 0.249 and (v - fore.origin).dot(fore.basis.y) < 0.2585, solid([hand.red, hand.black])))
-		var strap := solid([limbs.black])
+			cuff = minf(cuff, covered(arms.skin, func(v: Vector3) -> bool: return v.x * s > 0.15 and v.y > 0.9 and v.y < 1.1 and (v - fore.origin).dot(fore.basis.y) > 0.249 and (v - fore.origin).dot(fore.basis.y) < 0.2585, solid([hand.red, hand.black])))
+		var strap := solid([arms.black])
 		var axis := rest[4]
 		for k in 24:      # from the middle of the wrist outwards: skin first, then the strap
 			var from: Vector3 = axis * Vector3(0, 0.206, 0)
 			var dir := axis.basis * Vector3(cos(k * TAU / 24), 0, sin(k * TAU / 24))
 			var m: Transform3D = moves[4]
-			var a := solid([limbs.skin]).intersect_ray(m * from, m.basis * dir)
+			var a := solid([arms.skin]).intersect_ray(m * from, m.basis * dir)
 			var b := strap.intersect_ray(m * from + m.basis * dir * 0.2, -(m.basis * dir))
 			if a and b:
 				var d: float = b.position.distance_to(m * from) - a.position.distance_to(m * from)
@@ -165,7 +213,7 @@ func _fit(who: String, id: String) -> void:
 	check(sock > 0.99, "%s: no skin shows through the socks (%.0f %% covered)" % [name, sock * 100])
 	check(watch.x > 0.0005 and watch.y < 0.012, "%s: the watch lies on the wrist all round (%.1f to %.1f mm thick)" % [name, watch.x * 1000, watch.y * 1000])
 	var moved := 0.0      # the hem stays put when the arms reach for another bike
-	var trunk := bent("res://models/%s_body.res" % who, range(rest.size()).map(func(i: int) -> Transform3D: return r.skeleton.get_bone_pose(i) * rest[i].affine_inverse()))
+	var trunk := bent("res://models/%s_jersey_short.res" % who, range(rest.size()).map(func(i: int) -> Transform3D: return r.skeleton.get_bone_pose(i) * rest[i].affine_inverse()))
 	for look: String in ["white", "blue"]:
 		for k in trunk[look][0].size():
 			if trunk[look][3][k].y < 1.1 and trunk[look][3][k].z > 0.05: moved = maxf(moved, trunk[look][0][k].distance_to(trunk[look][3][k]))
@@ -199,10 +247,45 @@ func _bike(id: String) -> void:
 	r.free()
 
 
+## The menu for the outfit: every model can be put on, colours arrive, and the rider rides on in them.
+func _wardrobe(main: Node) -> void:
+	var w: Control = main.ui.wardrobe
+	main.ui.outfit_button.pressed.emit()
+	check(w.visible and not main.ui.menu.visible, "the outfit menu opens")
+	var ok := true
+	for slot: String in RiderKit.WEAR:
+		w.show_slot(slot)
+		for m: String in RiderKit.WEAR[slot]:
+			w.models[m].pressed.emit()
+			await process_frame
+			var part := "straps" if slot == "helmet" else ""
+			ok = ok and main.rider.outfit[slot].model == m and main.rider.who == "man" and main.rider.bike == "cross"
+			if part: ok = ok and main.rider.head.has_node("man_straps") == RiderKit.WEAR.helmet[m].straps
+	check(ok, "every model of every slot can be put on")
+	w.show_slot("jersey")
+	w.models.short.pressed.emit()
+	w.patterns.hoops.pressed.emit()
+	w.show_slot("shoes")
+	w.models.lace.pressed.emit()
+	w.swatches[0]["ffd23e"].pressed.emit()
+	await process_frame
+	var shoe: MeshInstance3D = main.rider.shoes[0].get_child(0)
+	var yellow := false
+	for s in shoe.mesh.get_surface_count():
+		if shoe.mesh.surface_get_name(s) == "shoe": yellow = shoe.get_surface_override_material(s).get_shader_parameter("col") == Color("ffd23e")
+	check(yellow, "the rider wears the chosen colour at once")
+	for i in 20: main.ui.wardrobe.wear(w.surprise())
+	check(main.rider.outfit == RiderKit.outfit(main.rider.outfit), "surprises are complete outfits")
+	w.wear({"jersey": {"pattern": "hoops"}, "shoes": {"model": "lace", "colors": ["ffd23e"]}})
+	w.done.pressed.emit()
+	check(not w.visible and main.ui.menu.visible, "the outfit menu closes")
+
+
 func _run() -> void:
 	for id: String in BikeKit.BIKES: _bike(id)
 	for who: String in RiderKit.RIDERS:
 		_rider(who)
+		_clothes(who)
 		for id: String in BikeKit.BIKES: _fit(who, id)
 
 	var path := "user://settings.cfg"
@@ -222,6 +305,7 @@ func _run() -> void:
 	main.ui.figures.item_selected.emit(1)
 	await process_frame
 	check(main.rider.who == "man" and main.rider.bike == "cross" and main.ui.figures.get_selected_metadata() == "man", "the menu changes the rider and keeps the bike")
+	await _wardrobe(main)
 	main.view = "first"
 	main.start_ride()
 	await process_frame
@@ -234,6 +318,13 @@ func _run() -> void:
 	await process_frame
 	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the bike is remembered")
 	check(main.rider.who == "man" and main.ui.figures.get_selected_metadata() == "man", "the rider is remembered")
+	check(main.rider.outfit.shoes.model == "lace" and main.rider.outfit.jersey.pattern == "hoops" and RiderKit.colour(main.rider.outfit, "shoes", 0) == Color("ffd23e"), "the outfit is remembered")
+	main.ui.rider_name.text = "Somebody else"
+	main._add_profile()
+	check(main.rider.outfit == RiderKit.outfit(), "a new rider starts in the team kit")
+	main._switch_profile(0)
+	check(main.rider.outfit.shoes.model == "lace", "every rider has an outfit of their own")
+	main.set_outfit({})
 	for who: String in RiderKit.RIDERS:
 		for id: String in BikeKit.BIKES:
 			main.set_rider(id, who)
@@ -248,10 +339,12 @@ func _run() -> void:
 	c.set_value("rider", "bike", "gone")
 	c.set_value("rider", "figure", "gone")
 	c.save(path)
+	check(RiderKit.outfit("gone") == RiderKit.outfit() and RiderKit.outfit({"helmet": {"model": "gone", "colors": [3, "x"]}, "jersey": 5, "shoes": {"colors": "x"}}) == RiderKit.outfit(), "an outfit that makes no sense becomes the team kit")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
 	check(main.rider.bike == "road" and main.rider.who == "woman", "an unknown bike or rider in the settings falls back to the first")
+	check(main.rider.outfit == RiderKit.outfit(), "settings from before the outfits start in the team kit")
 	main.free()
 	if had: FileAccess.open(path, FileAccess.WRITE).store_buffer(old)
 	else: DirAccess.remove_absolute(path)

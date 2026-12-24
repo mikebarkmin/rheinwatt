@@ -52,6 +52,9 @@ func _ready() -> void:
 	ui.sprint.pressed.connect(_sprint)
 	ui.bike_picked.connect(set_bike)
 	ui.figure_picked.connect(set_figure)
+	ui.outfit_button.pressed.connect(func() -> void: ui.wardrobe.open(rider.outfit))
+	ui.wardrobe.changed.connect(set_outfit)
+	ui.wardrobe.closed.connect(_leave_wardrobe)
 	ui.real_toggled.connect(world.set_real)
 	ui.start_pressed.connect(start_ride)
 	ui.restart_pressed.connect(start_ride)
@@ -165,11 +168,23 @@ func set_figure(id: String) -> void:
 	set_rider(rider.bike, id if RiderKit.RIDERS.has(id) else rider.who)
 
 
-func set_rider(bike: String, who: String) -> void:
-	if bike == rider.bike and who == rider.who:
+## What the rider wears: any part of RiderKit.outfit, the rest is the team kit.
+func set_outfit(wear: Dictionary) -> void:
+	set_rider(rider.bike, rider.who, wear)
+
+
+func _leave_wardrobe() -> void:
+	ui.outfit_button.grab_focus()
+	snap_camera = true
+	_save_settings()
+
+
+func set_rider(bike: String, who: String, wear := rider.outfit) -> void:
+	wear = RiderKit.outfit(wear)
+	if bike == rider.bike and who == rider.who and wear == rider.outfit:
 		return
 	rider.free()
-	rider = Cyclist.new(bike, who)
+	rider = Cyclist.new(bike, who, wear)
 	add_child(rider)
 	UI.select(ui.bikes, bike)
 	UI.select(ui.figures, who)
@@ -319,7 +334,7 @@ func toggle_fly() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible:
+	if event.pressed and not event.echo and event.keycode == KEY_F3 and not ui.sensor_menu.visible and not ui.wardrobe.visible:
 		toggle_fly()
 		return
 	if state == State.FLY and event.keycode != KEY_F11:
@@ -423,7 +438,12 @@ func _place_camera(dt: float) -> void:
 	var from: Vector3
 	var to: Vector3
 	var fov := 58.0
-	if state == State.MENU:
+	if state == State.MENU and ui.wardrobe.visible:
+		var eye: Array[Vector3] = ui.wardrobe.camera(dt)
+		from = b * eye[0]
+		to = b * eye[1]
+		fov = 44.0
+	elif state == State.MENU:
 		var a := sin(clock * 0.15) * 0.35
 		from = b * Vector3(2.9 * cos(a) - 0.9, 1.15, -3.4 + 1.5 * sin(a))
 		to = b * Vector3(-0.55, 1.0, 0.75)
@@ -541,8 +561,9 @@ func _apply_profile(index: int) -> void:
 	ui.zones = data.get("zones", UI.DEFAULT_ZONES).duplicate(true)
 	ui.ftp.value = data.get("ftp", 200)
 	ui.weight.value = data.get("weight", 75.0)
-	set_bike(data.get("bike", "road"))
-	set_figure(data.get("figure", "woman"))
+	var bike: String = data.get("bike", "road")
+	var figure: String = data.get("figure", "woman")
+	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
 
 
@@ -550,7 +571,7 @@ func _store_profile() -> void:
 	profiles[profile_index] = {
 		"name": profiles[profile_index].name, "devices": sensors.devices.duplicate(true),
 		"sources": sensors.sources.duplicate(),
-		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who,
+		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who, "outfit": rider.outfit,
 		"sim_power": sensors.sim_power,
 	}
 

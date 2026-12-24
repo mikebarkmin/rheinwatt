@@ -49,7 +49,7 @@ static func build(net: Streets, base: Vector2, size: float, height: Callable, pa
 		var n := Vector3(-t.z, 0, t.x)
 		var parts := ceili(long / 3.0)
 		var around := paving.beside(Vector2(a.x, a.z), Vector2(b.x, b.z))
-		var tops := func(p: Vector3) -> Array: return _rail_top(net, p, bridge, streets, paving, around)
+		var tops := func(p: Vector3) -> Array: return _rail_top(net, p, bridge, streets + tracks if bridge else streets, paving, around)
 		var last: Array = tops.call(a)
 		for i in parts:
 			var p := a.lerp(b, i / float(parts))
@@ -132,8 +132,22 @@ static func _halve(steps: Array, tops: Callable, p: Vector3, q: Vector3, at_q: A
 static func _rail_top(net: Streets, p: Vector3, bridge: bool, streets: Array, paving: Paving, around: Array) -> Array:
 	var here := Vector2(p.x, p.z)
 	if bridge:                         # the deck, whatever runs below it
-		var on := in_street(net, streets.filter(func(s: int) -> bool: return net.has_flag(s, Streets.BRIDGE) and absf(net.node(net.sa[s]).y - p.y) < 2.0), here)
-		return [p.y, 0] if on else [p.y + 0.19, -1]
+		var top := p.y                 # never below the asphalt of any street that shares the deck, nor below the other track
+		var shared := false
+		for s: int in streets:
+			var a := net.node(net.sa[s])
+			var b := net.node(net.sb[s])
+			if not net.has_flag(s, Streets.BRIDGE) or absf(a.y - p.y) > 2.0:
+				continue
+			var flat := Vector2(a.x, a.z)
+			var on := Geometry2D.get_closest_point_to_segment(here, flat, Vector2(b.x, b.z))
+			if on.distance_to(here) > net.width[net.sway[s]] / 20.0 + 0.9:       # half a track wide
+				continue
+			shared = shared or net.kind[net.sway[s]] < 15
+			top = maxf(top, net.height_on(s, flat.distance_to(on) / maxf(flat.distance_to(Vector2(b.x, b.z)), 0.01)) - (0.14 if net.is_road(s) and net.sride[s] == 0 else 0.0))
+		if not shared:
+			return [p.y + 0.19, -1]
+		return [top + 0.022, 0]
 	var on: Array = paving.level(here, around)
 	return [on[0] + 0.022, on[1]] if on[1] >= 0 else [p.y - TOP, -1]
 

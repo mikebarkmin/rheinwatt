@@ -23,6 +23,8 @@ const GLASS := Color(0.10, 0.11, 0.27, 0.78)      # on the ride, the street show
 const AWAKE := 3.0                               # seconds the buttons stay after the mouse was moved
 const RED := Color("ff3b4e")
 var sensor_menu := preload("res://scripts/sensor_menu.gd").new()
+var wardrobe := preload("res://scripts/wardrobe.gd").new()
+var outfit_button := Button.new()
 
 var menu := Control.new()
 var ride := Control.new()
@@ -95,6 +97,8 @@ func _init() -> void:
 	_build_dialog()
 	sensor_menu.theme = menu.theme
 	add_child(sensor_menu)
+	wardrobe.theme = menu.theme
+	add_child(wardrobe)
 	files.access = FileDialog.ACCESS_FILESYSTEM
 	files.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	files.use_native_dialog = true
@@ -247,7 +251,14 @@ func _build_menu() -> void:
 		bikes.add_item(BikeKit.BIKES[id].name)
 		bikes.set_item_metadata(-1, id)
 	bikes.item_selected.connect(func(i): bike_picked.emit(bikes.get_item_metadata(i)))
-	col.add_child(bikes)
+	var both := HBoxContainer.new()
+	bikes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bikes.clip_text = true
+	both.add_child(bikes)
+	outfit_button.text = "Outfit"
+	outfit_button.tooltip_text = "Helmet, jersey, bibs, gloves and shoes, and their colours"
+	both.add_child(outfit_button)
+	col.add_child(both)
 	var w := HBoxContainer.new()
 	for id: String in RiderKit.RIDERS:
 		figures.add_item(RiderKit.RIDERS[id].name)

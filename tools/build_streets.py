@@ -377,6 +377,7 @@ def main(folder, terrain=None):
         if np.abs(over).max() < .01: break
         Y += (np.bincount(A[i], over, len(P)) - np.bincount(B[i], over, len(P))) / n
     if terrain: headroom(Y, P, A, B, L, T[W], used, cells, lo)
+    if terrain: even_out(Y, P, A, B, L, T[W], used, terrain)
 
     live = T[W, 3] & (TUNNEL | PASSAGE) == 0
     tracks = np.flatnonzero(live & np.isin(T[W, 0], [KINDS.index("tram"), KINDS.index("light_rail")]) & np.array(["service" not in w[0] for w in ways])[W])
@@ -676,6 +677,25 @@ def headroom(Y, P, A, B, L, S, used, cells, lo):
             if lone and miss - dip > .05: shift(i, min(2.5, min(moved[1][A[i]], moved[1][B[i]]) + miss - dip), 1, {A[j], B[j]})
     left = [Y[A[j]] * (1 - v) + Y[B[j]] * v - Y[A[i]] * (1 - u) - Y[B[i]] * u + 2.6 for i, j, u, v in pairs]
     print(sum(0 < x < 3.6 for x in left), "of them still below 2.6 m")
+
+
+def even_out(Y, P, A, B, L, S, used, terrain):
+    """Takes the false hollows out of the ends of bridges and the steps out of streets that share asphalt."""
+    from shapely import LineString, STRtree
+    import city_terrain, street_level
+    K, F, H = S[:, 0].astype(int), S[:, 3], S[:, 1] / 20
+    lines = np.array([LineString((P[a], P[b])) for a, b in zip(A, B)])
+    over, low = np.flatnonzero((F & BRIDGE > 0) & (F & TUNNEL == 0)), np.flatnonzero((F & (BRIDGE | TUNNEL) == 0) & (K < KINDS.index("subway")))
+    under, keep = set(), set()                     # what a bridge crosses stays where headroom() has put it
+    for x, y in STRtree(lines[low]).query(lines[over], predicate="crosses").T:
+        i, j = over[x], low[y]
+        if not {A[i], B[i]} & {A[j], B[j]}: under |= {int(A[j]), int(B[j])}; keep |= {int(A[i]), int(B[i]), int(A[j]), int(B[j])}
+    ground, before = city_terrain.Terrain(terrain), Y.copy()
+    print(len(street_level.to_deck(Y, P, A, B, L, K, F, ground, under)), "ends of bridges raised to the measured deck")
+    print(len(street_level.fill(Y, P, A, B, L, K, F, ground, under)), "points lifted out of hollows at the ends of bridges")
+    for _ in (0, 1):
+        street_level.level(Y, P, A, B, L, K, H, F, used, keep, ground.at(P))
+        street_level.ease(Y, A, B, L, used, before)
 
 
 def touching(a, A, B, cells, P, lo):

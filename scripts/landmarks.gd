@@ -2957,6 +2957,14 @@ static func _crossed(net: Streets, x0: float, x1: float, z: float) -> Array:
 	return out
 
 
+## Whether a wall stands between two stations of the bank: part 1 at the water, 2 at the promenade.
+static func _walled(a: Array, b: Array, part: int) -> bool:
+	if a[part] == null or b[part] == null or absf(a[part][0] - b[part][0]) > 7.0: return false
+	if part == 1: return true
+	var low := [a[1][2], b[1][2]] if a[1] != null and b[1] != null else [2.5 + RIVER, 2.5 + RIVER]
+	return minf(a[2][3] - low[0], b[2][3] - low[1]) >= 0.8
+
+
 static func _rheinufer(k: Kit) -> void:
 	var stone := Color("dfc294")
 	var cope := Color("d9cfba")
@@ -2965,6 +2973,16 @@ static func _rheinufer(k: Kit) -> void:
 	var bank := _bank()
 	var stairs := to_city(51.227390, 6.770665)       # the great stairs of the Burgplatz, 36 m wide (OSM)
 	var net := Streets.shared()
+	var stands := {1: [], 2: []}       # which pieces have a wall; a few metres of it alone on the slope are left out
+	for part: int in stands:
+		for i in bank.size() + 1:
+			stands[part].append(i > 0 and i < bank.size() and _walled(bank[i - 1], bank[i], part))
+		var from := 0
+		for i in bank.size() + 1:
+			if not stands[part][i]:
+				if i - from < 4:
+					for j in range(from, i): stands[part][j] = false
+				from = i + 1
 	for i in range(1, bank.size()):
 		var a: Array = bank[i - 1]
 		var b: Array = bank[i]
@@ -2981,7 +2999,7 @@ static func _rheinufer(k: Kit) -> void:
 				continue
 			if part == 2 and minf(a[2][0] - a[2][4], b[2][0] - b[2][4]) > 1.0:       # the quay is paved up to the wall
 				k.quad(Vector3(a[2][4] - o.x, low[0] + 0.02, z0), Vector3(b[2][4] - o.x, low[1] + 0.02, z1), Vector3(q.x + 0.1, low[1] + 0.02, z1), Vector3(p.x + 0.1, low[0] + 0.02, z0), paving, false)
-			if part == 2 and minf(p.z - low[0], q.z - low[1]) < 0.8: continue
+			if not stands[part][i]: continue
 			var foot: float = -1.0 if part == 1 else low[0] - 0.8
 			var at := func(m: Vector3, y: float, z: float, off := 0.0) -> Vector3: return Vector3(m.x + off, y, z)
 			# courses of stone, each a little different
@@ -3002,6 +3020,14 @@ static func _rheinufer(k: Kit) -> void:
 			var rim := []
 			for e: Array in [[p, z0], [q, z1]]:
 				for c: Array in [[-0.3, 0.0], [-0.3, up], [0.25, up], [0.25, 0.0]]: rim.append(at.call(e[0], e[0].z + c[1], e[1], c[0]))
+			for side in 2:             # where the wall ends one sees its end, not into it
+				if not stands[part][i - 1 if side == 0 else i + 1]:
+					var m := p if side == 0 else q
+					var z: float = [z0, z1][side]
+					for f: Array in [[rim[side * 4], rim[side * 4 + 1], rim[side * 4 + 2], rim[side * 4 + 3]],
+							[at.call(m, foot, z), at.call(m, m.z, z), Vector3(m.y + 0.4, m.z, z), Vector3(m.y + 0.4, foot, z)]]:
+						k.quad(f[0], f[1], f[2], f[3], stone.darkened(0.12), false)
+						k.quad(f[3], f[2], f[1], f[0], stone.darkened(0.12), false)
 			for e in 3: k.quad(rim[e], rim[e + 4], rim[e + 5], rim[e + 1], cope if part == 1 or e == 1 else stone)
 			k.quad(at.call(p, p.z + 0.02, z0), at.call(q, q.z + 0.02, z1), Vector3(q.y + 0.4, land[1] + 0.02, z1), Vector3(p.y + 0.4, land[0] + 0.02, z0), paving, false)
 			if part == 2 and not solid:

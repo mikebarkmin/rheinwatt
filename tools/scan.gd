@@ -76,6 +76,23 @@ func _note(type: String, severity: int, at: Vector2, y: float, s: int, text: Str
 		street = net.name_of(s), kind = net.kinds[net.kind[net.sway[s]]], district = ", ".join(net.place(at).filter(func(t: String) -> bool: return t != "")), text = text}))
 
 
+## Two streets that share asphalt without crossing must lie level, or one of them ends in a step.
+func _step(s: int, t: int, box: Rect2) -> void:
+	var a := net.flat(net.sa[s])
+	var b := net.flat(net.sb[s])
+	var c := net.flat(net.sa[t])
+	var d := net.flat(net.sb[t])
+	var close := Geometry2D.get_closest_points_between_segments(a, b, c, d)
+	var share := (net.width[net.sway[s]] + net.width[net.sway[t]]) / 20.0 - close[0].distance_to(close[1])
+	if absf((close[1] - close[0]).dot((b - a).normalized())) > 0.8:
+		return                         # one behind the other
+	if share < 0.6 or not box.has_point(close[0]) or absf((b - a).normalized().dot((d - c).normalized())) < 0.8 or Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+		return
+	var apart := absf(_on(s, close[0])[1] - _on(t, close[1])[1])
+	if apart > 0.3 and apart < 2.2:
+		_note("step", 2, close[0], _on(s, close[0])[1], s, "shares %.1f m of its width with “%s” (%s), which lies %.1f m higher or lower" % [share, net.name_of(t), net.kinds[net.kind[net.sway[t]]], apart])
+
+
 func _on(s: int, p: Vector2) -> Array:      # [metres from the middle, height there]
 	var a := net.node(net.sa[s])
 	var b := net.node(net.sb[s])
@@ -222,6 +239,7 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 			var t: int = segs[k]
 			if net.sa[s] in [net.sa[t], net.sb[t]] or net.sb[s] in [net.sa[t], net.sb[t]]:
 				continue
+			_step(s, t, box)
 			var x: Variant = Geometry2D.segment_intersects_segment(net.flat(net.sa[s]), net.flat(net.sb[s]), net.flat(net.sa[t]), net.flat(net.sb[t]))
 			if x == null or not box.has_point(x):
 				continue

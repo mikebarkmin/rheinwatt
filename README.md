@@ -26,8 +26,21 @@ There are two bikes: a red and white road bike and a grey and orange cross bike.
 remembers your choice. The cross bike counts as 1.3 kg heavier (10.3 kg instead of 9 kg);
 tyres and air resistance are the same for both.
 
-There are also two riders, a woman and a man, in the same team kit. Either can ride either bike,
-and the choice is remembered too. It only changes the look; your weight is a setting of its own.
+There are also two riders, a woman and a man. Either can ride either bike, and the choice is
+remembered too. It only changes the look; your weight is a setting of its own.
+
+**Outfit** beside the bike dresses the rider. Drag to turn them, scroll to come closer:
+
+| | Models |
+|---|---|
+| Helmet | road with vents, aero, round city helmet, trail with visor, cycling cap |
+| Jersey | short sleeves, long sleeves, loose gravel shirt, wind vest over a jersey; six patterns |
+| Bibs | race shorts, below the knee, long tights, loose gravel shorts |
+| Gloves | short fingers, long fingers, padded winter gloves, none |
+| Shoes | road with dials, lace-up, high gravel boot, rain overshoe |
+
+Each has two or three colours of its own. **Surprise me** picks something at random and **Team kit**
+goes back to the start. Every rider profile keeps its own outfit. The riders you meet wear theirs.
 
 ## Düsseldorf, Meerbusch and Ratingen
 
@@ -178,6 +191,8 @@ To check both sensors without the game, use one of these commands.
   height. Bridges become embankments there. Tunnels are open road everywhere. In the city map a short
   tunnel below a street or a railway becomes an open cutting with a bridge over it (`underpasses` in `tools/build_streets.py`).
   Where the houses end for 120 m or more, streets have no pavements or parked cars, unless the map says so.
+- The ground survey leaves out the banks at the ends of many bridges. `tools/street_level.py` therefore takes the height of the
+  measured deck for the bridge and the road up to it, and brings streets that share asphalt to one height.
 - Shape, height and position of all buildings are measured. In Oberkassel, Niederkassel, Lörick, Heerdt and the old town most facades
   also have their real number of storeys, wall colour and (about half of them) number of windows, read from the city's 3D model. Doors, bays and
   balconies, and all facades elsewhere, are made up to suit the type of building. Trees inside woods are invented too. The streets have cyclists, with no cars or moving trams.
@@ -217,7 +232,8 @@ To check both sensors without the game, use one of these commands.
 | `scripts/city.gd`, `city_map.gd`, `city/` | The offline city: measured ground and buildings, map tiles |
 | `scripts/houses.gd`, `landmarks.gd`, `horizon.gd` | House models by type, the 44 landmarks, the city in the distance |
 | `scripts/cyclist.gd` | Puts rider and bike together: pedalling, grip, the bike computer's numbers |
-| `scripts/rider_kit.gd`, `art/riders/` | The riders: looks, joints, CAD source |
+| `scripts/rider_kit.gd`, `art/riders/` | The riders and their wardrobe: models, colours, joints, CAD source |
+| `scripts/wardrobe.gd` | The outfit menu |
 | `scripts/bike_kit.gd`, `models/`, `art/*_bike/` | The bikes: looks, rider fit, game meshes, CAD source |
 | `scripts/roadworks.gd` | Barriers and excavator where a street leaves the map; the ride turns round there |
 | `scripts/shape.gd`, `props.gd` | Curved mesh builder; trees, houses, roadside |
@@ -292,8 +308,11 @@ The heads come from two free (CC0) models by mint.gg, the
 them to the helmet and neck and draws the eyes, brows, mouth and helmet straps on them; its first
 lines say how to run it. It writes those parts as finished STL files.
 
-Export every other part as for a bike, one part at a time, into the same folder, then:
+Export every other part as for a bike, one part at a time, into the same folder. That is the team kit.
+`art/riders/wardrobe.py` makes all other clothes from those files, in about a minute and a half, and writes them
+into the folder too. Then import everything:
 
+    uv run --with numpy,scipy,scikit-image python art/riders/wardrobe.py FOLDER
     godot --headless --path . -s tools/import_rider.gd -- FOLDER
     godot --headless --path . -s tools/make_light_models.gd      # lighter copies for the other riders, after either import
 
@@ -302,3 +321,9 @@ out how skin and cloth follow the joints in `scripts/rider_kit.gd`. If you move 
 it in `generate.py` as well. Hands and shoes are sculpted for the left side and mirrored in the game.
 Clothes are the body's own shape plus a few millimetres; `tests/bikes.gd` checks that no skin shows
 through and that nothing floats.
+
+To add a garment, write a function for it in `wardrobe.py` and an entry in `WEAR` in
+`scripts/rider_kit.gd`; it then appears in the menu by itself. The first entry of each kind is the team kit.
+Look at it on both riders before you keep it:
+
+    godot --path . -s tools/outfit_shots.gd -- OUT_FOLDER helmet,jersey,bibs,gloves,shoes,pedal

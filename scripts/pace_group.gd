@@ -55,14 +55,10 @@ func _init() -> void:
 	hide()
 	Cyclist.folder = "light/"         # only seen from some metres away
 	for i in NAMES.size():
-		var bike := Cyclist.new("cross" if i == 2 else "road", "woman" if i == 1 else "man")
+		var bike := Cyclist.new("cross" if i == 2 else "road", "woman" if i == 1 else "man", _outfit(i))
 		add_child(bike)
 		bikes.append(bike)
 		lines.append(Glide.new())
-		for mesh: MeshInstance3D in [bike.body[0], bike.head.get_child(0)]:
-			for s in mesh.mesh.get_surface_count():
-				if mesh.mesh.surface_get_name(s) in ["blue", "white", "shell", "shell_blue"]:
-					mesh.get_surface_override_material(s).set_shader_parameter("col", COLORS[i])
 		bike.show_on_computer("", "")
 		var tag := Label3D.new()             # readable from far away
 		tag.text = NAMES[i]
@@ -77,6 +73,19 @@ func _init() -> void:
 		bike.add_child(tag)
 		tags.append(tag)
 	Cyclist.folder = ""
+
+
+## Everybody wears their own colour and something else.
+func _outfit(i: int) -> Dictionary:
+	var c: String = COLORS[i].to_html(false)
+	return [
+		{"helmet": {"model": "urban", "colors": [c, "ffffff", "3a4058"]}, "jersey": {"model": "loose", "colors": [c, "3a4058", "ffffff"], "pattern": "plain"},
+			"bibs": {"model": "loose", "colors": ["3a4058", c, "ffffff"]}, "gloves": {"model": "none"}, "shoes": {"model": "lace", "colors": ["ffffff", c]}},
+		{"helmet": {"model": "vented", "colors": [c, c, "ffffff"]}, "jersey": {"model": "short", "colors": [c, "ffffff", "26305e"], "pattern": "hoops"},
+			"bibs": {"model": "knee", "colors": ["26305e", c, "ffffff"]}, "gloves": {"model": "long", "colors": ["26305e", c]}, "shoes": {"model": "road", "colors": ["ffffff", c]}},
+		{"helmet": {"model": "aero", "colors": [c, "3a4058", "ffffff"]}, "jersey": {"model": "long", "colors": ["3a4058", c, "ffffff"], "pattern": "stripe"},
+			"bibs": {"model": "shorts", "colors": ["3a4058", c, "3a4058"]}, "gloves": {"model": "short", "colors": ["3a4058", c]}, "shoes": {"model": "cover", "colors": [c, "ffffff"]}},
+	][i]
 
 
 func reset(watts: int) -> void:

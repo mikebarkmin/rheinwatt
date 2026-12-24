@@ -2,7 +2,7 @@ extends SceneTree
 ## Screenshots for checking the look. Parts are independent, so run them side by side:
 ##   godot --path . -s tools/shots.gd -- OUT_DIR PART[,PART] [ROUTE.gpx] [DISTANCE]
 ## BIKE=cross and RIDER=man in the environment pick the bike and the rider.
-## Parts: menu, third, first, side, overview, pause, gate, finish, fps, close (the models from near), pedal (a turn of the cranks)
+## Parts: menu, outfit, third, first, side, overview, pause, gate, finish, fps, close (the models from near), pedal (a turn of the cranks)
 var main: Node
 
 
@@ -29,6 +29,18 @@ func _run() -> void:
 func _part(part: String, out: String, distance: float) -> void:
 	if part == "menu":
 		await _shot(out + "/menu.png")
+		return
+	if part == "outfit":      # the outfit menu, slot by slot, in something else than the team kit
+		main.ui.outfit_button.pressed.emit()
+		var k := 0
+		for slot: String in RiderKit.SLOTS:
+			k += 1
+			main.ui.wardrobe.show_slot(slot)
+			main.ui.wardrobe._pick_model(RiderKit.WEAR[slot].keys()[k % RiderKit.WEAR[slot].size()])
+			if k > 1: main.ui.wardrobe._pick_colour(0, RiderKit.PALETTE[k * 3 - 1])
+			for i in 90: await process_frame
+			await _shot(out + "/outfit_" + slot + ".png")
+		main.ui.wardrobe.close()
 		return
 	main.start_ride()
 	if part in ["gate", "finish"]:
