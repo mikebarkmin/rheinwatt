@@ -882,6 +882,15 @@ msgstr "Philippuskirche"
 msgid "Heerdt water tower"
 msgstr "Heerdter Wasserturm"
 
+msgid "St. Stephanus, Lank"
+msgstr "St. Stephanus, Lank"
+
+msgid "St. Nikolaus, Osterath"
+msgstr "St. Nikolaus, Osterath"
+
+msgid "Lank water tower"
+msgstr "Lanker Wasserturm"
+
 msgid "Areal Böhler"
 msgstr "Areal Böhler"
 
@@ -3215,6 +3224,15 @@ msgstr "Das Eichentor und das Kreuz darin hat Joseph Beuys 1959 geschaffen."
 
 msgid "Countess Hildegunde founded a convent here in 1166. It gave Meerbusch its name."
 msgstr "Gräfin Hildegunde gründete hier 1166 ein Kloster. Nach ihm heißt Meerbusch."
+
+msgid "The tower is from the 12th century. The church behind it was built anew in 1844 and turned to face the south."
+msgstr "Der Turm stammt aus dem 12. Jahrhundert. Die Kirche dahinter wurde 1844 neu gebaut und nach Süden gedreht."
+
+msgid "In 1856 the new church was built on the other side of the old tower: there was more room."
+msgstr "1856 baute man die neue Kirche auf die andere Seite des alten Turms: Dort war mehr Platz."
+
+msgid "Built in 1912 for 100 cubic metres of water. It stood by a factory that made celluloid."
+msgstr "1912 für 100 Kubikmeter Wasser gebaut. Er stand bei einer Fabrik für Celluloid."
 
 msgid "Master Wolbero laid the first stone in 1209. The dome wears a Roman soldier: Quirinus."
 msgstr "Meister Wolbero legte 1209 den Grundstein. Auf der Kuppel steht Quirinus als römischer Soldat."
