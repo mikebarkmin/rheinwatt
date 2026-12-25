@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the landmarks, a rider beside each for scale, and the skyline from the Oberkassel bank:
-##   godot --path . -s tools/landmarks_shot.gd -- OUT_DIR [ID ... | skyline | plain:ID (the distant version)]
+##   godot --path . -s tools/landmarks_shot.gd -- OUT_DIR [ID ... | ID@DEGREES (from another side) | skyline | plain:ID (the distant version)]
 const GROUND := 36.5        # town level for the skyline, metres above sea level
 # from which side (degrees, 0 = from the south, 90 = from the east), height of the eye as a share of the landmark, closer (< 1) or further
 const VIEW := {
@@ -14,7 +14,8 @@ const VIEW := {
 	burg_linn = [-140, 1.3, 0.9], dicker_turm = [30, 0.5, 1.4],
 	margareta = [-20, 0.3, 0.95], hoehlenblick = [30, 0.4, 1.3], zeitfeld = [15, 0.4, 0.8], triton = [160, 0.9, 0.8], osterath_mill = [40, 0.4, 1.3], training_plane = [-15, 0.8, 0.45], lauvenburg = [-115, 0.4, 0.9],
 	weisser_turm = [30, 0.3, 1.0], friedhof_heerdt = [-70, 0.9, 1.0], moschee = [-28, 0.4, 1.0],
-	durchdringung = [-127, 0.6, 1.0], anker = [5, 0.9, 1.0], handweiser = [-12, 0.6, 1.0], goldstapel = [-20, 0.4, 1.0], schutzsegel = [20, 0.4, 1.0], amboss = [-37, 0.8, 1.2], radschlaeger = [-26, 0.5, 1.0], radschlaeger_2 = [-72, 0.5, 1.0], figuren = [0, 0.7, 1.0]}
+	durchdringung = [-127, 0.6, 1.0], anker = [5, 0.9, 1.0], handweiser = [-12, 0.6, 1.0], goldstapel = [-20, 0.4, 1.0], schutzsegel = [20, 0.4, 1.0], amboss = [-37, 0.8, 1.2], radschlaeger = [-26, 0.5, 1.0], radschlaeger_2 = [-72, 0.5, 1.0], figuren = [0, 0.7, 1.0],
+	stephanus = [135, 0.2, 0.9], nikolaus = [75, 0.15, 0.9], lank_water_tower = [60, 0.2, 1.0]}
 
 var cam := Camera3D.new()
 var stage := Node3D.new()
@@ -74,6 +75,8 @@ func _ground(y: float, col: Color, size := 20000.0, at := Vector2.ZERO, depth :=
 func _one(id: String) -> void:
 	var plain := id.begins_with("plain:")
 	id = id.trim_prefix("plain:")
+	var side_of := id.get_slice("@", 1) if "@" in id else ""
+	id = id.get_slice("@", 0)
 	cam.fov = 50
 	_env().fog_enabled = false
 	var s := Landmarks.site(id)
@@ -85,7 +88,8 @@ func _one(id: String) -> void:
 		i.visible = node.get_child_count() == 1 or (i.get_index() == 1) == plain
 		i.set_surface_override_material(0, Landmarks._material("paint", false))
 		if i.mesh.get_surface_count() > 1: i.set_surface_override_material(1, Landmarks._material("ink", false))
-	var v: Array = VIEW.get(id, [25, 0.3, 1.0])
+	var v: Array = VIEW.get(id, [25, 0.3, 1.0]).duplicate()
+	if side_of != "": v[0] = side_of.to_float()
 	var bridge: bool = s.has("line")
 	_ground(0.0, Color("4fa3d8") if bridge else Color("8fd06a"))
 	if bridge: _road(id)
