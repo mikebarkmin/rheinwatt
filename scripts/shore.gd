@@ -9,6 +9,7 @@ const SIZE := ChunkBuilder.SIZE
 enum {RIVER, LAKE, HARBOUR, WORKS}
 const CAR := 0                     # the first of the numbers in KINDS that need more than a place
 const ROCK := 17
+const SHIPS: PackedStringArray = ["sailboat", "motorboat", "barge", "ship", "ferry"]      # see Vehicles
 ## as in tools/build_ground.py: name -> [seen up to this far, floats, colours by variant]
 const KINDS := {
 	"car": [330.0, false, ["ffffff"]],      # see Vehicles
@@ -282,11 +283,12 @@ static func _put(buf: PackedFloat32Array, what: String, p: Vector3, turn: float,
 	if what == "car":
 		Vehicles.park(buf, p, turn, absi(hash([roundi(p.x * 4.0), roundi(p.z * 4.0), variant])))
 		return
+	if what in SHIPS:
+		Vehicles.moor(buf, what, p, turn, variant)
+		return
 	var tones: Array = KINDS[what][2]
 	var size := Vector3.ONE
 	match what:
-		"sailboat", "motorboat": size = Vector3.ONE * variant / 80.0
-		"ship": size = Vector3.ONE if variant > 60 else Vector3(0.75, 0.75, 0.55)
 		"bush": size = Vector3.ONE * (0.6 + variant % 10 * 0.07)
 		"fruit": size = Vector3(1, 1, 1) * (0.8 + variant % 10 * 0.05)
 		"rock": size = Vector3.ONE * variant / 14.0
@@ -787,6 +789,9 @@ static func show(node: Node3D, data: Dictionary) -> void:
 	for what: String in shore.items:
 		if what == "car":
 			Vehicles.show(node, shore.items.car)
+			continue
+		if what in SHIPS:
+			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 90.0, KINDS[what][0])
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

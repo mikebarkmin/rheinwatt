@@ -14,6 +14,9 @@ var _codes := PackedVector2Array()
 var _hubs := PackedVector2Array()
 var _solid := PackedByteArray()        # 1: takes part in the ink line
 var _idx := PackedInt32Array()
+var above := 4.0                       # mm that a face which is not solid lies above the rest
+var middle := 0.0                      # see vehicle_ships.gd
+var coat := Color.TRANSPARENT          # paint for a car that is only cargo
 var signs := []                        # where the game writes something: [place, wide, high]
 var lift := 0.0                        # added to the height of all patches: coarse shapes need more
 var hub := Vector2.ZERO                # of what is built now, zero: does not turn
@@ -71,8 +74,8 @@ func grid(rows: Array, inside: Variant, tone: Variant, code: Variant = F, round 
 				made[key] = _verts.size()
 				_verts.append(move * (rows[k / n][k % n] as Vector3))
 				_norms.append((sums[of[k]] * sign).normalized())
-				_tones.append(c)
-				_codes.append(Vector2(what, 0.0 if solid else off * 1000.0))
+				_tones.append(c * coat if what == 0 and coat.a > 0.0 else c)
+				_codes.append(Vector2(F if what == 0 and coat.a > 0.0 else what, 0.0 if solid else off * 1000.0))
 				_hubs.append(hub)
 				_solid.append(1 if solid else 0)
 			_idx.append(made[key])
@@ -88,7 +91,7 @@ func face(p: Array, out: Vector3, tone: Color, code := F, solid := true) -> void
 		_verts.append(move * v)
 		_norms.append(nrm)
 		_tones.append(tone)
-		_codes.append(Vector2(code, 0.0 if solid else 4.0))
+		_codes.append(Vector2(code, 0.0 if solid else above))
 		_hubs.append(hub)
 		_solid.append(1 if solid else 0)
 	for i in range(1, p.size() - 1):

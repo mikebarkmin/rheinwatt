@@ -18,6 +18,8 @@
 | `scripts/trams.gd` | Tracks, wires and masts |
 | `scripts/pace_group.gd` | Other cyclists, pace targets and sprint results |
 | `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
+| `scripts/vehicles.gd`, `shaders/vehicle.gdshader`, `tools/make_vehicles.gd` | Cars, trams, buses and ships: which there are and how often. The tool draws them (`tools/vehicle_*.gd`) and writes `models/vehicles/*.res`; run it after a change of the shapes |
+| `scripts/transit_lines.gd`, `tools/build_lines.py` | Which tram and bus lines run where, for the signs on them; `city/map/lines.json`, from OpenStreetMap |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
 | `scripts/music.gd` | The music, note by note. A style needs `music/*.notes`, `music/*.json`, the kits it names, a sheet of covers and a line in `scripts/radio.gd` |

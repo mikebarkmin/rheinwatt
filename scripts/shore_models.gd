@@ -13,11 +13,6 @@ static func make(what: String, k: Furniture.Kit) -> void:
 	match what:
 		"trailer": _trailer(k)
 		"container": _container(k)
-		"sailboat": _sailboat(k)
-		"motorboat": _motorboat(k)
-		"barge": _barge(k)
-		"ship": _ship(k)
-		"ferry": _ferry(k)
 		"caravan": _caravan(k)
 		"tent": _tent(k)
 		"bush": _bush(k)
@@ -30,10 +25,6 @@ static func make(what: String, k: Furniture.Kit) -> void:
 		"scraper": _scraper(k)
 		"pylon": _pylon(k)
 		"halt": _halt(k)
-		"wake": _wake(k)
-		"tram_front": _tram(k, 1.0)
-		"tram_middle": _tram(k, 0.0)
-		"tram_back": _tram(k, -1.0)
 
 
 ## Where wires hang: across and up, in heights of the pylon.
@@ -99,26 +90,6 @@ static func _loft(k: Furniture.Kit, y0: float, y1: float, low: Vector3, high: Ve
 	k.face(b, Vector3.UP, top)
 
 
-## A ship's body: outline seen from above, wider at the deck than at the water.
-static func _hull(k: Furniture.Kit, long: float, wide: float, free: float, bow: float, tone: Color, deck: Color, blunt := 0.0) -> void:
-	var h := long / 2.0
-	var w := wide / 2.0
-	var line := [Vector2(-w * 0.86, -h), Vector2(w * 0.86, -h), Vector2(w, -h + bow * 0.5), Vector2(w, h - bow), Vector2(w * maxf(0.62, blunt), h - bow * 0.35), Vector2(w * blunt, h), Vector2(-w * blunt, h), Vector2(-w * maxf(0.62, blunt), h - bow * 0.35), Vector2(-w, h - bow), Vector2(-w, -h + bow * 0.5)]
-	if blunt == 0.0:
-		line.remove_at(6)
-	var top: Array[Vector3] = []
-	var low: Array[Vector3] = []
-	for p: Vector2 in line:
-		var rise := maxf(0.0, (p.y - h + bow) / bow) * free * 0.35
-		top.append(Vector3(p.x, free + rise, p.y))
-		low.append(Vector3(p.x * 0.86, -0.4, p.y - (0.0 if p.y < h - bow else bow * 0.18)))
-	for i in top.size():
-		var j := (i + 1) % top.size()
-		var q: Array[Vector3] = [low[i], low[j], top[j], top[i]]
-		k.face(q, Vector3(top[i].z - top[j].z, 0, top[j].x - top[i].x) * -1.0 if ((top[i] + top[j]) * Vector3(1, 0, 1)).dot(Vector3(top[i].z - top[j].z, 0, top[j].x - top[i].x)) < 0.0 else Vector3(top[i].z - top[j].z, 0, top[j].x - top[i].x), tone)
-	k.face(top, Vector3.UP, deck)
-
-
 static func _wheel(k: Furniture.Kit, x: float, z: float, r: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.disc(Transform3D(Basis(Vector3.UP, PI / 2.0 * s), Vector3(x * s, r, z)), r, 8, TYRE)
@@ -139,141 +110,6 @@ static func _container(k: Furniture.Kit) -> void:
 	for s: float in [-1.0, 1.0]:
 		for i in 10:                   # ribs
 			_box(k, s * 1.23, 0.2, -5.4 + i * 1.2, 0.05, 2.2, 0.35, Color(0.84, 0.84, 0.84))
-
-
-static func _sailboat(k: Furniture.Kit) -> void:
-	_hull(k, 8.0, 2.6, 0.85, 3.4, PALE, Color("cdb48c"))
-	_box(k, 0, -0.1, 0, 2.62, 0.28, 3.0, Color("2f5f9a"))
-	_loft(k, 0.85, 1.35, Vector3(0.8, -1.2, 1.9), Vector3(0.62, -1.0, 1.2), GLASS, PALE)
-	k.lathe(Transform3D(), [Vector2(0.07, 0.8), Vector2(0.05, 10.6), Vector2(0, 10.7)] as Array[Vector2], 5, [Color("dfe3e8")] as Array[Color])
-	k.beam(Vector3(0, 1.9, 0), Vector3(0, 1.85, -3.4), 0.1, 0.1, Color("dfe3e8"))
-	k.beam(Vector3(0, 2.02, -0.2), Vector3(0, 1.98, -3.2), 0.24, 0.24, Color("3f68a5"))      # the sail, furled
-	for l: Array in [[Vector3(0, 10.5, 0), Vector3(0, 1.0, 3.9)], [Vector3(0, 10.5, 0), Vector3(0, 0.9, -3.9)]]:
-		k.beam(l[0], l[1], 0.025, 0.025, STEEL)
-
-
-static func _motorboat(k: Furniture.Kit) -> void:
-	_hull(k, 8.0, 2.9, 1.0, 3.2, PALE, Color("d8d2c4"))
-	_box(k, 0, -0.1, -1.0, 2.92, 0.3, 4.6, Color("28466f"))
-	_loft(k, 1.0, 1.95, Vector3(1.05, -1.8, 1.7), Vector3(0.85, -1.6, 0.5), GLASS, PALE)
-	_box(k, 0, 1.95, -0.7, 1.9, 0.1, 2.4, PALE)
-	_box(k, 0, 1.0, -3.1, 1.8, 0.45, 0.6, Color("3f68a5"))
-
-
-static func _barge(k: Furniture.Kit) -> void:
-	_hull(k, 80.0, 9.5, 1.5, 9.0, Color("33424f"), Color("7d8288"), 0.55)
-	_box(k, 0, -0.1, 0, 9.0, 0.5, 66.0, Color("8c3f36"))
-	_box(k, 0, 1.5, 6.0, 7.8, 1.0, 56.0, Color("9aa29f"))
-	for i in 9:                        # hatches
-		_box(k, 0, 2.5, -19.5 + i * 6.3, 7.9, 0.16, 5.7, Color("b9beb9") if i % 2 else Color("a9b0ac"))
-	_box(k, 0, 1.5, -30.5, 7.4, 2.4, 11.0, PALE)
-	_box(k, 0, 3.9, -28.0, 5.4, 2.2, 4.6, PALE)
-	_box(k, 0, 4.7, -28.0, 5.5, 0.95, 4.7, GLASS)
-	_box(k, 0, 6.1, -28.0, 6.0, 0.18, 5.4, Color("3e6a9c"))
-	for s: float in [-1.0, 1.0]:
-		for i in 4:
-			_box(k, s * 3.72, 2.3, -26.6 - i * 2.6, 0.06, 0.8, 1.1, GLASS)
-	k.lathe(Transform3D(Basis(), Vector3(0, 0, -34.0)), [Vector2(0.08, 3.9), Vector2(0.06, 9.0), Vector2(0, 9.1)] as Array[Vector2], 5, [PALE] as Array[Color])
-	_box(k, 0, 1.6, 36.2, 2.0, 0.7, 1.6, Color("3e6a9c"))
-
-
-static func _ship(k: Furniture.Kit) -> void:
-	_hull(k, 84.0, 11.0, 1.7, 9.0, PALE, Color("c9b48f"), 0.25)
-	_box(k, 0, -0.1, -1.0, 10.2, 0.5, 70.0, Color("28466f"))
-	for deck in 2:
-		var y := 1.7 + deck * 2.8
-		var long := 66.0 - deck * 10.0
-		_box(k, 0, y, -3.0 - deck * 2.0, 10.0 - deck * 0.8, 2.6, long, PALE)
-		_box(k, 0, y + 0.7, -3.0 - deck * 2.0, 10.1 - deck * 0.8, 1.4, long - 1.6, GLASS)
-		for i in int(long / 4.0):          # posts between the windows
-			_box(k, 0, y + 0.65, -3.0 - deck * 2.0 - long / 2.0 + 2.0 + i * 4.0, 10.2 - deck * 0.8, 1.5, 0.35, PALE)
-		_box(k, 0, y + 2.6, -3.0 - deck * 2.0, 10.6 - deck * 0.8, 0.2, long + 1.0, Color("e7e3d8"))
-	_box(k, 0, 7.3, 16.0, 5.0, 2.2, 5.0, PALE)
-	_box(k, 0, 8.0, 16.0, 5.1, 1.0, 5.1, GLASS)
-	for i in 8:                        # sun shades on the top deck
-		_box(k, 2.2 * (i % 2 * 2 - 1), 9.0, -24.0 + i * 4.0, 2.6, 0.1, 2.6, Color("c8433f") if i % 3 else PALE)
-		_box(k, 2.2 * (i % 2 * 2 - 1), 7.3, -24.0 + i * 4.0, 0.08, 1.8, 0.08, STEEL)
-	k.lathe(Transform3D(Basis(), Vector3(0, 0, 40.0)), [Vector2(0.06, 1.7), Vector2(0.05, 6.4), Vector2(0, 6.5)] as Array[Vector2], 5, [PALE] as Array[Color])
-
-
-## Foam along a moving ship: two lines from the bow and the churned water behind it.
-static func _wake(k: Furniture.Kit) -> void:
-	var foam := Color("dff1fa")
-	for s: float in [-1.0, 1.0]:
-		var side: Array[Vector3] = [Vector3(s * 3.0, 0.05, 41.5), Vector3(s * 6.4, 0.05, 30.0), Vector3(s * 13.0, 0.05, -14.0), Vector3(s * 6.0, 0.05, 31.0)]
-		k.face(side, Vector3.UP, foam)
-		var tail: Array[Vector3] = [Vector3(s * 1.0, 0.05, -39.0), Vector3(s * 3.8, 0.05, -40.0), Vector3(s * 8.5, 0.05, -118.0), Vector3(s * 5.2, 0.05, -84.0)]
-		k.face(tail, Vector3.UP, foam)
-
-
-## One of the three parts of a low-floor tram, TRAM long: the driver looks out at the end `cab` (1 front, -1 back, 0 none).
-const TRAM := 9.6
-const PANE := Color("35506d")         # lit after dark, see World.tram_mat
-
-static func _tram(k: Furniture.Kit, cab: float) -> void:
-	var h := TRAM / 2.0 - 0.18
-	var red := Color("d3302f")
-	var body := func(y0: float, y1: float, w0: float, w1: float, nose0: float, nose1: float, c: Color, grow := 0.0) -> void:
-		var ring := func(y: float, w: float, nose: float) -> Array[Vector3]:
-			var a := h + grow - (nose if cab < 0.0 else 0.0)
-			var b := h + grow - (nose if cab > 0.0 else 0.0)
-			var na := 0.62 if cab < 0.0 else 1.0
-			var nb := 0.62 if cab > 0.0 else 1.0
-			return [Vector3(-w * na, y, -a), Vector3(w * na, y, -a), Vector3(w, y, -a + (1.0 if cab < 0.0 else 0.01)), Vector3(w, y, b - (1.0 if cab > 0.0 else 0.01)),
-				Vector3(w * nb, y, b), Vector3(-w * nb, y, b), Vector3(-w, y, b - (1.0 if cab > 0.0 else 0.01)), Vector3(-w, y, -a + (1.0 if cab < 0.0 else 0.01))]
-		var low: Array[Vector3] = ring.call(y0, w0, nose0)
-		var top: Array[Vector3] = ring.call(y1, w1, nose1)
-		for i in 8:
-			var j := (i + 1) % 8
-			var q: Array[Vector3] = [low[i], low[j], top[j], top[i]]
-			k.face(q, (low[i] + low[j]) * Vector3(1, 0, 1), c)
-		k.face(top, Vector3.UP, c)
-	body.call(0.22, 0.55, 1.14, 1.20, 0.10, 0.0, Color("4a505c"))
-	body.call(0.55, 1.20, 1.20, 1.20, 0.0, 0.05, PALE)
-	body.call(1.02, 1.20, 1.21, 1.21, 0.04, 0.05, red, 0.01)
-	body.call(1.20, 2.55, 1.19, 1.14, 0.05, 0.75, PANE)
-	body.call(2.55, 3.05, 1.15, 1.02, 0.72, 1.05, PALE)
-	_box(k, 0, 3.05, 0, 1.5, 0.28, TRAM * 0.5, Color("aab0b8"))
-	for s: float in [-1.0, 1.0]:
-		for i in 5:                        # posts between the windows, and two doors
-			_box(k, s * 1.165, 1.20, -3.2 + i * 1.6, 0.07, 1.36, 0.13, PALE)
-		for z: float in ([-2.4, 0.8] if cab != 0.0 else [0.0]):
-			_box(k, s * 1.17, 0.42, z, 0.08, 2.06, 1.24, red)
-			_box(k, s * 1.185, 0.95, z, 0.08, 1.38, 0.98, PANE)
-			_box(k, s * 1.19, 0.42, z, 0.09, 2.02, 0.05, DARK)
-	if cab != 0.0:
-		for s: float in [-1.0, 1.0]:
-			_box(k, s * 0.56, 0.72, cab * (h - 0.02), 0.26, 0.15, 0.10, Furniture.BULB if cab > 0.0 else Color("d8262a"))
-		_box(k, 0, 2.20, cab * (h - 0.48), 0.95, 0.24, 0.12, Color("ffcc1f"))
-	else:                                  # the pantograph
-		for s: float in [-1.0, 1.0]:
-			k.beam(Vector3(s * 0.45, 3.3, -0.9), Vector3(s * 0.30, 4.3, 0.4), 0.06, 0.06, DARK)
-			k.beam(Vector3(s * 0.30, 4.3, 0.4), Vector3(s * 0.45, 5.42, -0.4), 0.05, 0.05, DARK)
-		_box(k, 0, 5.40, -0.4, 1.7, 0.07, 0.10, DARK)
-	for e: float in [-1.0, 1.0]:           # bellows towards the next part
-		if e != cab: _box(k, 0, 0.45, e * (h + 0.12), 2.1, 2.45, 0.42, DARK)
-
-
-## The Kaiserswerth ferry: a flat deck for a few cars, ramps at both ends, the bridge on one side.
-static func _ferry(k: Furniture.Kit) -> void:
-	_box(k, 0, -0.5, 0, 9.4, 1.6, 27.0, Color("28466f"))
-	_box(k, 0, 1.02, 0, 9.2, 0.1, 27.0, Color("8b8f97"))
-	for s: float in [-1.0, 1.0]:
-		k.box(Transform3D(Basis(Vector3.RIGHT, 0.09 * s), Vector3(0, 0.78, 16.2 * s)), Vector3(6.4, 0.25, 5.6), Color("a2a6ad"))
-		_box(k, s * 4.55, 1.1, 0, 0.18, 1.0, 26.0, PALE)
-		for e: float in [-1.0, 1.0]:
-			k.beam(Vector3(3.4 * s, 1.0, 13.4 * e), Vector3(3.4 * s, 1.75, 18.4 * e), 0.14, 0.14, Color("d8302c"))
-			_box(k, s * 3.4, 1.0, 13.4 * e, 0.2, 2.6, 0.2, Color("d8302c"))
-	_box(k, 3.75, 1.1, 0, 1.5, 2.5, 9.0, PALE)
-	_box(k, 3.2, 3.6, 0, 2.9, 2.3, 3.6, PALE)
-	_box(k, 3.2, 4.4, 0, 3.0, 1.0, 3.7, GLASS)
-	_box(k, 3.2, 5.9, 0, 3.4, 0.16, 4.2, Color("28466f"))
-	k.lathe(Transform3D(Basis(), Vector3(3.2, 0, 0)), [Vector2(0.06, 6.0), Vector2(0.05, 9.0), Vector2(0, 9.1)] as Array[Vector2], 5, [PALE] as Array[Color])
-	for z: float in [-5.5, 0.5]:       # two cars wait on deck
-		var c := Color("c8433f") if z > 0.0 else Color("c3c7cf")
-		_box(k, -1.6, 1.4, z, 1.75, 0.6, 4.2, c)
-		_box(k, -1.6, 2.0, z - 0.25, 1.5, 0.5, 2.2, GLASS)
-		_box(k, -1.6, 2.5, z - 0.3, 1.4, 0.05, 1.8, c)
 
 
 static func _caravan(k: Furniture.Kit) -> void:

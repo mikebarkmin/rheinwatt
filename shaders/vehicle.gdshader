@@ -61,7 +61,7 @@ void fragment() {
 		c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
 	}
 	else if (stuff == 1) c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
-	else if (stuff == 2 || stuff == 6) {      // glass: two slanting bands of sky that glide along as one passes
+	else if (stuff == 2 || stuff == 6 || stuff == 13) {      // glass: two slanting bands of sky that glide along as one passes
 		vec3 to = normalize(eye - local);
 		float s = local.z * 0.55 + local.y * 0.75 + local.x * 0.35 + to.z * 0.9;
 		float f = fract(s * 0.8);
@@ -80,6 +80,11 @@ void fragment() {
 			float seen = (1.0 - smoothstep(-0.008, 0.008, body)) * (1.0 - gone);
 			c = mix(c, c * 0.45, seen * (1.0 - band));
 			glow = vec3(0.92, 0.80, 0.55) * on * (1.0 - 0.80 * seen) * (0.86 + 0.14 * smoothstep(0.02, 0.05, local.y - seat - 0.42));
+		}
+		if (stuff == 13) {       // cabins of a ship: some have their lamp on
+			vec2 room = floor(vec2(local.z / 3.3, local.y / 2.65) + 0.01);
+			float home = step(0.52, hash(room + vec2(sign(local.x) * 7.0, floor(luck * 40.0))));
+			glow = mix(vec3(0.95, 0.74, 0.42), vec3(0.85, 0.80, 0.66), hash(room * 1.7)) * home * inside * dark;
 		}
 		clean = true;
 	}

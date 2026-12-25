@@ -32,7 +32,6 @@ var _crowd: Array[MultiMeshInstance3D] = []
 var _spare: Array[Cyclist] = []
 var _segs := PackedInt32Array()         # where people may turn up, and how likely
 var _odds := PackedFloat32Array()
-var _tram_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
 var _here := Vector3.ZERO
 var _speed := 0.0                        # of the rider
 var _ahead := Vector2.ZERO               # the way of the rider 165 and 290 m further on
@@ -158,8 +157,6 @@ class Walker:
 func _init() -> void:
 	TransitLines.prepare()
 	_rng.randomize()
-	_tram_mat.set_shader_parameter("vertex_colors", true)
-	_tram_mat.set_shader_parameter("panes", Vector3(ShoreModels.PANE.r, ShoreModels.PANE.g, ShoreModels.PANE.b))
 	var line: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://city/map/rhine.json"))
 	for p: Array in line if line is Array else []:
 		stream.append(Vector3(p[0], p[2], p[1]))
@@ -534,14 +531,6 @@ func _new_tram() -> bool:
 	return true
 
 
-func _model(what: String, mat: Material) -> MeshInstance3D:
-	var i := MeshInstance3D.new()
-	i.mesh = Shore.mesh_of(what)
-	i.material_override = mat
-	add_child(i)
-	return i
-
-
 ## Something that comes towards the rider on the other side of the street.
 func _oncoming(far: float, good: Callable, beside: Callable, cut: float) -> Mover:
 	var s := _pick(_far_ahead if far > 200.0 else _ahead, func(x: int) -> bool: return float(good.call(x, net.sa[x], 0.0)) > 0.0 or float(good.call(x, net.sb[x], 0.0)) > 0.0)
@@ -754,10 +743,8 @@ func _update_ships() -> void:
 			if far > 1700.0: continue
 			seen[k] = true
 			if not ships.has(k):
-				ships[k] = _model("ship" if k % 5 == 2 else "barge", _tram_mat)
-				var foam := _model("wake", _tram_mat)
-				foam.reparent(ships[k], false)
-				foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ships[k] = Vehicles.ship(Vehicles.FLEET[k % Vehicles.FLEET.size()], 4.0)
+				add_child(ships[k])
 			if not loaded.has(Vector2i((Vector2(p.x, p.z) / ChunkBuilder.SIZE).floor())): p.y -= 1.2      # there the river of Horizon shows, a little lower
 			ships[k].transform = Transform3D(Basis(Vector3.UP.cross(dir), Vector3.UP, dir), p)
 	for k: int in ships.keys():
