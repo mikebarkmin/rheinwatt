@@ -266,7 +266,7 @@ func open(from: Logbook, with_zones: Dictionary, when := 0) -> void:
 	var at := 0
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		var t := Time.get_datetime_dict_from_unix_time(int(r.when) + int(Time.get_time_zone_from_system().bias) * 60)
+		var t := Logbook.wall_clock(r)
 		list.add_item("%d.%d.   %s   %s" % [t.day, t.month, UI.clock(r.seconds), _title(r)])
 		if r.when == when: at = i
 	show()
@@ -291,7 +291,7 @@ static func _title(r: Dictionary) -> String:
 
 
 func _show(r: Dictionary) -> void:
-	var t := Time.get_datetime_dict_from_unix_time(int(r.when) + int(Time.get_time_zone_from_system().bias) * 60)
+	var t := Logbook.wall_clock(r)
 	head.text = "%d.%d.%d  %d:%02d   %s" % [t.day, t.month, t.year, t.hour, t.minute, Lang.route(r.route) if r.has("route") else _title(r)]
 	var file := Logbook.file_for(r)
 	var points := Logbook.read(file) if file != "" else []

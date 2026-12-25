@@ -34,11 +34,11 @@ func open(rider: String, day: int, city := true) -> void:
 	_file = Keep.config(FILE)
 	var list := TASKS.filter(func(t: Array) -> bool: return city or not t[4])
 	task = list[posmod(hash("%s %d" % [rider, day / list.size()]) + day * 5, list.size())]      # 5 and 12, or 5 and 6, share no divisor: all of them come round
-	var last: int = _file.get_value(who, "last", 0)
+	var last: int = Keep.value(_file, who, "last", 0)
 	finished = last == day
-	streak = _file.get_value(who, "streak", 0) if day - last <= 1 else 0
-	total = _file.get_value(who, "total", 0)
-	done = _file.get_value(who, "done", 0.0) if _file.get_value(who, "day", 0) == day else 0.0
+	streak = Keep.value(_file, who, "streak", 0) if day - last <= 1 else 0
+	total = Keep.value(_file, who, "total", 0)
+	done = Keep.value(_file, who, "done", 0.0) if Keep.value(_file, who, "day", 0) == day else 0.0
 
 
 ## True in the moment in which the task is done.
