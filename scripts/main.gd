@@ -76,7 +76,7 @@ var graphics := Graphics.new()
 var album := Album.new()
 var by_hand := patient_window()
 var album_seen := 0
-var wall := Time.get_unix_time_from_system()
+var wall := Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0      # when the computer's own clock began
 var saved_ride := {}               # the last one, in short
 var patient := false               # routes load bit by bit behind a curtain, so that the window stays alive
 var loading := false
@@ -1024,9 +1024,9 @@ func _ahead() -> void:
 		finish()
 
 
-## A closed lid in the middle of a ride: the clock on the wall has gone on, the ride has not.
+## A closed lid in the middle of a ride: the clock on the wall has gone on, that of the computer has not.
 func _watch_sleep() -> void:
-	var now := Time.get_unix_time_from_system()
+	var now := Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0
 	var gone := now - wall
 	wall = now
 	if gone < 20.0 or gone > 1e8 or loading or state != State.RIDE: return
