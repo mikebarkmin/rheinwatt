@@ -3464,6 +3464,21 @@ msgstr "BILD"
 msgid "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
 msgstr "Wie weit das Land gezeichnet wird und wie fein Schatten und Kanten sind. Automatisch geht eine Stufe herunter, wenn das Bild ruckelt."
 
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "60 a second"
+msgstr "60 pro Sekunde"
+
+msgid "30 a second: cool and quiet"
+msgstr "30 pro Sekunde: kühl und leise"
+
+msgid "As many as the screen shows"
+msgstr "So viele, wie der Bildschirm zeigt"
+
+msgid "How many pictures a second are drawn while you ride. Fewer keep a laptop cooler and its fan quieter.\nIn the menu and in a pause there are always fewer."
+msgstr "Wie viele Bilder pro Sekunde beim Fahren gezeichnet werden. Weniger halten einen Laptop kühler und den Lüfter leiser.\nIm Menü und in einer Pause sind es immer weniger."
+
 msgid "Graphics"
 msgstr "Grafik"
 

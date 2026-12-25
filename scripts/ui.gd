@@ -48,6 +48,7 @@ var tab_buttons: Array[Button] = []
 var again_button := Button.new()       # the last ride once more
 var fly_button: Button
 var graphics_pick := OptionButton.new()
+var rate_pick := OptionButton.new()
 var full := CheckButton.new()
 var large := CheckButton.new()
 var first_button := Button.new()
@@ -652,6 +653,11 @@ func _build_settings_tab(col: VBoxContainer) -> void:
 		graphics_pick.set_item_metadata(-1, id)
 	graphics_pick.tooltip_text = "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
 	_line(col, "Graphics", [graphics_pick])
+	for id: String in Graphics.RATES:
+		rate_pick.add_item(Graphics.RATES[id])
+		rate_pick.set_item_metadata(-1, id)
+	rate_pick.tooltip_text = "How many pictures a second are drawn while you ride. Fewer keep a laptop cooler and its fan quieter.\nIn the menu and in a pause there are always fewer."
+	_line(col, "Pictures", [rate_pick])
 	full.text = "Full screen  (F11)"
 	large.text = "Large numbers while riding"
 	large.tooltip_text = "Power, cadence and pulse half as large again, for a screen that stands further away"
@@ -728,6 +734,11 @@ func choose_workout(id: String) -> void:
 ## Nothing of the world can be seen.
 func covered() -> bool:
 	return [progress_page, ride_page, plan_page, workout_page].any(func(p: Node) -> bool: return p.visible)
+
+
+## The land behind need not be drawn. The explorer map covers it too, but shows the line about the map data.
+func hidden_world() -> bool:
+	return covered() or explorer_page.visible
 
 
 ## A page that covers everything is open.
