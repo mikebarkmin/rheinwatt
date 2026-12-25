@@ -157,6 +157,8 @@ void fragment() {
 		stuff = c.g > c.b * 1.25 && c.g > c.r * 0.9 ? GARDEN : NONE;
 	}
 	vec2 f = max(fwidth(p), vec2(0.0005));
+	vec3 lean = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float steep = 1.0 - smoothstep(0.92, 0.95, lean.y);
 	bool green = stuff == LAWN || stuff == MEADOW || stuff == WOOD || stuff == GARDEN;
 	bool hard = what == 1 || stuff >= ASPHALT && stuff <= PLATES || stuff == BRICKS || stuff == NONE || stuff == WAVES;
 	float close = 1.0 - smoothstep(12.0, 30.0, far);
@@ -201,6 +203,12 @@ void fragment() {
 			}
 			c = mix(c, loose, min(r, 1.0));
 		}
+	} else if (what == 0 && hard && steep > 0.0 && max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)) < 0.16) {
+		// paved ground that falls away is held by a wall: courses of big stones, the joints level
+		vec3 flat_c = stuff == WAVES ? waves(spot) : made(c, stuff, p, f, far);
+		vec2 q = vec2(local.y, abs(lean.x) > abs(lean.z) ? spot.y : spot.x);
+		vec2 s = bond(q, vec2(0.55, 1.5), 0.045, max(fwidth(q), vec2(0.0005)));
+		c = mix(flat_c, mix(c, vec3(0.70, 0.67, 0.62), 0.75) * (1.0 + 0.07 * (s.y - 0.5)) * (1.0 - 0.20 * s.x), steep);
 	} else if (stuff == WAVES) c = waves(spot);
 	else if (hard) c = made(c, stuff, p, f, far);
 	else if (what == 3) {
@@ -230,8 +238,7 @@ void fragment() {
 		}
 		c = mix(c, c * vec3(0.90, 1.10, 0.75), spring * 0.35);
 	}
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float flat_on = step(0.9, up);
+	float flat_on = step(0.9, lean.y);
 	if (autumn > 0.0) {
 		if (!hard) c = mix(c, c * vec3(1.30, 0.98, 0.74), autumn * 0.5 * (1.0 - lake));
 		// fallen leaves: drifts on grass, a seam along the kerb, a few everywhere

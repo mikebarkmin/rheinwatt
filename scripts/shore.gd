@@ -511,6 +511,18 @@ static func _bank(s: Solid, sea: Dictionary, p: Vector2, q: Vector2, yp: float, 
 		return
 	if hard:                       # courses of stone below a pale edge
 		var y := maxf(yp, yq)
+		var rows := mini(int((minf(yp, yq) - 1.33 - level - 0.35) / 0.62), 10)
+		for r in rows:                      # big blocks, each row shifted against the next
+			var low := 1.33 + (r + 1) * 0.62
+			s.quad(Vector3(a.x, yp - low, a.z) + side * 0.02, Vector3(b.x, yq - low, b.z) + side * 0.02, Vector3(b.x, yq - low - 0.05, b.z) + side * 0.02, Vector3(a.x, yp - low - 0.05, a.z) + side * 0.02, side, tone.darkened(0.13))
+		var long := p.distance_to(q)
+		if long > 0.3:
+			for r in rows:
+				if hash(Vector3i(roundi(p.x * 4.0), roundi(p.y * 4.0), r)) % 100 > long * 55.0: continue
+				var m := p.lerp(q, 0.5) + out * 0.02
+				var w := (q - p) / long * 0.03
+				var high := lerpf(yp, yq, 0.5) - 1.33 - r * 0.62
+				s.quad(Vector3(m.x - w.x, high, m.y - w.y), Vector3(m.x + w.x, high, m.y + w.y), Vector3(m.x + w.x, high - 0.62, m.y + w.y), Vector3(m.x - w.x, high - 0.62, m.y - w.y), side, tone.darkened(0.13))
 		s.quad(Vector3(a.x, yp - 1.25, a.z) + side * 0.02, Vector3(b.x, yq - 1.25, b.z) + side * 0.02, Vector3(b.x, yq - 1.33, b.z) + side * 0.02, Vector3(a.x, yp - 1.33, a.z) + side * 0.02, side, tone.darkened(0.22))
 		if y - level > 0.7:
 			var up := Vector3.UP * 0.12

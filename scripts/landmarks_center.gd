@@ -633,7 +633,7 @@ static func _jaegerhof(k: Landmarks.Kit) -> void:
 
 ## The edge of the old customs quay: railing of cast iron, bollards for ships, lanterns, tables below the Gehry buildings and the
 ## crane that still stands over the way further west.
-const QUAY := [[130.0, 2833.6], [167.0, 2810.6], [182.0, 2803.4], [250.0, 2764.4], [340.0, 2710.6], [400.0, 2676.6], [440.0, 2653.4], [500.0, 2618.6], [540.0, 2596.4], [575.0, 2579.0], [582.0, 2575.4]]
+const QUAY := [[130.0, 2833.6], [167.0, 2810.6], [182.0, 2803.4], [250.0, 2764.4], [340.0, 2710.6], [400.0, 2676.6], [440.0, 2653.4], [500.0, 2618.6], [540.0, 2596.4], [575.0, 2579.0], [582.0, 2575.4], [603.0, 2564.6]]
 
 
 static func _hafen(k: Landmarks.Kit) -> void:
@@ -667,6 +667,10 @@ static func _hafen(k: Landmarks.Kit) -> void:
 				k.turned(l, [[0.16, top], [0.12, top + 0.7, IRON], [0.07, top + 0.8, IRON], [0.06, top + 3.7, IRON]], 6)
 				k.turned(l, [[0.14, top + 3.68], [0.24, top + 4.2, Furniture.BULB], [0.3, top + 4.24, IRON], [0.04, top + 4.5, IRON]], 6)
 			t += 24.0
+		if i > 6: _facing(k, a - o, b - o, -inn, top, 28.9 - base, [4.7, 5.4, 6.4][clampi(i - 7, 0, 2)], i)
+		if i == 7: _plate(k, _up(a - o - inn * 0.4, top - 0.06), _up(a - o - inn * 4.7, 28.9 - base), _up(a - o + inn * 3.4, 28.9 - base), _up(a - o + inn * 3.4, top - 0.06), -u, Color("a59a86"))
+		if i == QUAY.size() - 2:             # the end of the wall by the stairs
+			_plate(k, _up(b - o - inn * 0.4, top - 0.06), _up(b - o - inn * 6.4, 28.9 - base), _up(b - o + inn * 3.4, 28.9 - base), _up(b - o + inn * 3.4, top - 0.06), u, Color("a59a86"))
 		gone += long
 	# tables below the white and the shining building
 	var d := Vector2(0.876, -0.482)
@@ -675,6 +679,37 @@ static func _hafen(k: Landmarks.Kit) -> void:
 			var p: Vector2 = row[0] + d * i * 4.6
 			_shade(k, p - o, _land(p, 36.0) - base, d, Color("e9e2d2") if i % 2 else Color("b8323a"))
 	_crane(k, Vector2(183.7, 2806.8) - o, 35.75 - base, Vector2(0.88, -0.475))
+
+
+## The sloping wall of a quay in courses of stone, and a strip of slabs behind its edge. out: to the water; foot: metres it stands out below.
+static func _facing(k: Landmarks.Kit, a: Vector2, b: Vector2, out: Vector2, top: float, low: float, foot: float, luck: int) -> void:
+	var tone := Color("b4a994")
+	var slab := Color("c3bcae")
+	k.quad(_up(a - out * 3.4, top - 0.06), _up(b - out * 3.4, top - 0.06), _up(b + out * 0.4, top - 0.06), _up(a + out * 0.4, top - 0.06), slab, false)
+	k.quad(_up(a + out * 0.4, top - 0.06), _up(b + out * 0.4, top - 0.06), _up(b - out * 3.4, top - 0.06), _up(a - out * 3.4, top - 0.06), slab, false)
+	var rows := 9 if k.fine else 3
+	var long := a.distance_to(b)
+	for r in rows:
+		var y0 := lerpf(top - 0.1, low, float(r) / rows)
+		var y1 := lerpf(top - 0.1, low, float(r + 1) / rows)
+		var d0 := lerpf(0.4, foot, float(r) / rows)
+		var d1 := lerpf(0.4, foot, float(r + 1) / rows)
+		var col := tone.darkened(0.03 * ((r * 7 + luck) % 4) + (0.22 if r >= rows - 2 and k.fine else 0.0))       # dark where the high water stands
+		_plate(k, _up(a + out * d0, y0), _up(b + out * d0, y0), _up(b + out * d1, y1), _up(a + out * d1, y1), out, col)
+		if not k.fine: continue
+		var up := out * 0.03
+		_plate(k, _up(a + out * d0 + up, y0), _up(b + out * d0 + up, y0), _up(b + out * (d0 + 0.05) + up, y0 - 0.08), _up(a + out * (d0 + 0.05) + up, y0 - 0.08), out, tone.darkened(0.32))
+		var t := 1.1 + fmod(r * 1.7, 3.4)
+		while t < long - 0.3:                  # a joint here and there
+			var q := a.lerp(b, t / long)
+			var w := (b - a) / long * 0.07
+			_plate(k, _up(q + out * d0 + up, y0), _up(q + w + out * d0 + up, y0), _up(q + w + out * d1 + up, y1), _up(q + out * d1 + up, y1), out, tone.darkened(0.26))
+			t += 3.4 + fmod(t * 0.7, 1.9)
+
+
+static func _plate(k: Landmarks.Kit, a: Vector3, b: Vector3, c: Vector3, e: Vector3, out: Vector2, col: Color) -> void:
+	if (b - a).cross(c - a).dot(_up(out, 0.5)) < 0.0: k.quad(a, e, c, b, col, false)
+	else: k.quad(a, b, c, e, col, false)
 
 
 ## An old portal crane; people ride through between its legs. d: along the quay.
