@@ -174,7 +174,7 @@ func _lane(net: Streets, p: Vector2, life: Life) -> Life.Path:
 	if best < 0: return null
 	var good := func(s: int, _n: int, turn: float) -> float:
 		return 0.0 if net.sride[s] == 0 or net.has_flag(s, Streets.TUNNEL) else (4.0 - turn) * (1.0 if net.kind[net.sway[s]] <= 14 else 0.3)
-	return Life.Path.new(net, best, net.sa[best], good, func(s: int, forth: bool) -> Array: return life._pavement(s, forth, 1.0, 0.3), 1.0)
+	return Life.Path.new(net, best, net.sa[best], good, func(s: int, forth: bool) -> Array: return life.crowd._pavement(s, forth, 1.0, 0.3), 1.0)
 
 
 ## On the land, towards the nearest street if `turn`.

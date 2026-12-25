@@ -3299,3 +3299,5 @@ msgstr "Bis 2006 hieß sie einfach Südbrücke."
 
 msgid "From 1936, and protected as a monument."
 msgstr "Von 1936 und unter Denkmalschutz."
+msgid "Not in service"
+msgstr "Betriebsfahrt"

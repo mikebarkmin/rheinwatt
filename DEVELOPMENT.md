@@ -23,6 +23,8 @@
 | `scripts/ambience.gd` | What one hears of a place: voices, bells, animals, horns |
 | `scripts/posters.gd` | Covers of the own bands on advertising columns and stop shelters |
 | `scripts/goods.gd`, `tools/build_life.py` | Café terraces, stalls, bicycles, scooters; the tool chooses their places and those of the animals, writes `city/map/life.json` |
+| `scripts/vehicles.gd`, `shaders/vehicle.gdshader`, `tools/make_vehicles.gd` | Cars, trams, buses and ships: which there are and how often. The tool draws them (`tools/vehicle_*.gd`) and writes `models/vehicles/*.res`; run it after a change of the shapes |
+| `scripts/transit_lines.gd`, `tools/build_lines.py` | Which tram and bus lines run where, for the signs on them; `city/map/lines.json`, from OpenStreetMap |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
 | `scripts/music.gd` | The music, note by note. A style needs `music/*.notes`, `music/*.json`, the kits it names, a sheet of covers and a line in `scripts/radio.gd` |

@@ -6,6 +6,7 @@ class_name Life extends Node3D
 const RAILS := [21, 22]
 const MOST := Crowd.WALKING + Crowd.STILL      # people at the same time
 const TRAM_LONG := 28.8
+const BUSES := 0.3                      # so often it is a bus instead of a car, where a bus line runs
 
 var net: Streets
 var trams: Array[Mover] = []
@@ -31,9 +32,6 @@ var _rng := RandomNumberGenerator.new()
 var _wait := {tram = 1.0, car = 25.0, bike = 14.0, way = 0.0}
 var _clock := 0.0
 var _spare: Array[Cyclist] = []
-var _tram_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
-var _trim_mat := Cyclist.cel(Color.WHITE, 0.0, 1.6)
-var _paints := {}
 var _here := Vector3.ZERO
 var _speed := 0.0                        # of the rider
 var _ahead := Vector2.ZERO               # the way of the rider 165 and 290 m further on
@@ -132,15 +130,19 @@ class Mover:
 	var rung := false
 	var gone := false
 	var dodge := Vector2.ZERO           # a cyclist leaves the line to give the rider room
+	var brake := 0.0                    # how brightly its brake lamps shine
+	var wide := 1.75                    # metres it keeps from the way of the rider
+	var long := 4.4
+	var line := []                      # of a tram or a bus, see TransitLines
+	var halt := INF                     # where along its path the next stop is
+	var seen := 0.0                     # so far it has looked for stops
+	var stood := 0.0                    # seconds it has been there
 	var lead := -1.0                    # metres its tail keeps ahead of the rider while it is chased, below 0: rides as it likes
 
 
 func _init() -> void:
+	TransitLines.prepare()
 	_rng.randomize()
-	_tram_mat.set_shader_parameter("vertex_colors", true)
-	_tram_mat.set_shader_parameter("panes", Vector3(ShoreModels.PANE.r, ShoreModels.PANE.g, ShoreModels.PANE.b))
-	_trim_mat.set_shader_parameter("vertex_colors", true)
-	_trim_mat.set_shader_parameter("panes", Vector3(1.0, 0.984, 0.878))          # the headlamps
 	var line: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://city/map/rhine.json"))
 	for p: Array in line if line is Array else []:
 		stream.append(Vector3(p[0], p[2], p[1]))
@@ -212,7 +214,7 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 	if moving and _wait.bike <= 0.0:
 		_wait.bike = _rng.randf_range(25.0, 70.0) * (3.0 if night else 1.0) if bikes.size() < 2 and _new_bike() else 2.0
 	for m in trams: _drive(m, dt, 2.3, TRAM_LONG, 420.0)
-	for m in cars: _drive(m, dt, 1.75, 4.4, 330.0)
+	for m in cars: _drive(m, dt, m.wide, m.long, 330.0)
 	for m in bikes: _drive(m, dt, 0.95, 1.7, 220.0)
 	for list: Array[Mover] in [trams, cars, bikes]:
 		for i in range(list.size() - 1, -1, -1):
@@ -274,9 +276,45 @@ func hunt_tram(route: Route, d: float, gap: float) -> Mover:
 	m.s = TRAM_LONG
 	m.top = 10.0
 	m.lead = gap
-	for what: String in ["tram_front", "tram_middle", "tram_back"]: m.parts.append(_model(what, _tram_mat))
-	trams.append(m)
+	_join(m)
 	return m
+
+
+## Gives a tram its three parts and the line that runs on these rails.
+func _join(m: Mover) -> void:
+	m.line = TransitLines.along(_places(m.path, 20.0, 220.0), false, _rng.randf())
+	m.seen = m.s + 25.0
+	m.long = TRAM_LONG
+	for part: String in ["_front", "_middle", "_back"]:
+		var i := Vehicles.node(("tram" if TransitLines.low_floor(m.line) else "rail") + part)
+		if part != "_middle": Vehicles.sign(i, str(m.line[0]) if m.line else "", str(m.line[1]) if m.line else Lang.t("Not in service"))
+		if m.line.is_empty(): (i.material_override as ShaderMaterial).set_shader_parameter("seat", -9.0)      # nobody on board
+		if part == "_front": Vehicles.beam(i, "tram" if TransitLines.low_floor(m.line) else "rail")
+		m.parts.append(i)
+		add_child(i)
+	trams.append(m)
+
+
+static func _places(path: Path, from: float, to: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for x in range(int(from), int(minf(to, path.cum[-1])), 20):
+		var p := path.at(x)
+		out.append(Vector2(p.x, p.z))
+	return out
+
+
+## Looks for stops on the way ahead: the pole of a tram stop beside the rails, that of a bus stop on the right.
+func _look_for_stop(m: Mover, bus: bool) -> void:
+	var things := Things.shared()
+	while things and m.halt == INF and m.seen < minf(m.s + 55.0, m.path.cum[-1] - 8.0):
+		m.seen += 2.0
+		var p := m.path.at(m.seen)
+		var on := m.path.at(m.seen + 1.0) - m.path.at(m.seen - 1.0)
+		var u := Vector2(on.x, on.z).normalized()
+		for q in things.stops(Vector2(p.x, p.z), 8.0, 3 if bus else 4):
+			var to := q - Vector2(p.x, p.z)
+			var side := to.dot(Vector2(-u.y, u.x))
+			if absf(to.dot(u)) <= 1.0 and side < 5.5 and side > (0.0 if bus else -5.5): m.halt = m.seen + 1.0
 
 
 ## Metres from the rider to its tail, along its way. INF once the ways part.
@@ -307,24 +345,36 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 	var end := m.path.cum[-1] - m.s
 	if m.lead >= 0.0: room = INF
 	if not m.path.open: room = minf(room, end)
+	var stops := m.line.size() > 0 and m.lead < 0.0
+	if stops: _look_for_stop(m, long != TRAM_LONG)
+	if m.halt < INF:
+		if not stops or m.stood > 9.0:
+			m.seen = m.halt + 40.0
+			m.halt = INF
+			m.stood = 0.0
+		else:
+			room = minf(room, maxf(m.halt - m.s - 0.4, 0.0))
+			if m.speed < 0.3 and m.halt - m.s < 1.5: m.stood += dt
 	var goal := minf(m.top, sqrt(3.0 * room)) if room < INF else m.top
 	# slower round corners
 	var bend := absf(angle_difference(m.path.pose(m.s, 2.0).basis.get_euler().y, m.path.pose(m.s + 9.0, 2.0).basis.get_euler().y))
 	goal = minf(goal, lerpf(m.top, 3.0, clampf(bend / 1.2, 0.0, 1.0)))
+	m.brake = move_toward(m.brake, 1.0 if goal < m.speed - 0.05 or m.speed < 0.3 else 0.0, dt * 5.0)
 	if m.lead < 0.0: m.speed = move_toward(m.speed, goal, dt * (1.0 if goal > m.speed else 2.6))
-	m.held = m.held + dt if m.speed < 0.3 else 0.0
+	m.held = m.held + dt if m.speed < 0.3 and m.stood == 0.0 else 0.0
 	m.s += m.speed * dt
 	var p := m.path.at(m.s)
 	var near := Vector2(p.x - _here.x, p.z - _here.z).length()
 	m.gone = near > far or m.held > 12.0 and near > 60.0 or m.held > 30.0 or not m.path.open and end < 1.0
 	if long == TRAM_LONG:
 		for i in 3:
-			var c := m.s - (i + 0.5) * ShoreModels.TRAM
-			var a := m.path.at(c - ShoreModels.TRAM * 0.36)
-			var b := m.path.at(c + ShoreModels.TRAM * 0.36)
+			var c := m.s - (i + 0.5) * Vehicles.TRAM
+			var a := m.path.at(c - Vehicles.TRAM * 0.36)
+			var b := m.path.at(c + Vehicles.TRAM * 0.36)
 			var z := (b - a).normalized()
 			var x := Vector3.UP.cross(z).normalized()
 			m.parts[i].transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0)
+			Vehicles.drive(m.parts[i], m.s / 0.32, 1.0, m.brake)
 			if not _way.is_empty() and Vector2(_way[mini(3, _way.size() - 1)].x - m.parts[i].position.x, _way[mini(3, _way.size() - 1)].z - m.parts[i].position.z).length() < 1.3: m.gone = true
 	elif m.parts[0] is Cyclist:
 		var c: Cyclist = m.parts[0]
@@ -341,7 +391,8 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 		c.position += Vector3(m.dodge.x, 0, m.dodge.y)
 		if near < 90.0: c.pose(fmod(m.s / 5.2, 1.0) * TAU, fmod(m.s / 0.34, TAU))
 	else:
-		m.parts[0].transform = m.path.pose(m.s - 0.5, 1.7, 1.0)
+		m.parts[0].transform = m.path.pose(m.s - long / 2.0 + 1.7, long * 0.38, 1.0).rotated_local(Vector3.RIGHT, m.brake * minf(m.speed, 4.0) * 0.004)
+		Vehicles.drive(m.parts[0], m.s / (0.33 if m.line.is_empty() else 0.48), 1.0, m.brake)
 	if sound == null: return
 	if not m.heard and near < 32.0 and not m.parts[0] is Cyclist:
 		m.heard = true
@@ -424,18 +475,9 @@ func _new_tram() -> bool:
 	for t in trams:
 		if t.path.at(t.s).distance_to(m.path.at(m.s)) < 120.0: return false
 	if _off_way(m.path.at(m.s)) < 20.0: return false
-	for what: String in ["tram_front", "tram_middle", "tram_back"]: m.parts.append(_model(what, _tram_mat))
-	trams.append(m)
+	_join(m)
 	_wait.tram = _rng.randf_range(14.0, 45.0) * (2.0 if night else 1.0)
 	return true
-
-
-func _model(what: String, mat: Material) -> MeshInstance3D:
-	var i := MeshInstance3D.new()
-	i.mesh = Shore.mesh_of(what)
-	i.material_override = mat
-	add_child(i)
-	return i
 
 
 ## Something that comes towards the rider on the other side of the street.
@@ -461,14 +503,21 @@ func _new_car() -> bool:
 	m.top = 11.0 if net.kind[net.sway[m.path.seg]] < 5 else 7.5
 	m.speed = m.top
 	m.s = 1.0
-	var tone: String = Shore.KINDS.car[2][_rng.randi() % Shore.KINDS.car[2].size()]
-	if not _paints.has(tone):
-		_paints[tone] = Cyclist.cel(Color(tone), 0.0, 1.6)
-		_paints[tone].set_shader_parameter("vertex_colors", true)
-	var body := _model("car", _paints[tone])
-	var trim := _model("trim", _trim_mat)
-	trim.reparent(body, false)
-	m.parts.append(body)
+	var line := TransitLines.along(_places(m.path, 0.0, 120.0), true, _rng.randf()) if _rng.randf() < BUSES else []
+	if line:
+		m.line = line
+		m.long = 12.0
+		m.wide = 2.2
+		m.s = 6.0
+		m.top = minf(m.top, 9.5)
+		m.parts.append(Vehicles.node("bus"))
+		Vehicles.beam(m.parts[0], "bus")
+		Vehicles.sign(m.parts[0], line[0], line[1])
+	else:
+		var car := Vehicles.pick(_rng.randi_range(0, 99999), true)
+		m.parts.append(Vehicles.node(car[0], car[1]))
+		Vehicles.beam(m.parts[0], car[0])
+	add_child(m.parts[0])
 	cars.append(m)
 	return true
 
@@ -532,10 +581,8 @@ func _update_ships() -> void:
 			if far > 1700.0: continue
 			seen[k] = true
 			if not ships.has(k):
-				ships[k] = _model("ship" if k % 5 == 2 else "barge", _tram_mat)
-				var foam := _model("wake", _tram_mat)
-				foam.reparent(ships[k], false)
-				foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ships[k] = Vehicles.ship(Vehicles.FLEET[k % Vehicles.FLEET.size()], 4.0)
+				add_child(ships[k])
 			if not loaded.has(Vector2i((Vector2(p.x, p.z) / ChunkBuilder.SIZE).floor())): p.y -= 1.2      # there the river of Horizon shows, a little lower
 			ships[k].transform = Transform3D(Basis(Vector3.UP.cross(dir), Vector3.UP, dir), p)
 	for k: int in ships.keys():

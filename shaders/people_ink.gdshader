@@ -12,7 +12,7 @@ void vertex() {
 		vec3 m = posed(w, pressed(w, UV2, VERTEX) + NORMAL * 0.004, bone) - p;
 		vec4 v = MODELVIEW_MATRIX * vec4(p, 1.0);
 		vec4 c = PROJECTION_MATRIX * v;
-		vec2 n = normalize((MODELVIEW_NORMAL_MATRIX * m).xy + vec2(1e-5));
+		vec2 n = normalize((MODELVIEW_NORMAL_MATRIX * m).xy + vec2(1e-5)) * vec2(1.0, sign(PROJECTION_MATRIX[1][1]));
 		c.xy += n * (bone == 5 ? 1.0 : 1.5) * clamp(14.0 / max(-v.z, 0.1), 0.3, 1.0) * 2.0 / vec2(720.0 * VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 720.0) * c.w;
 		POSITION = c;
 	}

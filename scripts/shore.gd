@@ -9,9 +9,10 @@ const SIZE := ChunkBuilder.SIZE
 enum {RIVER, LAKE, HARBOUR, WORKS}
 const CAR := 0                     # the first of the numbers in KINDS that need more than a place
 const ROCK := 17
+const SHIPS: PackedStringArray = ["sailboat", "motorboat", "barge", "ship", "ferry"]      # see Vehicles
 ## as in tools/build_ground.py: name -> [seen up to this far, floats, colours by variant]
 const KINDS := {
-	"car": [230.0, false, ["f1f2f4", "e8eaee", "c3c7cf", "9da3ae", "8b919d", "5d6470", "3d434f", "2f3440", "2c4f86", "3f73b5", "a8323a", "c8433f", "f4f5f6", "b7bbc4", "6d7480", "77805c", "d9b25a", "34557a"]],
+	"car": [330.0, false, ["ffffff"]],      # see Vehicles
 	"trailer": [420.0, false, ["eef0f3", "dfe3ea", "4f79b8", "c9483f", "f2f2ef", "5c9a63", "e9e4d6", "d98a3a", "b6bcc8", "eef0f3", "3f5f92", "dcdfe4"]],
 	"container": [420.0, false, ["b8473a", "3b6ea8", "4b8c5a", "d8863a", "8e96a3", "2f4f7d", "c9b24a", "a33f48", "e6e6e2", "5f7f93", "7d4a3c", "3f8c93"]],
 	"sailboat": [420.0, true, ["ffffff"]],
@@ -33,7 +34,6 @@ const KINDS := {
 	"pylon": [0.0, false, ["ffffff"]],
 	"halt": [260.0, false, ["ffffff"]],
 	"shrub": [150.0, false, ["3f8f45", "4a9b48", "57a84a", "358246", "4f9450"]],
-	"trim": [160.0, false, ["ffffff"]],      # what is not painted on a car, see show()
 	"bloom": [120.0, false, ["ffe838", "a48df0", "ff6fa8"]],
 	"sunflower": [170.0, false, ["ffffff"]],
 }
@@ -280,11 +280,15 @@ static func build(ground: Dictionary, sea: Dictionary, found: Dictionary, base: 
 
 ## Appends one coloured MultiMesh transform.
 static func _put(buf: PackedFloat32Array, what: String, p: Vector3, turn: float, variant: int) -> void:
+	if what == "car":
+		Vehicles.park(buf, p, turn, absi(hash([roundi(p.x * 4.0), roundi(p.z * 4.0), variant])))
+		return
+	if what in SHIPS:
+		Vehicles.moor(buf, what, p, turn, variant)
+		return
 	var tones: Array = KINDS[what][2]
 	var size := Vector3.ONE
 	match what:
-		"sailboat", "motorboat": size = Vector3.ONE * variant / 80.0
-		"ship": size = Vector3.ONE if variant > 60 else Vector3(0.75, 0.75, 0.55)
 		"bush": size = Vector3.ONE * (0.6 + variant % 10 * 0.07)
 		"fruit": size = Vector3(1, 1, 1) * (0.8 + variant % 10 * 0.05)
 		"rock": size = Vector3.ONE * variant / 14.0
@@ -295,7 +299,6 @@ static func _put(buf: PackedFloat32Array, what: String, p: Vector3, turn: float,
 		"bloom", "sunflower": size = Vector3.ONE * (0.85 + absf(sin(p.x * 7.0 + p.z * 3.0)) * 0.35)
 		"halt": p.y += variant / 100.0
 		"scraper": size = Vector3(1, 1, variant)
-		"car": size = Vector3(1, [1.0, 0.96, 1.1, 1.02, 1.16][variant % 5], [1.0, 0.92, 1.04][variant % 3])
 	var c := cos(turn)
 	var n := sin(turn)
 	var tone := Color(str(tones[variant % tones.size()]))
@@ -783,13 +786,13 @@ static func show(node: Node3D, data: Dictionary) -> void:
 		if x[1] != _solid or is_same(x[0], shore.thin):
 			i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(i)
-	if shore.items.has("car") and not shore.items.has("trim"):
-		var trim: PackedFloat32Array = shore.items.car.duplicate()
-		for k in range(12, trim.size(), 16):
-			for c in 3:
-				trim[k + c] = 1.0
-		shore.items.trim = trim
 	for what: String in shore.items:
+		if what == "car":
+			Vehicles.show(node, shore.items.car)
+			continue
+		if what in SHIPS:
+			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 90.0, KINDS[what][0])
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -801,7 +804,7 @@ static func show(node: Node3D, data: Dictionary) -> void:
 		i.multimesh = mm
 		i.material_override = _things if what not in ["bloom", "sunflower"] else _solid      # ink would swallow thin leaves
 		i.visibility_range_end = KINDS[what][0]
-		if what in ["trim", "rock", "bush", "shrub", "bloom", "sunflower", "container", "trailer"]:
+		if what in ["rock", "bush", "shrub", "bloom", "sunflower", "container", "trailer"]:
 			i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(i)
 
