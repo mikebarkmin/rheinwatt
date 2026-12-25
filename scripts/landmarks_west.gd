@@ -12,6 +12,7 @@ class_name LandmarksWest extends RefCounted
 ##   philippus         mesh and a photo.     maria_hilfe   mesh with its photo textures.
 ##   heerdt_water_tower   mesh and photos.
 ##   boehler_tower, boehler_bunker, boehler_chimney   plans and heights from the survey, looks from photos; height of the storeys estimated.
+##   boehler_boilers   ground plan from the survey, its parts from the aerial photo and photos; heights of the parts estimated. xmas_boehler: the star of light on the green.
 ##   myriameterstein   photos, size estimated; seven metres north of its place, on the level ground beside the path.
 ##   heiligenhaus      plan from the survey, everything else after photos; steps down to the door left out.
 ##   weisser_turm, friedhof_heerdt, moschee   mesh with its photo textures, the door of the chapel after a photo; aerials and ladder of the tower guessed.
@@ -29,6 +30,8 @@ const SITES := {
 	boehler_tower = {at = [51.245242, 6.713172], base = 34.15, far = true, reach = 7.5, tall = 37.6},
 	boehler_bunker = {at = [51.245561, 6.714142], base = 34.15, far = true, reach = 33.0, tall = 27.0},
 	boehler_chimney = {at = [51.244514, 6.714568], base = 34.2, far = true, reach = 3.4, tall = 81.6},
+	boehler_boilers = {at = [51.244471, 6.714858], base = 34.1, far = true, reach = 41.0, tall = 31.2},
+	xmas_boehler = {bare = true, season = "christmas", at = [51.244951, 6.715281], base = 34.1, far = false, reach = 3.6, tall = 6.6, clear = [[0.0, 0.0, 3.0]]},
 	myriameterstein = {bare = true, at = [51.252372, 6.751535], base = 34.46, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
 	heiligenhaus = {at = [51.227195, 6.752707], base = 34.85, far = false, reach = 5.2, tall = 4.55, clear = [[0.0, 0.0, 4.2]]},
 	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
@@ -55,6 +58,7 @@ const PLAN := {
 	boehler_tower = {tower = [5.7, -0.35, 0.3, 5.65, -5.7, 0.35, -0.3, -5.65], porch = [5.0, 0.4, 6.8, 2.0, 2.7, 6.7, 0.9, 5.1]},
 	boehler_bunker = {wing = [-32.1, -22.1, -23.0, -31.8, 1.3, -11.0, -8.8, -0.6], porch = [1.3, -11.0, 5.0, -7.9, 8.7, 0.8, 10.6, 4.1, 5.3, 10.1, 1.4, 6.6, -4.0, 5.0, -8.8, -0.6],
 		cone = [6.8, 0.0, 4.8, 4.8, 0.0, 6.8, -4.8, 4.8, -6.8, 0.0, -4.8, -4.8, 0.0, -6.8, 4.8, -4.8]},
+	boehler_boilers = {house = [14.8, -35.11, 33.37, -18.39, -14.8, 35.11, -33.37, 18.39, -7.68, -10.15, -9.91, -12.15, -4.83, -17.8, -2.6, -15.79]},
 	boehler_chimney = {shaft = [3.1, 0.0, 0.0, 3.1, -3.1, 0.0, 0.0, -3.1]},
 	heiligenhaus = {house = [-2.0, 0.9, -1.3, -2.1, 1.5, -1.5, 2.4, -0.5, 2.2, 1.0, 0.9, 1.6]},
 	weisser_turm = {tower = [3.0, 0.0, 1.99, 2.39, -0.45, 3.4, -2.89, 2.39, -3.9, 0.0, -2.89, -2.49, -0.45, -3.5, 1.99, -2.49]},
@@ -784,6 +788,187 @@ static func _boehler_chimney(k: Landmarks.Kit) -> void:
 		steps.append_array([[r, y, brick], [r + 0.07, y, Color("4d4a50")], [r + 0.07, y + 0.25, Color("4d4a50")], [r, y + 0.25, brick]])
 	steps.append_array([[2.0, 79.4, brick], [2.35, 79.9, brick.darkened(0.2)], [2.35, 81.2, brick.darkened(0.2)], [2.1, 81.6, brick.darkened(0.3)], [1.5, 81.6, brick.darkened(0.3)], [1.4, 80.6, Color("2a2a30")], [0.02, 80.6, Color("2a2a30")]])
 	k.turned(Vector2.ZERO, steps, 18)
+	_chimney_words(k)
+
+
+## Blue letters of light down the chimney of Areal Böhler, towards the green. Strokes in a box 1 wide and 1 high.
+const GLYPHS := {
+	"A": [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.2, 0.34, 0.8, 0.34]], "E": [[0, 0, 0, 1], [0, 1, 0.9, 1], [0, 0.52, 0.75, 0.52], [0, 0, 0.9, 0]],
+	"R": [[0, 0, 0, 1], [0, 1, 0.72, 1], [0.72, 1, 0.95, 0.84], [0.95, 0.84, 0.95, 0.66], [0.95, 0.66, 0.72, 0.5], [0.72, 0.5, 0, 0.5], [0.5, 0.5, 1, 0]],
+	"L": [[0, 0, 0, 1], [0, 0, 0.9, 0]], "H": [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]],
+	"B": [[0, 0, 0, 1], [0, 1, 0.7, 1], [0.7, 1, 0.9, 0.86], [0.9, 0.86, 0.9, 0.66], [0.9, 0.66, 0.7, 0.52], [0, 0.52, 0.7, 0.52], [0.7, 0.52, 0.98, 0.38], [0.98, 0.38, 0.98, 0.14], [0.98, 0.14, 0.7, 0], [0.7, 0, 0, 0]],
+	"Ö": [[0.3, 0, 0, 0.25], [0, 0.25, 0, 0.75], [0, 0.75, 0.3, 1], [0.3, 1, 0.7, 1], [0.7, 1, 1, 0.75], [1, 0.75, 1, 0.25], [1, 0.25, 0.7, 0], [0.7, 0, 0.3, 0], [0.24, 1.24, 0.3, 1.24], [0.7, 1.24, 0.76, 1.24]]}
+const BLUE := Color("2f6bff")            # shines blue after dark, see cel.gdshader
+const LIT := Color("3f5a86")             # panes with light behind them after dark
+static var _glow: ShaderMaterial
+const GREEN_SIDE := Vector2(0.669, -0.743)
+
+
+## [middle of each letter on the chimney, letter]
+static func chimney_letters() -> Array:
+	var out := []
+	var word := "AREAL BÖHLER"
+	for i in word.length():
+		var y := 66.0 - i * 2.95
+		if word[i] != " ": out.append([_v(GREEN_SIDE * (lerpf(3.05, 1.95, (y - 3.2) / 78.0) + 0.3), y), word[i]])
+	return out
+
+
+static func _chimney_words(k: Landmarks.Kit) -> void:
+	var x := Vector3(GREEN_SIDE.y, 0, -GREEN_SIDE.x)
+	var f := _v(GREEN_SIDE, 0.0)
+	for l: Array in chimney_letters():
+		var mid: Vector3 = l[0]
+		if not k.fine: k.bar(mid - Vector3.UP * 0.9, mid + Vector3.UP * 0.9, 1.1, 0.12, BLUE, false)
+		else:
+			for e: Array in GLYPHS[l[1]]:
+				var a := mid + x * ((float(e[0]) - 0.5) * 1.45) + Vector3.UP * ((float(e[1]) - 0.5) * 2.0)
+				var b := mid + x * ((float(e[2]) - 0.5) * 1.45) + Vector3.UP * ((float(e[3]) - 0.5) * 2.0)
+				var t := (b - a).normalized() * 0.2
+				var n := t.cross(f)
+				_face(k, a - t - n, b + t - n, b + t + n, a - t + n, f, BLUE, false)
+
+
+## Light that hangs in the air after dark: blue around the letters on the chimney, warm on the piers of the boiler house.
+static func glow(id: String) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var x := Vector3(GREEN_SIDE.y, 0, -GREEN_SIDE.x)
+	var spots := []                        # [middle, half width, half height, colour]
+	if id == "boehler_chimney":
+		for l: Array in chimney_letters(): spots.append([(l[0] as Vector3) + _v(GREEN_SIDE * 0.15, 0.0), 3.4, 3.6, Color(0.02, 0.13, 0.95)])
+	else:
+		for i in 6: spots.append([_v(GREEN_SIDE * 36.45 + Vector2(-GREEN_SIDE.y, GREEN_SIDE.x) * (i * 3.32 - 12.0), 3.4), 1.5, 5.2, Color(0.85, 0.42, 0.12)])
+	for e: Array in spots:
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			st.set_uv(c)
+			st.set_color(e[3])
+			st.add_vertex((e[0] as Vector3) + x * c.x * float(e[1]) + Vector3.UP * c.y * float(e[2]))
+	var m := MeshInstance3D.new()
+	m.name = "glow"
+	m.mesh = st.commit()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _glow:
+		_glow = ShaderMaterial.new()
+		_glow.shader = Shader.new()
+		_glow.shader.code = "shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
+global uniform float lamps;
+global uniform float haze_air;
+void fragment() {
+	float a = max(1.0 - length(UV), 0.0);
+	ALBEDO = COLOR.rgb;
+	ALPHA = a * a * 0.6 * lamps * exp(VERTEX.z / haze_air);
+}
+"
+	m.material_override = _glow
+	return m
+
+
+## The old boiler house of the steelworks beside the chimney: a gabled hall towards the green, a tower with a red roof, a long red-roofed wing.
+static func _boehler_boilers(k: Landmarks.Kit) -> void:
+	var brick := Color("8f5140")
+	var ochre := Color("ab9a72")
+	var block := Color("a9a694")           # walls of glass blocks
+	var ledge := Color("a6a49e")
+	var slate := Color("6d6c6b")
+	var red := Color("c4603f")
+	var f := GREEN_SIDE                    # towards the green
+	var s := Vector2(-f.y, f.x)            # to the left when looking at the front
+	var at := func(u: float, v: float) -> Vector2: return s * (v - 12.5) - f * (u - 36.0)
+	var body := {wall = brick}
+	# hall with the gable, flat wing beside it
+	k.gable(at.call(9.0, 8.75), f, 9.0, 8.75, -0.6, 10.8, 16.2, body, slate, 0.0, 0.0, 0.45)
+	k.prism(Landmarks._rect(at.call(9.0, 21.2), f, 9.0, 3.8), -0.6, 11.9, body, slate)
+	k.box(at.call(8.9, 21.25), f, 9.3, 4.0, 10.7, 11.05, ledge)
+	k.box(at.call(8.9, 21.25), f, 9.08, 3.85, 11.8, 12.0, ledge, false)
+	# red-roofed wing: walls, a skirt of tiles, a band of windows, the roof
+	var w: Vector2 = at.call(43.5, 18.0)
+	k.prism(Landmarks._rect(w, f, 16.5, 7.0), -0.6, 13.2, body, NONE)
+	k.skin(Landmarks._rect(w, f, 16.9, 7.5), 13.1, Landmarks._rect(w, f, 15.2, 4.0), 17.2, red)
+	k.prism(Landmarks._rect(w, f, 15.2, 4.0), 17.0, 18.7, {wall = ochre, glass = PANE, h = 1.3, up = 0.12, bay = 1.7, gap = 0.3, foot = 0.2, top = 0.1}, NONE)
+	k.skin(Landmarks._rect(w, f, 15.7, 4.5), 18.6, Landmarks._rect(w, f, 12.0, 0.05), 20.6, red)
+	k.box(w, f, 16.6, 7.12, 6.3, 6.6, ledge, false)
+	# hall along the chimney, with a skylight on its ridge
+	k.gable(at.call(39.0, 5.5), f, 21.0, 5.5, -0.6, 10.6, 14.2, body, slate, 0.0, 0.0, 0.3)
+	k.box(at.call(41.0, 5.5), f, 16.0, 0.9, 13.6, 14.6, Color("dfe6e8"))
+	k.prism(Landmarks._rect(at.call(29.8, -1.5), f, 3.8, 1.5), -0.6, 6.0, body, slate)
+	k.prism(Landmarks._rect(at.call(66.0, 12.5), f, 6.0, 12.5), -0.6, 6.4, body, slate)
+	k.box(at.call(66.0, 12.5), f, 6.1, 12.6, 6.2, 6.6, ledge, false)
+	# tower
+	var c: Vector2 = at.call(22.6, 20.2)
+	k.prism(Landmarks._rect(c, f, 4.7, 4.8), -0.6, 14.4, body, NONE)
+	var eight := func(a: float, cut: float) -> PackedVector2Array:
+		var r := PackedVector2Array()
+		for q in 4:
+			var d := f.rotated(q * PI / 2)
+			var e := Vector2(-d.y, d.x)
+			r.append_array([c + d * a - e * (a - cut), c + d * a + e * (a - cut)])
+		return r
+	k.skin(Landmarks._rect(c, f, 5.0, 5.1), 14.3, Landmarks._rect(c, f, 3.4, 3.4), 16.4, red)
+	k.prism(eight.call(4.2, 1.5), 14.4, 24.6, {wall = ochre}, NONE)
+	k.prism(eight.call(4.28, 1.5), 21.2, 21.5, {wall = ochre.darkened(0.3)}, NONE)
+	k.skin(eight.call(4.2, 1.5), 24.3, eight.call(4.95, 1.75), 24.65, ochre.darkened(0.45), false)
+	k.peak(eight.call(4.95, 1.75), 24.65, _v(c, 29.8), red)
+	k.bar(_v(c, 29.6), _v(c, 31.2), 0.09, 0.09, Color("55595e"), false)
+	k.turned(c, [[0.02, 30.3], [0.2, 30.5, Color("55595e")], [0.02, 30.7, Color("55595e")]], 8)
+	if not k.fine: return
+	for q in 8:                            # two small windows on every side under the roof
+		var d := f.rotated(q * PI / 4)
+		var e := Vector2(-d.y, d.x)
+		var out := 4.2 if q % 2 == 0 else 4.88
+		for n: float in ([-0.75, 0.75] if q % 2 == 0 else [0.0]):
+			k.sign_(_v(c + d * out + e * n, 22.3), d, 1.0, 1.25, brick.darkened(0.35), false, 0.04, false)
+			k.sign_(_v(c + d * out + e * n, 22.4), d, 0.8, 1.05, LIT, false, 0.07, false)
+	k.sign_(_v(c + f * 4.2, 18.0), f, 1.7, 1.9, brick.darkened(0.45), false, 0.04, false)
+	for n in 5: k.sign_(_v(c + f * 4.2, 18.15 + n * 0.36), f, 1.6, 0.14, Color("77746c"), false, 0.1, false)
+	# bays: a high wall of glass blocks over a low window, between piers of brick
+	var bays := func(u0: float, v0: float, u1: float, v1: float, d: Vector2, n: int, tall: float, high: float, lit: int) -> void:
+		for i in n:
+			var p: Vector2 = at.call(lerpf(u0, u1, (i + 0.5) / n), lerpf(v0, v1, (i + 0.5) / n))
+			var wide := Vector2(u1 - u0, v1 - v0).length() / n
+			var glow := (i * 5 + lit) % 3 == 0
+			k.sign_(_v(p, 3.3), d, wide * 0.62, tall, PANE if glow else block, false, 0.05, false)
+			for j in range(1, 4): k.sign_(_v(p + Vector2(d.y, -d.x) * wide * 0.155 * (j - 2), 3.3), d, 0.07, tall, ledge.darkened(0.25), false, 0.08, false)
+			for j in range(1, 5): k.sign_(_v(p, 3.3 + tall * j / 5.0), d, wide * 0.62, 0.06, ledge.darkened(0.25), false, 0.08, false)
+			k.sign_(_v(p, 0.8), d, wide * 0.62, 1.7, LIT if (i + lit) % 3 == 0 else PANE, false, 0.05, false)
+			k.sign_(_v(p, 1.6), d, wide * 0.62, 0.08, FRAME, false, 0.08, false)
+		for i in n + 1:
+			var p: Vector2 = at.call(lerpf(u0, u1, float(i) / n), lerpf(v0, v1, float(i) / n))
+			k.box(p, Vector2(-d.y, d.x), 0.42, 0.3, -0.5, high, brick.lightened(0.04), false)
+	bays.call(0.0, 0.5, 0.0, 17.1, f, 5, 6.6, 10.4, 1)
+	bays.call(0.0, 17.9, 0.0, 24.6, f, 2, 6.2, 10.4, 0)
+	bays.call(0.5, 25.0, 17.5, 25.0, s, 5, 6.2, 10.4, 2)
+	bays.call(0.5, 0.0, 17.6, 0.0, -s, 5, 6.6, 10.4, 0)
+	bays.call(27.6, 25.0, 59.6, 25.0, s, 8, 2.8, 12.6, 1)
+	bays.call(35.0, 0.0, 59.5, 0.0, -s, 7, 6.4, 10.2, 2)
+	for i in 8:                            # upper row of the long wing
+		var p: Vector2 = at.call(29.6 + i * 4.0, 25.0)
+		k.sign_(_v(p, 7.2), s, 2.5, 4.6, PANE if i % 3 == 1 else block, false, 0.05, false)
+		for j in range(1, 5): k.sign_(_v(p, 7.2 + 0.92 * j), s, 2.5, 0.06, ledge.darkened(0.25), false, 0.08, false)
+	k.box(at.call(0.0, 8.75), s, 9.0, 0.3, 10.45, 10.85, ledge)
+	k.sign_(_v(at.call(-0.45, 8.75), 12.0), f, 1.9, 1.7, ledge, true, 0.04, false)
+	k.sign_(_v(at.call(-0.45, 8.75), 12.1), f, 1.6, 1.45, LIT, true, 0.07, false)
+	for m: float in [-1.0, 1.0]:           # pale edge of the gable
+		k.bar(_v(at.call(-0.5, 8.75 + 9.3 * m), 10.75), _v(at.call(-0.5, 8.75), 16.35), 0.16, 0.3, Color("d9d5ca"), false)
+
+
+## The star of light that hangs in a tree on the green around Christmas.
+static func _xmas_boehler(k: Landmarks.Kit) -> void:
+	var mid := Vector3(0, 3.6, 0)
+	var x := _v(Vector2(-GREEN_SIDE.y, GREEN_SIDE.x), 0.0)
+	var bark := Color("5b4a3e")
+	k.bar(Vector3(0, -0.5, 0), Vector3(0, 5.6, 0), 0.24, 0.24, bark, false, 0.1, 0.1)
+	for i in 7:
+		var a := i * 2.4
+		k.bar(Vector3(0, 3.4 + i * 0.3, 0), Vector3(cos(a) * 1.5, 4.9 + i * 0.24, sin(a) * 1.5), 0.09, 0.09, bark, false, 0.03, 0.03)
+	for i in 11:                           # long and short points in one plane, some to the front and back
+		var a := i * TAU / 11 + 0.1
+		var lean: float = [0.0, 0.28, -0.25][i % 3]
+		var out := x * cos(a) + Vector3.UP * sin(a) + _v(GREEN_SIDE, 0.0) * lean
+		var long: float = [2.7, 2.1, 2.4][i % 3]
+		k.bar(mid + out.normalized() * 0.25, mid + out.normalized() * long, 0.85, 0.6, Furniture.BULB, false, 0.04, 0.04)
+	for m: float in [-1.0, 1.0]: k.bar(mid, mid + _v(GREEN_SIDE, 0.0) * 1.1 * m, 0.8, 0.8, Furniture.BULB, false, 0.05, 0.05)
 
 
 # ---------------------------------------------------------------- by the Rhine

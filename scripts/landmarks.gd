@@ -428,6 +428,7 @@ static func make(id: String) -> Node3D:
 	if id == "cinestar": Cinema.lettering(node)
 	if WORDS.has(id): _lettering(node, id)
 	if id == "rheinturm": node.add_child(LightClock.new())
+	elif id in ["boehler_chimney", "boehler_boilers"]: node.add_child(LandmarksWest.glow(id))
 	elif id == "wheel": node.add_child(Wheel.new())
 	for k in 2:
 		if m[k] == null: continue
@@ -483,6 +484,7 @@ static func _material(kind: String, far: bool) -> ShaderMaterial:
 		m.set_shader_parameter("col", Color.WHITE)
 		m.set_shader_parameter("vertex_colors", true)
 		m.set_shader_parameter("kind", 5)
+		m.set_shader_parameter("panes", Vector3(LandmarksWest.LIT.r, LandmarksWest.LIT.g, LandmarksWest.LIT.b))
 	else: m.set_shader_parameter("px", 2.2)
 	_mats[key] = m
 	return m
