@@ -21,6 +21,7 @@ varying vec3 local;
 varying vec2 spot;                 // the place in metres, near enough to zero to be exact
 varying vec4 paint;
 varying float firm;                // 1 on paving: its shade is that of the roads
+varying vec2 ends;                  // paving: metres to the crossings at both ends of the piece, see Paving._lanes
 varying vec2 lane;                 // paving: metres to the right of the middle of its street, and along it
 
 float hash(vec2 p) { p = mod(p, 1024.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -84,6 +85,7 @@ void vertex() {
 	if (what == 2) spot = mod(UV, 4096.0);
 	paint = COLOR;
 	lane = UV2;
+	ends = CUSTOM0.xy + 100.0;
 }
 float is(vec3 a, vec3 b) { vec3 d = a - b; return 1.0 - smoothstep(0.0003, 0.0011, dot(d, d)); }
 
@@ -95,6 +97,8 @@ void fragment() {
 	float lake = 0.0;
 	float edge = 100.0;                 // paving: metres to the kerb, below zero on the pavement
 	float roadway = 0.0;
+	float half_wide = 0.0;              // of the roadway or path
+	float open = 1.0;                   // 0 on a crossing, where a way has no edges
 	if (what == 0) {
 		// brushed edges: wobble the lookup, then blend only across the borders of the pixels
 		vec2 q = local.xz * 2.0 + (vec2(vn(spot * 1.7), vn(spot * 1.7 + 31.0)) - 0.5) * 0.9 - 0.5;
@@ -149,7 +153,10 @@ void fragment() {
 		c = paint.rgb;
 		p = dot(lane, lane) > 0.0 ? lane : spot;      // the imaginary road has no lanes
 		if (paint.a < 0.99) {
-			edge = paint.a * 12.8 - abs(lane.x);
+			half_wide = paint.a * 12.8;
+			open = smoothstep(0.0, 1.2, min(ends.x, ends.y));
+			edge = half_wide - abs(lane.x);
+			if (edge > 0.0) edge = mix(max(edge, 1.5), edge, open);
 			roadway = step(1.9, paint.a * 12.8);
 		}
 	} else if (what == 2) {
@@ -195,10 +202,9 @@ void fragment() {
 		if (r > 0.0) {
 			vec3 loose = made(raw, GRAVEL, p, f, far);
 			if (edge < 50.0) {              // two beaten tracks with a green ridge between them on lanes in the fields, one on a path
-				float half_wide = edge + abs(lane.x);
 				float ragged = (vn(lane * vec2(3.0, 0.8)) - 0.5) * 0.5;
-				if (half_wide > 1.2) loose = mix(loose, vec3(0.42, 0.60, 0.26), 0.85 * smoothstep(0.32, 0.24, abs(lane.x) + ragged * 0.6) * is(raw, vec3(0.796, 0.706, 0.529)));
-				loose *= 1.0 + 0.05 * smoothstep(0.35, 0.1, abs(abs(lane.x) - (half_wide > 1.2 ? 0.75 : 0.0)));
+				if (half_wide > 1.2) loose = mix(loose, vec3(0.42, 0.60, 0.26), 0.85 * open * smoothstep(0.32, 0.24, abs(lane.x) + ragged * 0.6) * is(raw, vec3(0.796, 0.706, 0.529)));
+				loose *= 1.0 + 0.05 * open * smoothstep(0.35, 0.1, abs(abs(lane.x) - (half_wide > 1.2 ? 0.75 : 0.0)));
 				loose = mix(loose, vec3(0.50, 0.62, 0.30), 0.55 * smoothstep(0.20, 0.05, edge + ragged) * step(0.0, edge));
 			}
 			c = mix(c, loose, min(r, 1.0));
@@ -292,11 +298,10 @@ void fragment() {
 			if (edge > 50.0) cover = is(paint.rgb, vec3(0.498, 0.525, 0.651)) > 0.5 ? 0.10 : 0.80;
 			else if (roadway > 0.5 && edge > 0.0) {        // cleared, with a bank along the kerb and a ridge between the tracks
 				float by_kerb = smoothstep(0.55 + fz, 0.55 - fz, edge + ragged);
-				float ridge = smoothstep(0.20 + fz, 0.20 - fz, abs(lane.x) + ragged * 0.9) * smoothstep(0.35, 0.6, vn(vec2(lane.y * 0.07, 1.0)));
+				float ridge = smoothstep(0.20 + fz, 0.20 - fz, abs(lane.x) + ragged * 0.9) * smoothstep(0.35, 0.6, vn(vec2(lane.y * 0.07, 1.0))) * open;
 				cover = max(0.10, max(by_kerb * 0.95, ridge * 0.75));
 			} else if (edge > 0.0) {                      // a path: trodden in the middle
-				float half_wide = edge + abs(lane.x);
-				cover = mix(0.95, 0.30, smoothstep(0.10 - fz, 0.10 + fz, half_wide * 0.62 - abs(lane.x) + ragged * 0.5));
+				cover = mix(0.95, 0.30, smoothstep(0.10 - fz, 0.10 + fz, 3.0 * (1.0 - open) + half_wide * 0.62 - abs(lane.x) + ragged * 0.5));
 			} else cover = 0.80 - 0.22 * smoothstep(0.35, 0.65, vn(lane * vec2(1.2, 0.25)));      // pavements: a thin, trodden cover
 		} else if (hard) cover = 0.90;
 		else if (stuff != FIELD) {                          // blades and stalks stick out

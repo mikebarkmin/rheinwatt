@@ -61,6 +61,7 @@ func finish(from: int, pts: PackedVector2Array) -> void:
 		list.resize(n)
 	var a := maxi(from - 6, 0)
 	var raw := []
+	var tight := {}                 # sample in a narrow corner -> [metres right of the middle where the wheels stay on the way, whether the line must come from the right]
 	for k in range(maxi(a - 4, 0), n):
 		var s := seg[k]
 		free_r[k] = 99.0
@@ -81,6 +82,9 @@ func finish(from: int, pts: PackedVector2Array) -> void:
 			raw.append([x, h, net.park_r[w] / 10.0, net.park_l[w] / 10.0, net.walk_r[w] / 10.0, net.walk_l[w] / 10.0])
 		_leave_rails(k, raw[-1], pts[k], (pts[mini(k + 1, n - 1)] - pts[maxi(k - 1, 0)]).normalized())
 		if not net.has_flag(s, Streets.TUNNEL): _leave_walls(raw[-1], pts[k], (pts[mini(k + 1, n - 1)] - pts[maxi(k - 1, 0)]).normalized())
+		if k > 0 and k < n - 1 and not net.has_flag(s, Streets.TUNNEL | Streets.BRIDGE) and absf((pts[k] - pts[k - 1]).angle_to(pts[k + 1] - pts[k])) > 0.14:
+			var stay := _stay_on(raw[-1][0], pts[k], (pts[k + 1] - pts[k - 1]).normalized())
+			if absf(stay - raw[-1][0]) > 0.05: tight[k] = [stay, stay < raw[-1][0]]
 	var shift := maxi(a - 4, 0)
 	var rides := raw.map(func(row: Array) -> float: return row[0])
 	for k in raw.size():            # beside a wall the bicycle has moved over before it gets there
@@ -93,7 +97,34 @@ func finish(from: int, pts: PackedVector2Array) -> void:
 			for m in range(-wide, wide + 1):
 				sum += raw[clampi(k + m, shift, n - 1) - shift][j]
 			list[k] = sum / (2 * wide + 1)
+		if j == 0:                    # out to the middle before a narrow corner, and back again behind it
+			for m: int in tight:
+				for k in range(maxi(m - 5, a), mini(m + 5, n)):
+					var give := 0.45 * (maxi(m - 2 - k, 0) + maxi(k - m, 0))
+					list[k] = minf(list[k], tight[m][0] + give) if tight[m][1] else maxf(list[k], tight[m][0] - give)
 		set(["line", "half", "park_r", "park_l", "walk_r", "walk_l"][j], list)
+
+
+## Where the wheels stay on the ways when the bicycle would ride x metres right of the middle at p: x itself or as near to it as there is room.
+func _stay_on(x: float, p: Vector2, along: Vector2) -> float:
+	var ways := []
+	for s in net.inside(Rect2(p, Vector2.ZERO).grow(5.0)):
+		var w := net.sway[s]
+		if net.kind[w] < 20: ways.append([net.flat(net.sa[s]), net.flat(net.sb[s]), net.width[w] / 20.0, net.park_l[w] / 10.0, net.park_r[w] / 10.0])
+	var side := Vector2(-along.y, along.x)
+	var best := x
+	var least := INF
+	for i in 21:
+		var at := x + 0.2 * ((i + 1) / 2) * (-1.0 if i % 2 == 1 else 1.0)
+		var q := p + side * at
+		var off := 9.0
+		for w: Array in ways:
+			off = minf(off, Geometry2D.get_closest_point_to_segment(q, w[0], w[1]).distance_to(q) - w[2] - (w[3] if (w[1] - w[0]).cross(q - w[0]) < 0.0 else w[4]))
+		if off < least - 0.02:
+			least = off
+			best = at
+		if off < -0.35: break
+	return best
 
 
 var _rails := {}                   # cells of 32 m -> tracks in and around them

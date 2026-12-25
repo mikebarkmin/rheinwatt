@@ -145,6 +145,9 @@ func _arrays(points: PackedVector3Array, ups: PackedVector3Array, tones: PackedC
 func _lanes(road: Array) -> void:
 	var tones: PackedColorArray = road[Mesh.ARRAY_COLOR]
 	var spots: PackedVector2Array = (road[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
+	var gaps := PackedFloat32Array()      # metres to where the crossings at both ends begin: there the edges of the way end
+	gaps.resize(spots.size() * 2)
+	gaps.fill(0.0)
 	for k in runs.size():
 		var s: int = runs[k][1]
 		if s < 0:
@@ -160,13 +163,41 @@ func _lanes(road: Array) -> void:
 		far -= a.dot(t)
 		var side := Vector2(-t.y, t.x)
 		var off := -a.dot(side)
+		var long := net.flat(net.sa[s]).distance_to(net.flat(net.sb[s]))
+		var from := _crossing(s, net.sa[s])
+		var to := _crossing(s, net.sb[s])
 		var half := clampf(net.width[net.sway[s]] / 20.0 / 12.8, 0.02, 0.97) if runs[k][2] else 1.0
 		for i in range(runs[k][0], runs[k + 1][0]):
 			var p := Vector2(v[i].x, v[i].z)
 			spots[i] = Vector2(p.dot(side) + off, p.dot(t) + far)
 			tones[i].a = half
+			var gone := (p - a).dot(t)
+			gaps[i * 2] = gone + from - 100.0           # so that a mesh without these numbers is far from any crossing
+			gaps[i * 2 + 1] = long - gone + to - 100.0
+	road[Mesh.ARRAY_CUSTOM0] = gaps
 	road[Mesh.ARRAY_COLOR] = tones
 	road[Mesh.ARRAY_TEX_UV2] = spots
+
+
+## How far beyond the end `node` of a street the crossing begins there (below zero: before it), 99 when none is near.
+func _crossing(s: int, node: int) -> float:
+	var gone := 0.0
+	while gone < 12.0:
+		var others: Array = arms[node].filter(func(o: int) -> bool: return o != s and (net.kind[net.sway[s]] > 13 or net.kind[net.sway[o]] < 14))
+		if others.is_empty(): return 99.0
+		var dir := (net.flat(net.sb[s] if net.sa[s] == node else net.sa[s]) - net.flat(node)).normalized()
+		var ha := net.width[net.sway[s]] / 20.0
+		var reach := 0.0
+		for o: int in others:
+			var phi := absf(dir.angle_to(net.flat(net.sb[o] if net.sa[o] == node else net.sa[o]) - net.flat(node)))
+			if others.size() > 1 or phi < 2.4:
+				reach = maxf(reach, minf((ha * absf(cos(phi)) + net.width[net.sway[o]] / 20.0) / maxf(sin(phi), 0.15), 8.0) if phi < 2.9 else 0.0)
+		if reach > 0.0: return gone - reach - 0.6
+		s = others[0]
+		gone += net.flat(net.sa[s]).distance_to(net.flat(net.sb[s]))
+		node = net.sb[s] if net.sa[s] == node else net.sa[s]
+		if not arms.has(node): return 99.0
+	return 99.0
 
 
 func _all() -> void:

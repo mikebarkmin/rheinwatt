@@ -497,7 +497,7 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 		for pair in [["road", road_mat], ["edge", verge_mat]] if data.has("paving") else []:
 			if not data.paving[pair[0]].is_empty():
 				var t := ArrayMesh.new()
-				t.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data.paving[pair[0]])
+				t.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data.paving[pair[0]], [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if pair[0] == "road" else 0)
 				_mesh(node, t, pair[1]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if data.has("decks") and not data.decks.v.is_empty():
 			var a := []
