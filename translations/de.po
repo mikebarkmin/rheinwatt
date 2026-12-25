@@ -1249,7 +1249,7 @@ msgid "None"
 msgstr "Ohne"
 
 msgid "None, just ride"
-msgstr "Keins, einfach fahren"
+msgstr "Keins, nur fahren"
 
 msgid "Noor"
 msgstr "Noor"
@@ -2336,6 +2336,9 @@ msgstr "Straße"
 
 msgid "the tram"
 msgstr "Die Bahn"
+
+msgid "then %s"
+msgstr "dann %s"
 
 msgid "then %s  %d W"
 msgstr "dann %s  %d W"

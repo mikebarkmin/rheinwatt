@@ -428,6 +428,30 @@ static func stepper(field: SpinBox, step: float) -> HBoxContainer:
 	return row
 
 
+## A field for halves: "7.5 min", in German "7,5 min", and it understands both when somebody types. A whole number stays one.
+static func halves(field: SpinBox) -> void:
+	var line := field.get_line_edit()
+	var show := func() -> void:
+		if line.is_editing(): return
+		var text := Lang.comma(line.text.replace(".0", ""))
+		if line.text != text: line.text = text
+	var typed := [""]
+	var take := func() -> void:
+		var number: String = typed[0].replace(field.suffix, "").replace(",", ".").strip_edges()
+		if typed[0] != "" and number.is_valid_float():
+			line.text = number                       # the field itself reads only up to a comma
+			field.value = number.to_float()
+		typed[0] = ""
+		show.call_deferred()
+	line.text_changed.connect(func(text: String) -> void: typed[0] = text)
+	line.text_submitted.connect(func(_t: String) -> void: take.call())
+	line.editing_toggled.connect(func(on: bool) -> void:
+		if on: typed[0] = line.text
+		else: take.call())
+	field.draw.connect(show)
+	field.value_changed.connect(func(_v: float) -> void: show.call_deferred())
+
+
 static func _note(text: String) -> Label:
 	var l := _label(text, 15, SOFT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

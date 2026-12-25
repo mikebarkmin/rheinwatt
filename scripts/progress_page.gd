@@ -16,7 +16,7 @@ const SHOWN := {"load": ["Training load", ""], "seconds": ["Hours", " h"], "metr
 var book: Logbook
 var weight := 75.0
 var today := 0
-var head := UI._label("", 32)
+var head := UI._label("", 28)
 var tip_title := UI._label("", 24)
 var tip_text := UI._label("", 16, SOFT)
 var tip_button := Button.new()
@@ -81,7 +81,7 @@ class Bars extends Control:
 		while at <= top:
 			var y := floor_y - at * high
 			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.10), 1.0)
-			draw_string(font, Vector2(0, y - 3.0), Lang.num(at, 1 if step < 1.0 else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(SOFT, 0.7))
+			draw_string(font, Vector2(0, y - 3.0), Lang.num(at, 1 if step < 1.0 else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(SOFT, 0.85))
 			at += step
 		draw_line(Vector2(0, floor_y), Vector2(size.x, floor_y), Color(1, 1, 1, 0.25), 1.0)
 		var wide := (size.x - LEFT) / weeks.size()
@@ -100,9 +100,10 @@ class Bars extends Control:
 						b.corner_radius_top_right = 4
 					draw_style_box(b, part[0])
 			var date := Time.get_date_dict_from_unix_time(int(weeks[i].start) * 86400)
-			if i % 2 == (weeks.size() - 1) % 2: draw_string(font, Vector2(i * wide - 10.0, size.y - 5.0), Lang.t("this week") if i == weeks.size() - 1 else "%d.%d." % [date.day, date.month], HORIZONTAL_ALIGNMENT_CENTER, wide + 20.0, 12, SOFT)
+			if i == weeks.size() - 1: draw_string(font, Vector2((i + 1) * wide - 140.0, size.y - 5.0), Lang.t("this week"), HORIZONTAL_ALIGNMENT_RIGHT, 140.0, 14, SOFT)
+			elif i % 2 == (weeks.size() - 1) % 2: draw_string(font, Vector2(i * wide - 10.0, size.y - 5.0), "%d.%d." % [date.day, date.month], HORIZONTAL_ALIGNMENT_CENTER, wide + 20.0, 14, SOFT)
 			if i == over or over < 0 and i == weeks.size() - 1 and v > 0.0:
-				draw_string(font, Vector2(i * wide - 30.0, bar.position.y - 6.0), Lang.num(v, 0 if v >= 10.0 or kind == "load" else 1) + SHOWN[kind][1], HORIZONTAL_ALIGNMENT_CENTER, wide + 60.0, 14, Color.WHITE)
+				draw_string(font, Vector2(i * wide - 30.0, bar.position.y - 6.0), Lang.num(v, 0 if v >= 10.0 or kind == "load" else 1) + SHOWN[kind][1], HORIZONTAL_ALIGNMENT_CENTER, wide + 60.0, 15, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 
 

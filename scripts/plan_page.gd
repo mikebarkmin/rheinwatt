@@ -70,9 +70,9 @@ class Chart extends Control:
 			if w.done > 0.0: _bar(Rect2(bar.position.x + bar.size.x * 0.22, floor_y - w.done * high, bar.size.x * 0.56, w.done * high), Color("56e6a3"))
 			if i == here: draw_rect(Rect2(i * wide + wide * 0.2 - 3, floor_y - w.asked * high - 3, wide * 0.6 + 6, w.asked * high + 6), Color("ffd76a"), false, 2.0)
 			var text: String = Lang.t("goal") if w.goal else Lang.t("test") if w.test else Lang.num(w.asked / 60.0, 1) + " h" if i == over or i == here or weeks.size() <= 12 else ""
-			if text != "": draw_string(font, Vector2(i * wide - 12, minf(bar.position.y, floor_y - w.done * high) - 6), text, HORIZONTAL_ALIGNMENT_CENTER, wide + 24, 13, Color.WHITE if i == here or i == over else SOFT)
+			if text != "": draw_string(font, Vector2(i * wide - 12, minf(bar.position.y, floor_y - w.done * high) - 6), text, HORIZONTAL_ALIGNMENT_CENTER, wide + 24, 14, Color.WHITE if i == here or i == over else SOFT)
 			if i == weeks.size() - 1 or weeks[i + 1].phase != w.phase:
-				draw_string(font, Vector2(began * wide, size.y - 4), Lang.t(Plan.PHASES[w.phase]), HORIZONTAL_ALIGNMENT_CENTER, (i + 1 - began) * wide, 13, HEAD)
+				draw_string(font, Vector2(began * wide, size.y - 4), Lang.t(Plan.PHASES[w.phase]), HORIZONTAL_ALIGNMENT_CENTER, (i + 1 - began) * wide, 14, HEAD)
 				if i < weeks.size() - 1: draw_line(Vector2((i + 1) * wide, floor_y), Vector2((i + 1) * wide, size.y), Color(1, 1, 1, 0.3), 1.0)
 				began = i + 1
 
@@ -156,6 +156,7 @@ func _init() -> void:
 		second.add_child(b)
 	lift.text = "Strength training too"
 	lift.tooltip_text = Plan.STRENGTH
+	lift.add_theme_constant_override("h_separation", 14)
 	lift.toggled.connect(func(_on: bool) -> void: _take())
 	second.add_child(lift)
 	col.add_child(second)
@@ -181,6 +182,7 @@ func _number(row: Control, box: SpinBox, low: float, high: float, step: float, u
 	box.suffix = unit
 	box.custom_minimum_size.x = 190 if unit == "" else 120
 	box.value_changed.connect(func(_v: float) -> void: _take())
+	if step < 1.0: UI.halves(box)
 	row.add_child(box)
 
 
@@ -294,7 +296,7 @@ func refresh() -> void:
 	for c in grid.get_children(): c.free()
 	grid.add_child(UI._label("", 13))
 	for d: String in Plan.DAYS:
-		var l := UI._label(d, 13, HEAD)
+		var l := UI._label(d, 14, HEAD)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(l)
 	for n in range(first, mini(first + SHOWN, all.size())): _show_week(n, all[n])
@@ -322,7 +324,7 @@ func _show_week(n: int, week: Array) -> void:
 		col.add_theme_constant_override("separation", 0)
 		cell.add_child(col)
 		var date := Time.get_date_dict_from_unix_time(day * 86400)
-		var top := UI._label("%d.%d." % [date.day, date.month], 12, Color(SOFT, 0.8))
+		var top := UI._label("%d.%d." % [date.day, date.month], 13, Color(SOFT, 0.9))
 		col.add_child(top)
 		if not here.is_empty():
 			var o: Dictionary = here[0]
@@ -336,7 +338,7 @@ func _show_week(n: int, week: Array) -> void:
 			if mark[0] != "": notes.append([mark[0], mark[1]])
 			if o.has("moved"): notes.append([Lang.t("from %s", Plan.day_name(o.moved)), SOFT])
 			if o.has("strength"): notes.append(["+ strength", MARKS.done[1] if Plan.lifted(day, book) else Color("d9b8ff")])
-			for x: Array in notes: col.add_child(UI._label(x[0], 12, x[1]))
+			for x: Array in notes: col.add_child(UI._label(x[0], 13, x[1]))
 			cell.tooltip_text = Lang.t(Workout.entry(o.workout)[0]) + "\n" + Lang.t(Workout.entry(o.workout)[1]) + ("\n\n" + Lang.t(Plan.STRENGTH) if o.has("strength") else "")
 		grid.add_child(cell)
 
