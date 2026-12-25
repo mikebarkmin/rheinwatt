@@ -122,6 +122,15 @@ func inside(box: Rect2) -> PackedInt32Array:
 	return out
 
 
+## Whether p lies below the roof of a stop, or so close that a trunk there would stand in it.
+func roofed(p: Vector2) -> bool:
+	for i in inside(Rect2(p, Vector2.ZERO).grow(5.0)):
+		if not Furniture.KINDS[kinds[i]].ends_with("shelter"): continue
+		var q := (p - place(i)).rotated(spots[i * 3 + 2]).abs()
+		if q.x < _footprints[kinds[i]].x + 0.7 and q.y < _footprints[kinds[i]].y + 0.7: return true
+	return false
+
+
 ## The nearest stop post, -1 if there is none.
 func stop_near(p: Vector2) -> int:
 	var best := 14.0
@@ -227,6 +236,26 @@ static func stand(net: Streets, p: Vector2, ground: float) -> float:
 	return y
 
 
+## A shelter moves up to a metre forwards or back, so that all its posts stand on the platform.
+func _all_on(i: int, p: Vector2, base: Vector2, height: Callable) -> Vector2:
+	var side := Vector2.from_angle(-spots[i * 3 + 2])
+	var size := _footprints[kinds[i]] - Vector2(0.25, 0.25)
+	var y: float = height.call(p.x - base.x, p.y - base.y)
+	var best := p
+	var most := -1
+	for k: int in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
+		var c := p + side.orthogonal() * k * 0.2
+		var on := 0
+		for e: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+			var q := c + side * e.x * size.x + side.orthogonal() * e.y * size.y - base
+			var h: float = height.call(q.x, q.y)
+			if h > y - 0.2: on += 1
+		if on > most:
+			most = on
+			best = c
+	return best
+
+
 ## {tall, small}: arrays of one mesh each, empty if there is nothing. height: ground at a point of the chunk.
 func build(net: Streets, base: Vector2, size: float, height: Callable, blocked := Callable(), walls := []) -> Dictionary:
 	var out := {tall = [], small = []}
@@ -238,6 +267,7 @@ func build(net: Streets, base: Vector2, size: float, height: Callable, blocked :
 		var p := roadside(net, i, blocked, walls)
 		if not p.is_finite():
 			continue
+		if Furniture.KINDS[kinds[i]].ends_with("shelter"): p = _all_on(i, p, base, height)
 		var q := p - base
 		var turn := Basis(Vector3.UP, spots[i * 3 + 2])
 		var m := 0 if kinds[i] in TALL else 1

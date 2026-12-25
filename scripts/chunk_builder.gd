@@ -1630,12 +1630,26 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 	var indoors := func(p: Vector2) -> bool:
 		return sights.any(func(l: Array) -> bool: return p.distance_to(l[0]) < l[1]) or Things.inside_house(p, walls) >= 0 \
 				or walls.is_empty() and found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
+	var stages := []              # raised platforms: [outline, top]
+	for g: Array in found.stages:
+		var ring := PackedVector2Array()
+		var top := 0.0
+		for i in g.size() / 4:
+			ring.append(Vector2(g[i * 4], g[i * 4 + 1]))
+			top += float(g[i * 4 + 2]) / (g.size() / 4)
+		stages.append([ring, top])
+	var upon := func(x: float, z: float) -> float:       # the ground, or the platform on it
+		var y: float = height.call(x, z)
+		for l: Array in stages:
+			if l[1] > y and Geometry2D.is_point_in_polygon(base + Vector2(x, z), l[0]): y = l[1]
+		return y
+	var roofed := func(p: Vector2) -> bool: return things != null and things.roofed(p)
 	var wet := net != null and Flora.by_the_rhine(base + Vector2.ONE * SIZE / 2.0)
 	for i in known.size():
 		var t: Array = known[i]
 		if places[i].is_empty():
 			continue
-		if Things.inside_house(places[i][0], walls) >= 0:
+		if Things.inside_house(places[i][0], walls) >= 0 or roofed.call(places[i][0]):
 			continue
 		var q: Vector2 = places[i][0] - base
 		var sort := Flora.of_city(t[3], t[1], t[2], t[0], wet)
@@ -1644,7 +1658,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
 			continue
 		var p := _beside(tree)
-		if not p.is_finite() or Things.inside_house(p, walls) >= 0:
+		if not p.is_finite() or Things.inside_house(p, walls) >= 0 or roofed.call(p):
 			continue
 		var q := p - base
 		var at := Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y)
@@ -1655,7 +1669,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		Flora.put(out.trees, Flora.of_city(0, tall, tall * 0.75, p, wet), at, tall, tall * 0.75, rng)
 	var blocked := Callable() if route is Roam else _blocks_box
 	if things:
-		out.things = things.build(net, base, SIZE, height, blocked, walls)
+		out.things = things.build(net, base, SIZE, upon, blocked, walls)
 	for p: Vector2 in found.lamps if not things else PackedVector2Array():
 		var q := p - base
 		_put(out.lamps, Vector3(q.x, height.call(q.x, q.y), q.y), 1.0, rng.randf() * TAU)
@@ -1671,7 +1685,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			if not post.is_finite():
 				continue
 			q = post - base
-			y = Things.stand(net, post, height.call(q.x, q.y))
+			y = Things.stand(net, post, upon.call(q.x, q.y))
 			turn = things.spots[i * 3 + 2]
 		out.stops.append([Vector3(q.x, y, q.y), t[2], turn])
 	var decks := Array(net.inside(Rect2(base, Vector2.ONE * SIZE).grow(4.0))).filter(func(s: int) -> bool: return net.has_flag(s, Streets.BRIDGE)) if net else []
