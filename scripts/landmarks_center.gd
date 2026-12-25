@@ -33,8 +33,7 @@ const WAVES := [[1262.0, 1984.0, 9.0, 7.0], [1292.0, 1909.0, 9.0, 7.0], [1338.0,
 	[1407.0, 1609.0, 14.0, 13.0], [1421.0, 1559.0, 15.0, 13.0], [1430.0, 1518.0, 15.0, 13.0], [1440.0, 1482.0, 17.0, 8.0]]
 const WAVE_BOX := Rect2(1240, 1475, 220, 515)
 const OLD_TOWN := [1440.0, 1100.0, 1700.0, 1140.0, 1760.0, 1230.0, 1790.0, 1500.0, 1770.0, 1860.0, 1620.0, 1935.0, 1440.0, 1935.0, 1395.0, 1760.0, 1450.0, 1480.0]
-const WAVE := 253.0 / 255.0               # alpha of the ground picture and of the strips of a path: see shaders/cel.gdshader
-const SETTS := 254.0 / 255.0
+const WAVE := 253.0 / 255.0               # alpha of the quay in the waves of the promenade, see shaders/cel.gdshader
 
 
 static func _wave_ring() -> PackedVector2Array:
@@ -53,21 +52,21 @@ static func _wave_ring() -> PackedVector2Array:
 
 
 ## Marks the paved places of the ground picture that have a pattern of their own.
-static func pave(key: Vector2i, look: Image, kinds: Image) -> void:
+static func pave(key: Vector2i, kinds: Image) -> void:
 	var box := Rect2(Vector2(key) * OsmLand.SIZE, Vector2.ONE * OsmLand.SIZE)
-	for part: Array in [[Landmarks._points(OLD_TOWN), SETTS], [_wave_ring(), WAVE]]:
+	for part: Array in [[Landmarks._points(OLD_TOWN), OsmLand.Stuff.COBBLES], [_wave_ring(), OsmLand.Stuff.WAVES]]:
 		var ring: PackedVector2Array = part[0]
 		var frame := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
 		for piece: PackedVector2Array in Geometry2D.intersect_polygons(ring, frame):
 			var mask := Image.create_empty(OsmLand.PX, OsmLand.PX, false, Image.FORMAT_R8)
-			OsmLand._fill(null, mask, box.position, [piece], Color.WHITE, 255)
+			OsmLand._fill(null, mask, box.position, [piece], Color.WHITE, OsmLand.Kind.HARD)
 			for y in OsmLand.PX:
 				for x in OsmLand.PX:
-					if mask.get_pixel(x, y).r < 0.5: continue
-					var kind := roundi(kinds.get_pixel(x, y).r * 255.0)
-					var c := look.get_pixel(x, y)
-					if kind in [OsmLand.Kind.HARD, OsmLand.Kind.OPEN, OsmLand.Kind.TOWN] and (c.a > 0.999 or c.a == SETTS):
-						look.set_pixel(x, y, Color(c, part[1]))
+					if mask.get_pixel(x, y).r == 0.0: continue
+					var was := kinds.get_pixel(x, y)
+					var code := roundi(was.r * 255.0)
+					if code % 8 in [OsmLand.Kind.HARD, OsmLand.Kind.OPEN, OsmLand.Kind.TOWN] and code >> 3 != OsmLand.Stuff.BAY:
+						kinds.set_pixel(x, y, Color((code % 8 + 8 * int(part[1])) / 255.0, was.g, 0))
 
 
 ## Whether a path lies on the paving of waves.

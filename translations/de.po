@@ -375,6 +375,12 @@ msgstr "Wie du magst"
 msgid "Autumn leaves"
 msgstr "Herbstlaub"
 
+msgid "Spring blossom"
+msgstr "Frühlingsblüte"
+
+msgid "Winter, frost"
+msgstr "Winter, Frost"
+
 msgid "Autumn rain"
 msgstr "Herbstregen"
 

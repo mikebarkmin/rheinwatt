@@ -12,6 +12,9 @@ global uniform float lamps;
 global uniform float autumn;
 global uniform float snow;
 global uniform float wet;
+global uniform float bare;
+global uniform float spring;
+global uniform float frost;
 varying flat float luck;
 global uniform float haze_air;    // the same haze as the environment and the landmarks
 global uniform vec4 haze_paint : source_color;
@@ -52,11 +55,16 @@ void fragment() {
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	if (trees) {
 		vec3 leaf = luck < 0.36 ? vec3(0.88, 0.60, 0.10) : luck < 0.62 ? vec3(0.84, 0.38, 0.08) : luck < 0.80 ? vec3(0.66, 0.18, 0.10) : c * vec3(1.35, 1.0, 0.7);
-		c = mix(c, leaf * (0.86 + 0.28 * fract(luck * 7.3)), autumn);
-		c = mix(c, mix(vec3(0.62, 0.50, 0.46), vec3(0.92, 0.95, 1.0), smoothstep(0.42, 0.50, up)), smoothstep(0.0, 0.5, snow) * 0.94);
+		if (COLOR.a > 0.7) {            // the others are firs and pines
+			c = mix(c, leaf * (0.86 + 0.28 * fract(luck * 7.3)), autumn);
+			c = mix(c, c * vec3(1.35, 1.12, 0.75), spring * 0.6);
+			c = mix(c, vec3(0.47, 0.42, 0.42) * (0.9 + 0.25 * luck), bare);
+			c = mix(c, vec3(0.80, 0.83, 0.88), snow * bare * 0.55 * smoothstep(0.1, 0.8, up));
+		} else c = mix(c, vec3(0.92, 0.95, 1.0), snow * 0.8 * smoothstep(0.42, 0.50, up));
 	} else if (ground) {
 		float green = smoothstep(0.02, 0.10, c.g - max(c.r, c.b));
-		c = mix(c, c * vec3(1.35, 0.98, 0.72), autumn * 0.6 * green);
+		c = mix(c, c * vec3(1.30, 0.98, 0.74), autumn * 0.5 * green);
+		c = mix(c, mix(c, vec3(0.80, 0.84, 0.84), 0.38), frost * green);
 		float sea = step(c.r * 1.7, c.b) * step(c.g * 1.12, c.b);
 		c = mix(c, mix(c, vec3(0.90, 0.94, 1.0), 0.86), snow * (1.0 - sea));
 	} else if (up > 0.35) c = mix(c, vec3(0.90, 0.94, 1.0), snow * 0.9);

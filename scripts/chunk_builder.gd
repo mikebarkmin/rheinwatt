@@ -27,6 +27,7 @@ func _init(r: Route, from_map := false, known: Array[OsmLand] = []) -> void:
 	route = r
 	real = from_map
 	lands = known
+	Flora.prepare()
 	if from_map and r.in_city:
 		net = Streets.shared()
 		city = Streets.terrain()
@@ -872,7 +873,7 @@ func build(key: Vector2i) -> Dictionary:
 	# --- things standing on it
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
-	var trees := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var trees := range(Flora.COUNT).map(func(_k: int) -> PackedFloat32Array: return PackedFloat32Array())
 	var rocks := PackedFloat32Array()
 	var tufts := PackedFloat32Array()
 	var flowers := PackedFloat32Array()
@@ -908,7 +909,8 @@ func build(key: Vector2i) -> Dictionary:
 		if rng.randf() < 0.08:
 			_put(rocks, Vector3(x, g.x, z), rng.randf_range(0.5, 1.6), rng.randf() * TAU)
 		else:
-			_tree(trees[rng.randi() % 3], Vector3(x, g.x - 0.1, z), rng.randf_range(0.75, 1.5), 1.0, rng)
+			var tall := rng.randf_range(6.0, 12.0)
+			Flora.put(trees, [Flora.LIME, Flora.BEECH, Flora.SPRUCE, Flora.SPRUCE, Flora.BIRCH, Flora.PINE][rng.randi() % 6], Vector3(x, g.x - 0.1, z), tall, tall * 0.62, rng)
 	for i in 2600:
 		var x := rng.randf() * SIZE
 		var z := rng.randf() * SIZE
@@ -926,6 +928,7 @@ func build(key: Vector2i) -> Dictionary:
 func _pave(base: Vector2, found: Dictionary) -> void:
 	var box := Rect2(base, Vector2.ONE * SIZE)
 	var fronts := PackedVector2Array()
+	var lawns := PackedByteArray()       # of each: 1 before flats, which have a front garden on most residential streets if there is room for one, see Gardens
 	for h in city.houses(box.grow(14.0)):
 		if h.use in [Houses.Use.FLATS, Houses.Use.OFFICE, Houses.Use.SHOP, Houses.Use.HOTEL]:
 			for i in h.ring.size():
@@ -933,6 +936,7 @@ func _pave(base: Vector2, found: Dictionary) -> void:
 				var b: Vector2 = h.ring[(i + 1) % h.ring.size()]
 				for k in maxi(1, int(a.distance_to(b) / 6.0)):
 					fronts.append(a.move_toward(b, k * 6.0))
+					lawns.append(int(h.use == Houses.Use.FLATS))
 	for s in net.inside(box.grow(14.0)):
 		var way := net.sway[s]
 		if net.kind[way] < 2 or net.kind[way] > 8 and net.kind[way] != 14 or net.has_flag(s, Streets.BRIDGE | Streets.TUNNEL):
@@ -947,9 +951,12 @@ func _pave(base: Vector2, found: Dictionary) -> void:
 			var side := (q - p).normalized().orthogonal()
 			for turn: float in [-1.0, 1.0]:
 				var far := 0.0
-				for f in fronts:
-					var o := f - (p + q) / 2.0
+				var walk := half + (net.walk_l[way] + net.park_l[way] if turn > 0.0 else net.walk_r[way] + net.park_r[way]) / 10.0
+				for i in fronts.size():
+					var o := fronts[i] - (p + q) / 2.0
 					var out := o.dot(side) * turn
+					if lawns[i] and net.kind[way] in [4, 5, 6, 7] and out > walk + 2.2 and absi(hash(Vector2i(way, int(turn)))) % 10 < 8:
+						continue
 					if out > half and out < half + 13.0 and absf(o.cross(side)) < 9.0:
 						far = maxf(far, out)
 				if far > 0.0:
@@ -1518,6 +1525,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		Shore.strand(found, out.sea, base)
 	var pictures := OsmLand.paint(key, found)
 	out.ground = pictures[0]
+	out.stuffs = pictures[1]
 	out.lamps = PackedFloat32Array()
 	out.stops = []
 	var height := func(x: float, z: float) -> float: return sample.call(clampf(x, 0.0, SIZE), clampf(z, 0.0, SIZE)).x
@@ -1567,7 +1575,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 	else:
 		out.buildings = OsmLand.build_houses(key, found, height)
 	var kind := func(x: float, z: float) -> int:
-		return roundi(pictures[1].get_pixel(mini(int(x * 2.0), OsmLand.PX - 1), mini(int(z * 2.0), OsmLand.PX - 1)).r * 255.0)
+		return roundi(pictures[1].get_pixel(mini(int(x * 2.0), OsmLand.PX - 1), mini(int(z * 2.0), OsmLand.PX - 1)).r * 255.0) & 7
 	var known := []                # trees measured by the city: real sizes and kinds
 	var places := []
 	if net:
@@ -1613,6 +1621,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 	var indoors := func(p: Vector2) -> bool:
 		return sights.any(func(l: Array) -> bool: return p.distance_to(l[0]) < l[1]) or Things.inside_house(p, walls) >= 0 \
 				or walls.is_empty() and found.houses.any(func(h): return Geometry2D.is_point_in_polygon(p, h.ring))
+	var wet := net != null and Flora.by_the_rhine(base + Vector2.ONE * SIZE / 2.0)
 	for i in known.size():
 		var t: Array = known[i]
 		if places[i].is_empty():
@@ -1620,11 +1629,8 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if Things.inside_house(places[i][0], walls) >= 0:
 			continue
 		var q: Vector2 = places[i][0] - base
-		var kind_of: int = t[3]
-		var tone: Color = [Color.WHITE, Color(1.25, 1.12, 0.75), Color.WHITE, Color(1.2, 1.15, 1.0), Color(0.9, 1.0, 0.9), Color(3.4, 0.22, 0.75), Color(0.8, 0.86, 0.8), Color(1.0, 1.05, 1.1)][kind_of]
-		var shape: int = [rng.randi() % 2, 1, 2, 1, 0, 0, 0, 1][kind_of]
-		var tall: float = t[1] / (7.6 if shape < 2 else 8.4)
-		_tree(out.trees[shape], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), clampf(t[2] / (5.6 if shape < 2 else 4.4), tall * 0.3, tall * 1.9), tall, rng, tone)
+		var sort := Flora.of_city(t[3], t[1], t[2], t[0], wet)
+		Flora.put(out.trees, sort, Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), t[1], t[2], rng, Flora.tint(sort, Color("6a3440")) if t[3] == 5 else Color.WHITE)
 	for tree: Vector2 in found.trees + found.slender:
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
 			continue
@@ -1632,10 +1638,12 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if not p.is_finite() or Things.inside_house(p, walls) >= 0:
 			continue
 		var q := p - base
+		var at := Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y)
 		if found.slender.has(tree):
-			_tree(out.trees[rng.randi() % 2], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), rng.randf_range(0.85, 1.05), rng.randf_range(2.9, 3.4), rng)
+			Flora.put(out.trees, Flora.BEECH, at, rng.randf_range(22.0, 26.0), 7.0, rng)
 			continue
-		_tree(out.trees[rng.randi() % 2], Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), rng.randf_range(0.8, 1.25), 1.0, rng)
+		var tall := rng.randf_range(6.0, 9.5)
+		Flora.put(out.trees, Flora.of_city(0, tall, tall * 0.75, p, wet), at, tall, tall * 0.75, rng)
 	var blocked := Callable() if route is Roam else _blocks_box
 	if things:
 		out.things = things.build(net, base, SIZE, height, blocked, walls)
@@ -1685,11 +1693,16 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 				if sort == 7 and leaves.randf() < 0.45:
 					Shore._put(out.shore.items.get_or_add("shrub", PackedFloat32Array()), "shrub", Vector3(q.x, g.x - 0.15, q.y), leaves.randf() * TAU, leaves.randi() % 105)
 					continue
-				var high := leaves.randf_range(1.2, 2.0) if sort == 6 else leaves.randf_range(0.6, 1.3)
-				_tree(out.trees[leaves.randi() % 2], Vector3(q.x, g.x - 0.12, q.y), leaves.randf_range(1.15, 1.65) * (1.0 if sort == 6 else 0.7), high, leaves, Color(1.08, 1.05, 0.9))
+				var high := leaves.randf_range(9.0, 15.0) if sort == 6 else leaves.randf_range(4.5, 10.0)
+				Flora.put(out.trees, [Flora.LIME, Flora.BIRCH, Flora.BEECH, Flora.WILLOW if wet else Flora.LIME][leaves.randi() % 4], Vector3(q.x, g.x - 0.12, q.y), high, leaves.randf_range(6.4, 9.2) * (1.0 if sort == 6 else 0.7), leaves)
 				continue
-			var size := leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0, 1.0, 1.0, 1.1][sort] as float)
-			_tree(out.trees[leaves.randi() % 2], Vector3(q.x, g.x - 0.12, q.y), size * leaves.randf_range(0.9, 1.25), size, leaves)
+			var tall := 7.6 * leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0, 1.0, 1.0, 1.1][sort] as float)
+			var what := Flora.of_garden(leaves.randf())
+			if sort == 4: what = Flora.WILLOW
+			elif sort == 5: what = Flora.LIME          # rows set by hand
+			elif sort in [2, 3]: what = Flora.of_city(0, tall, tall * 0.7, p, wet)
+			elif what in [Flora.FRUIT, Flora.BALL]: tall *= 0.6
+			Flora.put(out.trees, what, Vector3(q.x, g.x - 0.12, q.y), tall, tall * leaves.randf_range(0.62, 0.86), leaves)
 	for i in 140:                  # woods, and here and there a garden tree
 		var x := rng.randf() * SIZE
 		var z := rng.randf() * SIZE
@@ -1701,14 +1714,24 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			continue
 		if k == OsmLand.Kind.WOOD and net:      # the hills here carry old beeches: high stems, few spruces, young trees below
 			if i % 4 == 0:
-				_tree(out.trees[rng.randi() % 2], Vector3(x, g.x - 0.5, z), rng.randf_range(0.35, 0.65), rng.randf_range(0.3, 0.6), rng, Color(1.15, 1.1, 0.85))
+				var young := rng.randf_range(2.6, 5.0)
+				Flora.put(out.trees, Flora.LIME if rng.randf() < 0.7 else Flora.SPRUCE, Vector3(x, g.x - 0.4, z), young, young * 0.75, rng, Color(1.15, 1.1, 0.85))
 			else:
-				var spruce := rng.randf() < 0.08
-				_tree(out.trees[2 if spruce else rng.randi() % 2], Vector3(x, g.x - 0.1, z), rng.randf_range(1.0, 1.5), rng.randf_range(2.0, 3.0), rng)
+				var high := rng.randf_range(15.0, 23.0)
+				Flora.put(out.trees, Flora.of_wood(rng.randf()), Vector3(x, g.x - 0.1, z), high, rng.randf_range(5.8, 8.6), rng)
 			continue
-		_tree(out.trees[rng.randi() % 3], Vector3(x, g.x - 0.1, z), rng.randf_range(0.75, 1.4), 1.0, rng)
+		var tall := rng.randf_range(5.5, 10.0)
+		Flora.put(out.trees, Flora.of_garden(rng.randf()), Vector3(x, g.x - 0.1, z), tall, tall * 0.75, rng)
 	if net:
-		for shape in 3: out.trees[shape] = _off_decks(out.trees[shape], base, shape)
+		for shape in Flora.COUNT: out.trees[shape] = _off_decks(out.trees[shape], base, shape)
+		var standing := PackedVector2Array()      # posts, benches and trees: no fence through them
+		for i: int in things.inside(Rect2(base, Vector2.ONE * SIZE).grow(3.0)) if things else PackedInt32Array():
+			standing.append(things.place(i))
+		for spot: Array in places:
+			if not spot.is_empty(): standing.append(spot[0])
+		out.gardens = Gardens.build(net, base, found, homes, walls, pictures[1], standing, height, kind, func(p: Vector2) -> bool: return indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN))
+	var tall_grass := func(x: float, z: float) -> bool:
+		return roundi((pictures[1] as Image).get_pixel(mini(int(x * 2.0), OsmLand.PX - 1), mini(int(z * 2.0), OsmLand.PX - 1)).r * 255.0) >> 3 == OsmLand.Stuff.MEADOW
 	for i in 2600:
 		var x := rng.randf() * SIZE
 		var z := rng.randf() * SIZE
@@ -1723,7 +1746,8 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			continue
 		if k in [OsmLand.Kind.WATER, OsmLand.Kind.HARD, OsmLand.Kind.SAND, OsmLand.Kind.FIELD] or indoors.call(base + Vector2(x, z)) or on_deck.call(base + Vector2(x, z)):
 			continue
-		_put(out.flowers if i % 11 == 0 else out.tufts, Vector3(x, g.x, z), rng.randf_range(0.6, 1.4), rng.randf() * TAU)
+		var high: bool = tall_grass.call(x, z)
+		_put(out.flowers if i % (6 if high else 11) == 0 else out.tufts, Vector3(x, g.x, z), rng.randf_range(1.1, 2.1) if high else rng.randf_range(0.6, 1.4), rng.randf() * TAU)
 	return out
 
 
@@ -1747,22 +1771,13 @@ func _bloom(out: Dictionary, look: Image, base: Vector2, p: Vector2, kind: Calla
 		return
 
 
-## A tree: wide and tall are factors of the model's size (tall = 1: as wide), tone tints its leaves.
-func _tree(buf: PackedFloat32Array, p: Vector3, wide: float, tall: float, rng: RandomNumberGenerator, tone := Color.WHITE) -> void:
-	var turn := rng.randf() * TAU
-	var c := cos(turn) * wide
-	var n := sin(turn) * wide
-	var light := rng.randf_range(0.88, 1.1)
-	buf.append_array([c, 0.0, n, p.x, 0.0, tall if tall != 1.0 else wide, 0.0, p.y, -n, 0.0, c, p.z, tone.r * light, tone.g * light, tone.b * light, 1.0])
-
-
 ## Cuts back the crowns that grow into the lane of a bridge: narrower beside it, or lower below it; what then is no tree any more goes.
 func _off_decks(buf: PackedFloat32Array, base: Vector2, shape: int) -> PackedFloat32Array:
 	var decks := Array(net.inside(Rect2(base, Vector2.ONE * SIZE).grow(10.0))).filter(func(s: int) -> bool: return net.has_flag(s, Streets.BRIDGE) and net.kind[net.sway[s]] < 20)
-	if decks.is_empty():
+	if decks.is_empty() or buf.is_empty():
 		return buf
-	var high := 7.6 if shape < 2 else 8.4       # of the model
-	var broad := 2.8 if shape < 2 else 2.2
+	var high: float = Flora.KINDS[shape].high       # of the model
+	var broad: float = Flora.KINDS[shape].broad
 	var out := PackedFloat32Array()
 	for i in range(0, buf.size(), 16):
 		var one := buf.slice(i, i + 16)

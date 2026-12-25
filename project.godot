@@ -65,4 +65,15 @@ wet={
 "type": "float",
 "value": 0.0
 }
-
+bare={
+"type": "float",
+"value": 0.0
+}
+spring={
+"type": "float",
+"value": 0.0
+}
+frost={
+"type": "float",
+"value": 0.0
+}

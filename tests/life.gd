@@ -129,7 +129,7 @@ func _run() -> void:
 	main._load_settings()
 	_check(main.world.weather.mode == "christmas", "the season too")
 	var of := func(month: int, day: int) -> String: return Weather.of_day(int(Time.get_unix_time_from_datetime_dict({year = 2026, month = month, day = day, hour = 12, minute = 0, second = 0})))
-	_check(of.call(12, 24) == "christmas" and of.call(1, 3) == "christmas" and of.call(10, 20) in ["autumn", "storm"] and of.call(7, 1) in ["summer", "rain"] and of.call(2, 5) in ["summer", "snow"], "the calendar knows the seasons")
+	_check(of.call(12, 24) == "christmas" and of.call(1, 3) == "christmas" and of.call(10, 20) in ["autumn", "storm"] and of.call(7, 1) in ["summer", "rain"] and of.call(2, 5) in ["winter", "snow"] and of.call(4, 20) in ["spring", "rain"], "the calendar knows the seasons")
 	var old_town := Streets.project(51.2262, 6.7737)
 	main.world.weather.update(0.0, Vector3(old_town.x, 35.0, old_town.y), Vector2.ZERO, true)
 	var hung: Array = main.world.weather._strings.values().filter(func(g: MeshInstance3D) -> bool: return g.mesh != null)

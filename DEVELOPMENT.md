@@ -54,7 +54,10 @@
 | `scripts/wardrobe.gd` | The outfit menu |
 | `scripts/bike_kit.gd`, `models/`, `art/*_bike/` | The bikes: looks, rider fit, game meshes, CAD source |
 | `scripts/roadworks.gd` | Barriers and excavator where a street leaves the map; the ride turns round there |
-| `scripts/shape.gd`, `props.gd` | Curved mesh builder; trees, houses, roadside |
+| `scripts/shape.gd`, `props.gd` | Curved mesh builder; stones, grass, flowers, houses, roadside |
+| `scripts/flora.gd`, `shaders/tree.gdshader` | Twelve kinds of trees, which kind stands where, what the seasons do to them |
+| `scripts/gardens.gd`, `garden_models.gd` | Hedges, walls and fences before the houses, things in gardens, playgrounds and allotments, sheep |
+| `shaders/ground.gdshader` | What the ground is made of: slabs, setts, asphalt, meadow, field, water, snow; see `Stuff` in `osm_land.gd` |
 | `scripts/ui.gd`, `profile_view.gd` | Menu and ride display |
 | `scripts/fly.gd` | Fly mode: free camera, coordinates, rideable streets in colour |
 | `scripts/main.gd` | Game flow and cameras |

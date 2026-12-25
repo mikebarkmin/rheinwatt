@@ -44,59 +44,6 @@ static func _blob(c: Vector3, r: Vector3, rough: float, freq: float, sd: int, S 
 	return Shape.skin(rings)
 
 
-## Broad crown: leaf clusters around a centre. Shading follows the whole crown,
-## so it reads as one tree and not as a pile of balls.
-static func oak(sd: int, coarse := false) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = sd * 31
-	var mid := Vector3(0, 4.7, 0)
-	var parts := [[_blob(mid, Vector3(1.9, 1.7, 1.9), 0.25, 0.9, sd, 8 if coarse else 14, 5 if coarse else 9), Transform3D(Basis(), mid), Color.WHITE]]
-	for k in 9:
-		var a := k * TAU / 9 * 2.0 + rng.randf() * 0.5
-		var high := [-0.55, 0.15, 0.75][k % 3] + rng.randf_range(-0.12, 0.12) as float
-		var out := sqrt(1.0 - high * high * 0.7)
-		var c := mid + Vector3(cos(a) * out * 1.75, high * 1.6, sin(a) * out * 1.75)
-		var r := rng.randf_range(0.85, 1.2)
-		parts.append([_blob(c, Vector3(r, r * 0.86, r), 0.35, 1.0, sd + k, 6 if coarse else 11, 3 if coarse else 7), Transform3D(Basis(), c), Color.WHITE])
-	var m := merge(parts)
-	var a := m.surface_get_arrays(0)
-	for i in a[Mesh.ARRAY_NORMAL].size():
-		a[Mesh.ARRAY_NORMAL][i] = (a[Mesh.ARRAY_NORMAL][i] + (a[Mesh.ARRAY_VERTEX][i] - mid).normalized() * 0.9).normalized()
-	var res := ArrayMesh.new()
-	res.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return res
-
-
-## Spruce: overlapping skirts with drooping, jagged tips.
-## coarse: for trees far away
-static func conifer(coarse := false) -> ArrayMesh:
-	var parts := []
-	var S := 10 if coarse else 22
-	for k in 5:
-		var y := 1.5 + k * 1.25
-		var r := 2.0 - k * 0.36
-		var rings := []
-		for s: Array in [[0.05, 0.25], [1.0, -0.25], [0.0005, 1.95]] if coarse else [[0.05, 0.25], [0.55, 0.12], [1.0, -0.25], [0.62, 0.55], [0.30, 1.15], [0.0005, 1.95]]:
-			var ring := PackedVector3Array()
-			for i in S:
-				var a := i * TAU / S + k * 0.4
-				var tip: float = 1.0 + (0.16 if i % 2 else -0.14) * (1.0 if s[0] > 0.9 else 0.35)
-				ring.append(Vector3(cos(a) * r * s[0] * tip, s[1] * (1.0 - k * 0.06) - (0.14 if i % 2 and s[0] > 0.9 else 0.0), sin(a) * r * s[0] * tip))
-			rings.append(ring)
-		parts.append([Shape.skin(rings), Transform3D(Basis(), Vector3(0, y, 0)), Color.WHITE])
-	return merge(parts)
-
-
-static func trunk(coarse := false) -> ArrayMesh:
-	if coarse:
-		return merge([[Shape.loft([Vector3(0, -1.2, 0), Vector3(0, 0.4, 0), Vector3(0.03, 3.9, 0.03)], [0.5, 0.29, 0.15], Vector3.RIGHT, 5, 1, 0.0), Transform3D(), Color.WHITE]])
-	var parts := [[Shape.loft([Vector3(0, -1.2, 0), Vector3(0, 0.0, 0), Vector3(0.04, 0.5, 0.02), Vector3(-0.05, 1.8, 0.0), Vector3(0.03, 3.9, 0.03)], [0.55, 0.42, 0.27, 0.21, 0.15], Vector3.RIGHT, 9, 3, 0.0), Transform3D(), Color.WHITE]]
-	for b in [[1.9, 0.6, 1.2], [2.3, 2.7, 1.1], [2.1, 4.6, 1.0]]:
-		var d := Vector3(cos(b[1]), 0, sin(b[1]))
-		parts.append([Shape.loft([Vector3(0, b[0], 0), d * 0.45 + Vector3.UP * (b[0] + 0.45), d * b[2] + Vector3.UP * (b[0] + 1.5)], [0.12, 0.09, 0.06], Vector3.UP, 6, 2, 0.0), Transform3D(), Color.WHITE])
-	return merge(parts)
-
-
 static func rock() -> ArrayMesh:
 	return merge([
 		[_blob(Vector3.ZERO, Vector3(0.95, 0.62, 0.75), 0.9, 0.8, 4, 12, 7), Transform3D(Basis(), Vector3(0, 0.18, 0)), Color.WHITE],

@@ -31,7 +31,7 @@ func kind_at(land: OsmLand, x: float, y: float) -> int:
 	var key := Vector2i((p / OsmLand.SIZE).floor())
 	var pics := OsmLand.paint(key, OsmLand.gather([land], key))
 	var q := (p - Vector2(key) * OsmLand.SIZE) * 2.0
-	return roundi(pics[1].get_pixel(int(q.x), int(q.y)).r * 255.0)
+	return roundi(pics[1].get_pixel(int(q.x), int(q.y)).r * 255.0) & 7
 
 
 ## Water with a slanting shore across a chunk: the ground is cut exactly along it, a high bank becomes a quay, a low one runs out into it.

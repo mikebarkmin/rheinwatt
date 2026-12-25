@@ -1,16 +1,18 @@
 class_name Weather extends Node3D
 ## Seasons and weather: colour of leaves, snow, wet roads, what falls from the sky, and Christmas lights in the pedestrian streets.
-## Only the look and the sound change; speed and power stay as they are. The shaders read autumn, snow and wet (shader_globals).
+## Only the look and the sound change; speed and power stay as they are. The shaders read autumn, snow, wet, bare (no leaves), spring and frost (shader_globals).
 
-const MODES := {"summer": "Summer, dry", "rain": "Summer rain", "autumn": "Autumn leaves", "storm": "Autumn rain", "snow": "Snow", "christmas": "Christmas", "clock": "As the calendar says"}
+const MODES := {"spring": "Spring blossom", "summer": "Summer, dry", "rain": "Summer rain", "autumn": "Autumn leaves", "storm": "Autumn rain", "winter": "Winter, frost", "snow": "Snow", "christmas": "Christmas", "clock": "As the calendar says"}
 # gloom: how grey the light is; falls: 0 nothing, 1 rain, 2 snow, 3 leaves; much: how many of them; lights: Christmas lights
 const LOOKS := {
-	"summer": {autumn = 0.0, snow = 0.0, wet = 0.0, gloom = 0.0, falls = 0, much = 0.0, lights = false},
-	"rain": {autumn = 0.0, snow = 0.0, wet = 1.0, gloom = 0.75, falls = 1, much = 1.0, lights = false},
-	"autumn": {autumn = 1.0, snow = 0.0, wet = 0.0, gloom = 0.10, falls = 3, much = 0.10, lights = false},
-	"storm": {autumn = 1.0, snow = 0.0, wet = 1.0, gloom = 0.80, falls = 1, much = 0.8, lights = false},
-	"snow": {autumn = 0.0, snow = 1.0, wet = 0.0, gloom = 0.45, falls = 2, much = 1.0, lights = false},
-	"christmas": {autumn = 0.0, snow = 0.75, wet = 0.0, gloom = 0.30, falls = 2, much = 0.35, lights = true},
+	"spring": {autumn = 0.0, snow = 0.0, wet = 0.0, bare = 0.0, spring = 1.0, frost = 0.0, gloom = 0.0, falls = 0, much = 0.0, lights = false},
+	"summer": {autumn = 0.0, snow = 0.0, wet = 0.0, bare = 0.0, spring = 0.0, frost = 0.0, gloom = 0.0, falls = 0, much = 0.0, lights = false},
+	"rain": {autumn = 0.0, snow = 0.0, wet = 1.0, bare = 0.0, spring = 0.0, frost = 0.0, gloom = 0.75, falls = 1, much = 1.0, lights = false},
+	"autumn": {autumn = 1.0, snow = 0.0, wet = 0.0, bare = 0.0, spring = 0.0, frost = 0.0, gloom = 0.10, falls = 3, much = 0.10, lights = false},
+	"storm": {autumn = 1.0, snow = 0.0, wet = 1.0, bare = 0.0, spring = 0.0, frost = 0.0, gloom = 0.80, falls = 1, much = 0.8, lights = false},
+	"winter": {autumn = 0.0, snow = 0.0, wet = 0.0, bare = 1.0, spring = 0.0, frost = 1.0, gloom = 0.25, falls = 0, much = 0.0, lights = false},
+	"snow": {autumn = 0.0, snow = 1.0, wet = 0.0, bare = 1.0, spring = 0.0, frost = 0.0, gloom = 0.45, falls = 2, much = 1.0, lights = false},
+	"christmas": {autumn = 0.0, snow = 0.75, wet = 0.0, bare = 1.0, spring = 0.0, frost = 0.0, gloom = 0.30, falls = 2, much = 0.35, lights = true},
 }
 const MANY := 1500
 const APART := 26.0                   # metres between two garlands
@@ -60,7 +62,8 @@ static func of_day(unix: int) -> String:
 	var n: int = d.month * 100 + d.day
 	var rains := posmod(hash(unix / 86400), 5) == 0
 	if n >= 1126 or n <= 106: return "christmas"
-	if n <= 228: return "snow" if posmod(hash(unix / 86400), 3) == 0 else "summer"
+	if n <= 314: return "snow" if n <= 228 and posmod(hash(unix / 86400), 3) == 0 else "winter"
+	if n <= 520: return "rain" if rains else "spring"
 	if n >= 1001: return "storm" if rains else "autumn"
 	return "rain" if rains else "summer"
 
@@ -68,7 +71,7 @@ static func of_day(unix: int) -> String:
 func set_mode(what: String) -> void:
 	mode = what if MODES.has(what) else "summer"
 	look = LOOKS[of_day(int(Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60)) if mode == "clock" else mode]
-	for k: String in ["autumn", "snow", "wet"]: RenderingServer.global_shader_parameter_set(k, look[k])
+	for k: String in ["autumn", "snow", "wet", "bare", "spring", "frost"]: RenderingServer.global_shader_parameter_set(k, look[k])
 	_fall.visible = look.falls > 0
 	_mat.set_shader_parameter("what", maxi(look.falls, 1))
 	# fewer of them: a larger box
