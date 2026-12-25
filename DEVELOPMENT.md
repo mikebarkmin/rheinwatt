@@ -17,7 +17,12 @@
 | `scripts/glide.gd` | The line the bicycle takes: even bends, gentle moves to the side |
 | `scripts/trams.gd` | Tracks, wires and masts |
 | `scripts/pace_group.gd` | Other cyclists, pace targets and sprint results |
-| `scripts/life.gd`, `shaders/people.gdshader` | Trams, people, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
+| `scripts/life.gd` | Trams, cyclists, cars and ships that move; `city/map/rhine.json` is the shipping line |
+| `scripts/crowd.gd`, `folk.gd`, `shaders/people*` | People on foot: where they are and what they do; how they look and move |
+| `scripts/animals.gd`, `fauna.gd`, `shaders/animals*` | Animals: where they are and what they do; how they look and move |
+| `scripts/ambience.gd` | What one hears of a place: voices, bells, animals, horns |
+| `scripts/posters.gd` | Covers of the own bands on advertising columns and stop shelters |
+| `scripts/goods.gd`, `tools/build_life.py` | Café terraces, stalls, bicycles, scooters; the tool chooses their places and those of the animals, writes `city/map/life.json` |
 | `scripts/daylight.gd` | Sun, sky, haze, lamps and lit windows by time of day |
 | `scripts/sound.gd`, `tools/make_sounds.py` | What one hears; writes `sounds/*.wav`, without recordings |
 | `scripts/music.gd` | The music, note by note. A style needs `music/*.notes`, `music/*.json`, the kits it names, a sheet of covers and a line in `scripts/radio.gd` |
