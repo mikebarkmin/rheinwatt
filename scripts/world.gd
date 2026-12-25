@@ -291,6 +291,7 @@ func _exit_tree() -> void:
 
 ## Call every frame with the rider's distance and the camera position.
 func update(d: float, cam: Vector3) -> void:
+	guide_mat.set_shader_parameter("here", d)
 	var here := route.at(d)
 	if focus != null:
 		here = focus - Vector3(route.origin.x, 0, route.origin.y)
@@ -1039,7 +1040,6 @@ func _band(st: Array, x0: float, x1: float, x2: float, x3: float, y0: float, y1:
 
 ## The two lines beside the way of the rider, over the pieces [from, to, colour]. Their points are a mean over 2.5 m, so they bend evenly.
 func _ribbons(pieces: Array) -> void:
-	var o := route.origin.posmod(4096.0)
 	var k := 0
 	while k < pieces.size():
 		var last := k
@@ -1073,7 +1073,7 @@ func _ribbons(pieces: Array) -> void:
 						_road_v.append(v)
 						_road_n.append(Vector3.UP)
 						_road_c.append(c)
-						_road_uv.append(Vector2(o.x + v.x, o.y + v.z))
+						_road_uv.append(Vector2(from + i * 0.5, 0.0))      # how far along the ride
 				before = right if t.dot(ahead) > 0.0 else Vector3.ZERO
 		k = last + 1
 

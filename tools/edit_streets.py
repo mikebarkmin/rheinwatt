@@ -6,6 +6,8 @@
     python3 tools/edit_streets.py join LAT LON                 # makes a junction where two streets cross without one
     python3 tools/edit_streets.py tidy                         # short paths that end nowhere: the tiny ones go, the others cannot be ridden any more
     python3 tools/edit_streets.py level                        # paths and side streets come to a street at its own height as far as its edge
+    python3 tools/edit_streets.py snug                         # a path on the pavement of a street lies as high as that
+    python3 tools/edit_streets.py halves                       # on divided roads nobody rides against the traffic
     python3 tools/edit_streets.py clean                        # takes out pieces of a few centimetres
     python3 tools/edit_streets.py set WAY FIELD=VALUE ...      # width, park_r, park_l, walk_r, walk_l, bike_r, bike_l in decimetres; made: 0 asphalt, 1 loose, 2 stones
 
@@ -171,6 +173,61 @@ def with_points(head, s, P, split):
         "to": np.concatenate([T, np.array(t2, int)])[o], "eseg": np.concatenate([E, np.array(e2, int)])[o]})
 
 
+def snug(head, s, P):
+    """A path of its own that runs along the pavement of a street comes to lie as high as the pavement. Both were measured apart, and
+    a few centimetres between them look like broken slabs."""
+    P = P.astype(float).copy(); A, B, W = s["sa"], s["sb"], s["sway"]; kind, flags = s["kind"][W], s["flags"][W]; half = s["width"][W] / 20
+    walks = np.flatnonzero((kind < 14) & (flags & 6 == 0) & (s["walk_r"][W].astype(int) + s["walk_l"][W] > 0))
+    use = (kind < 20) & (flags & 4 == 0); road, bridge, path = (np.zeros(len(P), bool) for _ in range(3)); inside = np.zeros(len(P))
+    for on, which in ((road, use & (kind < 14)), (bridge, use & (flags & 2 > 0)), (path, use & (kind >= 14))): on[A[which]] = True; on[B[which]] = True
+    for e in (A, B): np.maximum.at(inside, e[use], half[use])
+    grid = {}
+    for i in walks:
+        a, b = P[A[i]], P[B[i]]; many = int(np.hypot(*(b - a)[[0, 2]]) // 8) + 1
+        for c in {(int(x // 16), int(z // 16)) for x, z in zip(np.linspace(a[0], b[0], many + 1), np.linspace(a[2], b[2], many + 1))}: grid.setdefault(c, []).append(i)
+    was, moved = P[:, 1].copy(), {}
+    for n in np.flatnonzero(path & ~road & ~bridge):
+        x, y, z = P[n]; cx, cz = int(x // 16), int(z // 16); best = None
+        for i in {i for p in (-1, 0, 1) for q in (-1, 0, 1) for i in grid.get((cx + p, cz + q), ())}:
+            a, b = P[A[i]], P[B[i]]; dx, dz = b[0] - a[0], b[2] - a[2]; long = math.hypot(dx, dz)
+            if long < .3: continue
+            t = ((x - a[0]) * dx + (z - a[2]) * dz) / long / long
+            if not -.02 <= t <= 1.02: continue
+            off = (dx * (z - a[2]) - dz * (x - a[0])) / long; side = "r" if off > 0 else "l"; w = W[i]; walk = s["walk_" + side][w] / 10
+            inner = half[i] + s["park_" + side][w] / 10; to = a[1] + (b[1] - a[1]) * min(max(t, 0), 1)
+            if walk == 0 or not inner - .3 < abs(off) < inner + walk + inside[n] * .6 or abs(to - y) > .5: continue
+            if best is None or abs(off) - inner < best[0]: best = abs(off) - inner, to
+        if best and abs(best[1] - y) > .015: moved[n] = best[1]
+    for n, y in moved.items(): P[n][1] = y
+    at = {}
+    for i in np.flatnonzero(use & (np.isin(A, list(moved)) | np.isin(B, list(moved)))): at.setdefault(int(A[i]), []).append(i); at.setdefault(int(B[i]), []).append(i)
+    for _ in range(6):                       # not at the price of a ramp beside it
+        for n in moved:
+            for i in at.get(int(n), []):
+                a, b = A[i], B[i]; far = max(np.hypot(*(P[a] - P[b])[[0, 2]]), .3)
+                if abs(P[a][1] - P[b][1]) / far > max(STEEP, abs(was[a] - was[b]) / far + .02): P[n][1] = (P[n][1] + was[n]) / 2; break
+    print(len(moved), "points of paths laid level with the pavement beside them"); return {**s, "nodes": P.astype("f4")}
+
+
+def halves(head, s, P):
+    """Some carriageways of divided roads may be ridden both ways, as a cycle path runs beside them. Without that path one rides towards the cars:
+    there the way back is only the other carriageway."""
+    A, B, W, F, T, E = (np.asarray(s[k]) for k in ("sa", "sb", "sway", "first", "to", "eseg")); start = np.repeat(np.arange(len(F) - 1), np.diff(F))
+    kind = s["kind"][W]; one = (s["flags"][W] & 1 > 0) & (kind < 5); back = np.zeros(len(A), bool); back[E[start == B[E]]] = True
+    d = (P[B] - P[A])[:, [0, 2]]; long = np.maximum(np.hypot(*d.T), .01); u = d / long[:, None]; mid = (P[A] + P[B])[:, [0, 2]] / 2; keep, shut = np.ones(len(E), bool), {}
+    for w in np.unique(W[one & back & (s["bike_l"][W] == 0)]):
+        mine = np.flatnonzero(W == w); found = 0.
+        for i in mine:
+            r = mid[i] - mid; near = np.flatnonzero(one & (W != w) & (np.hypot(*r.T) < long / 2 + 30) & (u @ u[i] < -.9))
+            along = np.abs((r[near] * u[near]).sum(1)) < long[near] / 2 + 8; to_left = u[i][0] * -r[near][:, 1] - u[i][1] * -r[near][:, 0] < 0
+            if (along & to_left).any(): found += long[i]
+        if found > .6 * long[mine].sum(): shut[int(w)] = long[mine].sum()
+    for w, m in shut.items(): print("way %d %s: %d m" % (w, head["names"][s["wname"][w]], m))
+    keep[np.isin(W[E], list(shut)) & (start == B[E])] = False
+    print(len(shut), "carriageways,", int((~keep).sum()), "ways back closed")
+    return {**s, "first": np.concatenate([[0], np.cumsum(np.bincount(start[keep], minlength=len(F) - 1))]).astype(F.dtype), "to": T[keep], "eseg": E[keep]}
+
+
 CRUMB = .4                                    # metres
 
 def clean(head, s):
@@ -241,6 +298,8 @@ def main(what, *rest):
             s[name] = s[name].copy(); print(name, s[name][way], "->", value); s[name][way] = int(value)
         return write(FILE, head, s)
     if what == "level": return write(FILE, head, level(head, s, s["nodes"].reshape(-1, 3)))
+    if what == "snug": return write(FILE, head, snug(head, s, s["nodes"].reshape(-1, 3)))
+    if what == "halves": return write(FILE, head, halves(head, s, s["nodes"].reshape(-1, 3)))
     if what == "clean": return write(FILE, head, clean(head, s))
     if what == "tidy": return write(FILE, head, tidy(head, s, s["nodes"].reshape(-1, 3)))
     P = s["nodes"].reshape(-1, 3).copy(); p = place(*rest[:2]); far = np.hypot(*(P[:, [0, 2]] - p).T)
@@ -267,5 +326,5 @@ def main(what, *rest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"], ["clean"]): sys.exit(__doc__)
+    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"], ["snug"], ["halves"], ["clean"]): sys.exit(__doc__)
     main(*sys.argv[1:])

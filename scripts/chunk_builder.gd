@@ -1471,9 +1471,12 @@ func _parked(base: Vector2, paving: Paving, beds: Array, stops: Array, walls: Ar
 			from += net.flat(net.sa[w]).distance_to(net.flat(net.sb[w]))
 			w -= 1
 		var others := []               # what may cross: [from, to, half the width]
+		var bends := []                # the pieces of the same street around this one
 		for x in net.inside(Rect2(a, Vector2.ZERO).expand(b).grow(9.0)):
 			if net.sway[x] != way and net.kind[net.sway[x]] < 20 and not net.has_flag(x, Streets.BRIDGE | Streets.TUNNEL):
 				others.append([net.flat(net.sa[x]), net.flat(net.sb[x]), net.width[net.sway[x]] / 20.0])
+			elif net.sway[x] == way and x != s:
+				bends.append([net.flat(net.sa[x]), net.flat(net.sb[x])])
 		for side: int in [1, -1]:
 			var away := Vector2(-t.y, t.x) * side
 			var deep: float = (net.park_r[way] if side > 0 else net.park_l[way]) / 10.0
@@ -1495,6 +1498,11 @@ func _parked(base: Vector2, paving: Paving, beds: Array, stops: Array, walls: Ar
 				if others.any(func(x: Array) -> bool:
 						var near := Geometry2D.get_closest_points_between_segments(c - t * (half.x + 3.0), c + t * (half.x + 3.0), x[0], x[1])
 						return near[0].distance_to(near[1]) < x[2] + half.y + 0.2):
+					continue
+				if bends.any(func(x: Array) -> bool:           # on the inner side of a bend it would stand on the way round the corner
+						return [-1.0, 1.0].any(func(e: float) -> bool:
+							var end := c + t * e * (half.x + 0.8)
+							return Geometry2D.get_closest_point_to_segment(end, x[0], x[1]).distance_to(end) < net.width[way] / 20.0 + deep / 2.0 - 0.35)):
 					continue
 				var among := paving.beside(c - t * 3.0, c + t * 3.0)
 				var y := INF
