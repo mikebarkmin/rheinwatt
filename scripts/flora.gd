@@ -76,6 +76,7 @@ static func of_city(sort: int, tall: float, wide: float, p: Vector2, wet: bool) 
 		5: return FRUIT if tall < 7.0 else LIME
 		6: return CHESTNUT if luck < 45 or KOE.has_point(p) else BEECH
 		7: return FRUIT
+		9: return BALL                # clipped, set by hand
 	if tall < 6.5 and wide < 4.6:
 		return BALL if luck < 65 else FRUIT if own < 50 else LIME
 	if wet and own < 45:

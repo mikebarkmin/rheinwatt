@@ -61,7 +61,7 @@ def crop(lat, lon, size, out, heading=0.0):
     reach = size * 0.75
     i0, i1 = math.floor((x - reach) / SIDE), math.floor((x + reach) / SIDE)
     j0, j1 = math.floor((z - reach) / SIDE), math.floor((z + reach) / SIDE)
-    cmd = ["magick", "-size", f"{(i1 - i0 + 1) * PX}x{(j1 - j0 + 1) * PX}", "xc:grey"]
+    cmd = ["magick", "-size", f"{(i1 - i0 + 1) * PX}x{(j1 - j0 + 1) * PX}", "xc:grey", "-colorspace", "sRGB", "-type", "TrueColor"]
     for i in range(i0, i1 + 1):
         for j in range(j0, j1 + 1):
             if os.path.exists(path(i, j)):
