@@ -3199,7 +3199,7 @@ static func _rheinufer(k: Kit) -> void:
 			var land := [a[part][2] - RIVER, b[part][2] - RIVER]        # where the paving meets the ground behind
 			var low := [a[1][2] - RIVER, b[1][2] - RIVER] if a[1] != null and b[1] != null else [2.5, 2.5]
 			if part == 2 and absf((a[0] + b[0]) / 2.0 - stairs.y) < 18.0:
-				_steps(k, p, q, z0, z1, low[0], low[1], maxf(a[2][4], b[2][4]) - o.x, cope)
+				_steps(k, p, q, z0, z1, low[0], low[1], a[2][4] - o.x, b[2][4] - o.x, cope)
 				continue
 			if part == 2 and minf(a[2][0] - a[2][4], b[2][0] - b[2][4]) > 1.0:       # the quay is paved up to the wall
 				k.quad(Vector3(a[2][4] - o.x, low[0] + 0.02, z0), Vector3(b[2][4] - o.x, low[1] + 0.02, z1), Vector3(q.x + 0.1, low[1] + 0.02, z1), Vector3(p.x + 0.1, low[0] + 0.02, z0), paving, false)
@@ -3244,19 +3244,44 @@ static func _rheinufer(k: Kit) -> void:
 				k.bar(at.call(p, p.z + 0.4, z0, 0.15), at.call(p, p.z + 1.2, z0, 0.15), 0.09, 0.09, steel, false)
 
 
+static var _seats := PackedVector3Array()
+
+## Where one can sit on the great stairs with the feet on the step below: city metres and height, 0.8 m apart, row after row.
+static func stair_seats() -> PackedVector3Array:
+	if not _seats.is_empty() or Streets.terrain() == null: return _seats
+	var bank := _bank()
+	var stairs := to_city(51.227390, 6.770665)
+	for step in range(1, 6):
+		for i in range(1, bank.size()):
+			var a: Array = bank[i - 1]
+			var b: Array = bank[i]
+			if a[2] == null or b[2] == null or absf(a[2][0] - b[2][0]) > 7.0 or absf((a[0] + b[0]) / 2.0 - stairs.y) >= 18.0: continue
+			var n := int(absf(b[0] - a[0]) / 0.8)
+			for j in n:
+				var t := (j + 0.5) / n
+				var low: float = lerpf(a[1][2], b[1][2], t) if a[1] != null and b[1] != null else 2.5 + RIVER
+				var y := lerpf(low, lerpf(a[2][3], b[2][3], t), (step + 1.0) / 6.0) + (0.35 if step < 5 else 0.05)
+				var x := lerpf(a[2][1] - minf(9.0, a[2][1] - a[2][4]) * (1.0 - step / 6.0), b[2][1] - minf(9.0, b[2][1] - b[2][4]) * (1.0 - step / 6.0), t)
+				_seats.append(Vector3(x + 0.16, y, lerpf(a[0], b[0], t)))
+	return _seats
+
+
 ## A stretch of the great stairs, from the lower quay up to the square.
-static func _steps(k: Kit, p: Vector3, q: Vector3, z0: float, z1: float, low0: float, low1: float, free: float, col: Color) -> void:
-	var n := 9 if k.fine else 4
-	var deep := (p.y + q.y) / 2.0 - maxf((p.y + q.y) / 2.0 - 9.0, free)       # a little before the slope, so that it stays under them
+static func _steps(k: Kit, p: Vector3, q: Vector3, z0: float, z1: float, low0: float, low1: float, free0: float, free1: float, col: Color) -> void:
+	var n := 6 if k.fine else 4        # high enough to sit on, see stair_seats()
+	var deep0 := p.y - maxf(p.y - 9.0, free0)       # a little before the slope, so that it stays under them
+	var deep1 := q.y - maxf(q.y - 9.0, free1)
 	for i in n:
-		var x0 := (p.y + q.y) / 2.0 - deep + deep * i / n
-		var x1 := x0 + deep / n
+		var x0 := p.y - deep0 * (1.0 - i / float(n))
+		var x1 := x0 + deep0 / n
+		var v0 := q.y - deep1 * (1.0 - i / float(n))
+		var v1 := v0 + deep1 / n
 		var y0 := lerpf(low0, p.z, i / float(n)) + (0.35 if i else 0.0)
 		var y1 := lerpf(low0, p.z, (i + 1.0) / n) + (0.35 if i < n - 1 else 0.05)
 		var w0 := lerpf(low1, q.z, i / float(n)) + (0.35 if i else 0.0)
 		var w1 := lerpf(low1, q.z, (i + 1.0) / n) + (0.35 if i < n - 1 else 0.05)
-		k.quad(Vector3(x0, y0, z0), Vector3(x0, w0, z1), Vector3(x0, w1, z1), Vector3(x0, y1, z0), col.darkened(0.2), i == 0)
-		k.quad(Vector3(x0, y1, z0), Vector3(x0, w1, z1), Vector3(x1, w1, z1), Vector3(x1, y1, z0), col, false)
+		k.quad(Vector3(x0, y0, z0), Vector3(v0, w0, z1), Vector3(v0, w1, z1), Vector3(x0, y1, z0), col.darkened(0.2), i == 0)
+		k.quad(Vector3(x0, y1, z0), Vector3(v0, w1, z1), Vector3(v1, w1, z1), Vector3(x1, y1, z0), col, false)
 
 
 ## CineStar, Hansaallee. Survey metres along the plaza and back towards the halls.

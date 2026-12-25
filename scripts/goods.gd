@@ -119,7 +119,7 @@ static func _planter(k: Furniture.Kit, look: int) -> void:
 		for i in 5:
 			var p := Vector3(-0.32 + i * 0.16, 0.62 + 0.05 * sin(i * 2.4), 0.03 * cos(i * 3.0))
 			_tuft(k, p, 0.17, LEAF.lerp(Color("7cc15a"), fmod(i * 0.37, 1.0)))
-			if look < 6: _tuft(k, p + Vector3(0.05, 0.15, 0.08), 0.06, Color(BLOOM[(look + i) % 6]))
+			if look < 6: _tuft(k, p + Vector3(0.05, 0.15, 0.08), 0.06, Color(Color(BLOOM[(look + i) % 6]), 247.0 / 255.0))      # the shader knows them by that
 	else:                             # a round box tree in a pot
 		k.lathe(Transform3D(), [Vector2(0.20, Furniture.DEEP), Vector2(0.20, 0.0), Vector2(0.27, 0.42), Vector2(0.30, 0.42), Vector2(0.30, 0.48), Vector2(0, 0.46)], 8, [c, c, c, c, Color("5b4433")])
 		k.tube([Vector3(0, 0.44, 0), Vector3(0, 0.85, 0)], [0.03], 5, Color("8b5a44"))
