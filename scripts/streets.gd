@@ -472,7 +472,7 @@ const SIGHTS := {
 	osterath_mill = ["Osterather Windmühle"], lauvenburg = ["Lauvenburg"],
 	auferstehung = ["Auferstehungskirche"], eko_haus = ["EKO-Haus", "Haus der Japanischen Kultur"], brueckenschloss = ["Brückenschlösschen"],
 	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"], heiligenhaus = ["Heiligenhäuschen Oberkassel"],
-	haus_zum_haus = ["Haus zum Haus Ratingen", "Wasserburg Haus zum Haus"], obertor = ["Obertor Neuss", "Clemens Sels Museum"], trinsenturm = ["Trinsenturm Ratingen"], peter_paul = ["St. Peter und Paul Ratingen", "Pfarrkirche St. Peter und Paul"], suitbertus = ["St. Suitbertus Kaiserswerth", "Basilika St. Suitbertus"], zollhaus = ["Altes Zollhaus Kaiserswerth", "Zollhaus Kaiserswerth"],
+	uerdingen_peter = ["St. Peter Uerdingen"], haus_zum_haus = ["Haus zum Haus Ratingen", "Wasserburg Haus zum Haus"], obertor = ["Obertor Neuss", "Clemens Sels Museum"], trinsenturm = ["Trinsenturm Ratingen"], peter_paul = ["St. Peter und Paul Ratingen", "Pfarrkirche St. Peter und Paul"], suitbertus = ["St. Suitbertus Kaiserswerth", "Basilika St. Suitbertus"], zollhaus = ["Altes Zollhaus Kaiserswerth", "Zollhaus Kaiserswerth"],
 	stephanus = ["St. Stephanus Lank", "Sankt Stephanus"], nikolaus = ["St. Nikolaus Osterath", "Sankt Nikolaus"], lank_water_tower = ["Wasserturm Lank", "Lanker Wasserturm"],
 	boehler_tower = ["Wasserturm Böhler", "Böhler-Stahlwerk"], myriameterstein = ["Myriameterstein"],
 	friedhof_heerdt = ["Friedhofskapelle Heerdt"], moschee = ["Moschee Hansaallee", "Beyazit-Moschee"],

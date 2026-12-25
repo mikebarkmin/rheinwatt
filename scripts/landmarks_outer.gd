@@ -14,6 +14,7 @@ class_name LandmarksOuter extends RefCounted
 ##   haus_zum_haus    plans, eaves and ridges from the survey, stone, helmets, shutters and timber after photos. The ends towards the yard are plain.
 ##   trinsenturm      plan and heights from the survey, looks after photos; the timbered side estimated.
 ##   obertor          plans, eaves and ridge from the survey, stone, niches and roofs after photos; the back of the museum estimated.
+##   uerdingen_peter  plans, eaves and ridges from the survey, looks after photos; windows of the nave estimated.
 ##   lank_water_tower place and height from the survey, legs and tank after photos; number of legs estimated.
 
 const SITES := {
@@ -23,6 +24,7 @@ const SITES := {
 	haus_zum_haus = {at = [51.30379, 6.8465], base = 46.6, far = false, reach = 32.0, tall = 20.8},
 	trinsenturm = {at = [51.29821, 6.84743], base = 54.94, far = false, reach = 8.0, tall = 16.0},
 	obertor = {at = [51.19439, 6.69868], base = 36.3, far = false, reach = 59.0, tall = 32.3},
+	uerdingen_peter = {at = [51.353574, 6.650287], base = 31.65, far = true, reach = 44.0, tall = 46.6},
 	lank_water_tower = {at = [51.304039, 6.682191], base = 33.6, far = true, reach = 4.2, tall = 32.6},
 	suitbertus = {at = [51.300514, 6.733078], base = 32.44, far = true, reach = 37.0, tall = 30.4},
 	zollhaus = {at = [51.3016, 6.7336], base = 31.66, far = false, reach = 13.0, tall = 16.1},
@@ -45,6 +47,9 @@ const PLAN := {
 	obertor = {
 		gate = [-15.0, -5.3, -11.8, -8.8, -10.7, -8.1, -8.4, -5.9, -6.0, -8.5, -7.1, -9.6, -4.2, -12.7, 3.4, -5.2, 5.1, -5.8, 7.2, -6.3, 9.3, -5.6, 10.7, -3.9, 11.2, -1.6, 10.4, 0.4, 8.8, 1.9, 6.9, 2.3, 3.7, 0.8, -0.2, 4.2, 0.8, 7.0, -0.0, 9.4, -1.9, 10.9, -4.6, 11.0, -6.6, 9.7, -7.6, 6.9, -6.3, 3.8],
 		museum = [-24.6, 15.6, -10.5, -0.6, -8.9, 1.1, -22.9, 17.1, -19.2, 20.4, -11.9, 27.1, -14.6, 30.2, -13.1, 31.5, -18.5, 37.7, -21.5, 35.0, -26.8, 41.1, -29.8, 38.5, -35.0, 44.5, -44.4, 36.2, -40.5, 31.6, -46.4, 26.4, -42.3, 21.6, -40.7, 23.0, -27.5, 7.8, -22.4, 12.3, -25.0, 15.3]},
+	uerdingen_peter = {
+		church = [-20.0, -1.7, -19.7, -2.4, -17.2, -2.1, -17.4, -6.9, -15.6, -8.7, -13.0, -8.9, -11.1, -7.2, -11.1, -6.1, 0.9, -7.0, 0.7, -9.6, 3.1, -10.5, 6.3, -10.5, 8.0, -10.1, 8.1, -7.6, 20.6, -8.5, 21.9, 9.2, 9.3, 10.2, 9.6, 12.7, 7.0, 13.5, 4.0, 13.6, 2.3, 13.3, 2.2, 10.4, -10.3, 11.7, -12.2, 10.4, -15.3, 10.9, -16.3, 9.9, -16.4, 8.0, -20.0, 8.0],
+		choir = [39.1, 2.0, 32.3, 2.5, 27.5, 5.8, 21.7, 6.2, 20.8, -5.5, 26.6, -5.9, 31.9, -3.4, 41.5, -4.1, 42.0, 1.7]},
 	lank_water_tower = {tower = [-2.5, 0.2, -1.8, -1.4, -0.1, -2.1, 1.5, -1.3, 2.1, 0.4, 1.4, 2.0, -0.4, 2.6, -1.9, 1.9]},
 }
 
@@ -757,6 +762,79 @@ static func _trinsenturm(k: Landmarks.Kit) -> void:
 	k.sign_(_v(c + o * 2.45 + d * 2.0, 0.0), o, 1.1, 2.1, Color("4c372e"), false, 0.1)
 	# the town wall goes on to both sides
 	for f: float in [-1.0, 1.0]: k.box(c + d * f * 5.4 + o * 0.6, d, 1.9, 0.4, -1.0, 3.0 if f > 0.0 else 4.2, rock.darkened(0.05))
+
+
+## St. Peter in Uerdingen: a brick tower with four little onion turrets round its spire, a wide roof, a lantern over the choir.
+static func _uerdingen_peter(k: Landmarks.Kit) -> void:
+	var brick := Color("94594a")
+	var pale := Color("cdbfa9")
+	var tile := Color("5d5149")
+	var s := {wall = brick}
+	var e := Vector2(0.9975, -0.0706)
+	var n := Vector2(-0.0706, -0.9975)
+	# the tower
+	var t := Vector2(-15.05, 2.95)
+	k.box(t, e, 5.15, 5.15, -1.5, 9.0, brick)
+	k.box(t, e, 4.95, 4.95, 9.0, 25.2, brick)
+	for y: float in [9.0, 16.6]: k.box(t, e, 5.25, 5.25, y - 0.2, y + 0.12, pale.darkened(0.2), false)
+	k.box(t, e, 5.2, 5.2, 24.7, 25.2, brick.darkened(0.15), false)
+	for q: Vector2 in [e, n, -e, -n]:
+		var x := q.orthogonal()
+		for m: float in [-1.0, 1.0]:
+			k.box(t + q * 4.85 + x * m * 4.45, q, 0.45, 0.65, -1.5, 15.8, brick, k.fine)
+			_panel(k, _v(t + q * 4.95 + x * m * 2.1, 9.8), q, 3.2, 6.0, 1, brick.darkened(0.12))
+			_panel(k, _v(t + q * 4.95 + x * m * 2.1, 17.3), q, 3.2, 4.2, 1, brick.darkened(0.12))
+		for v: float in [-2.9, 2.9]: _twin(k, _v(t + q * 4.95 + x * v, 21.7), q, 1.5, 2.1, brick.lightened(0.15))
+		k.clock(_v(t + q * 5.0, 23.0), q, 1.05)
+	# its door towards the pedestrian street, with steps
+	k.sign_(_v(t - e * 5.15, 0.5), -e, 3.6, 5.3, brick.darkened(0.2), true, 0.1, false)
+	k.sign_(_v(t - e * 5.15, 0.5), -e, 2.9, 4.8, pale, true, 0.16, false)
+	k.sign_(_v(t - e * 5.15, 0.5), -e, 2.3, 4.4, Color("3b2f2a"), true, 0.22, false)
+	k.sign_(_v(t - e * 5.15, 0.5), -e, 1.9, 2.7, Color("6a4030"), false, 0.28, false)
+	for i in 3: k.box(t - e * (5.6 + i * 0.4), e, 0.75, 3.2 - i * 0.1 + 0.4, -1.5, 0.5 - i * 0.17, Color("8f8a82"), false)
+	# the spire: from four sides to eight, turrets in the corners
+	var low := Landmarks._rect(t, e, 5.45, 5.45)
+	k.flat_down(low, 25.2, SLATE)
+	k.skin(low, 25.2, Landmarks._rect(t, e, 3.5, 3.5), 28.0, SLATE)
+	k.turned(t, [[4.1, 27.2], [2.6, 32.0, SLATE], [0.08, 44.5, SLATE]], 8, Callable(), e.angle() + PI / 8.0)
+	for m: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var c := t + e * m.x * 4.0 + n * m.y * 4.0
+		k.turned(c, [[1.05, 25.2], [1.05, 28.0, SLATE], [1.25, 28.2, SLATE], [1.15, 28.9, SLATE], [0.6, 29.6, SLATE], [0.12, 30.2, SLATE], [0.05, 31.6, DARK]], 8, Callable(), e.angle() + PI / 8.0)
+		k.sign_(_v(c + e * m.x * 0.95, 26.3), e * m.x, 0.45, 1.1, pale, false, 0.08, false)
+	_cock(k, t, 44.3, 2.3, e)
+	# nave with its wide roof
+	var a := Vector2(5.55, 1.45)
+	k.gable(a, e, 15.55, 8.95, -1.5, 10.1, 19.0, s, tile, 0.0, 8.8, 0.5)
+	for f: float in [-1.0, 1.0]:
+		var o := n * f
+		for i in 7:
+			var p := a + e * (i * 4.2 - 13.3) + o * 8.95
+			if i != 3: _gothic(k, _v(p, 3.2), o, 1.8, 5.6, pale, 3)
+			_buttress(k, p + e * 2.1, o, 8.2, brick)
+		k.box(a + o * 9.05, e, 15.4, 0.15, 9.5, 10.0, pale.darkened(0.25), false)
+	# side doors
+	for w: Array in [[Vector2(4.4, -8.9), n], [Vector2(5.9, 12.1), -n]]:
+		k.gable(w[0], w[1], 1.5, 3.4, -1.5, 5.2, 7.4, s, SLATE, 0.0, 0.0, 0.25)
+		k.sign_(_v((w[0] as Vector2) + (w[1] as Vector2) * 1.5, 0.0), w[1], 2.2, 3.7, pale, true, 0.08, false)
+		k.sign_(_v((w[0] as Vector2) + (w[1] as Vector2) * 1.5, 0.0), w[1], 1.7, 3.3, Color("5a3628"), true, 0.14, false)
+	# choir and its lantern
+	var ring := PackedVector2Array([Vector2(20.0, -5.45), Vector2(26.6, -5.9), Vector2(31.9, -3.4), Vector2(32.3, 2.5), Vector2(27.5, 5.8), Vector2(20.8, 6.2)])
+	k.prism(ring, -1.5, 10.0, s, NONE)
+	var lid := PackedVector2Array([Vector2(20.0, -6.0), Vector2(26.75, -6.45), Vector2(32.4, -3.7), Vector2(32.85, 2.75), Vector2(27.7, 6.35), Vector2(20.8, 6.75)])
+	k.peak(lid, 10.0, Vector3(24.0, 17.1, 0.2), tile)
+	for i in [0, 1, 2, 3, 4]:
+		var o := (ring[i + 1] - ring[i]).normalized()
+		_gothic(k, _v((ring[i] + ring[i + 1]) / 2.0, 2.8), Vector2(o.y, -o.x), 1.8, 5.8, pale, 3)
+	var l := Vector2(26.4, 0.05)
+	k.turned(l, [[1.4, 14.0], [1.4, 17.6, SLATE], [1.6, 17.8, SLATE], [0.9, 18.3, SLATE], [0.75, 20.0, Color("efece2")], [1.15, 20.2, SLATE], [1.05, 20.9, SLATE], [0.4, 21.8, SLATE], [0.1, 22.4, SLATE], [0.05, 23.6, DARK]], 8)
+	k.box(Vector2(36.6, -0.9), e, 5.0, 2.9, -1.5, 5.1, brick)
+	k.flat(Landmarks._rect(Vector2(36.6, -0.9), e, 5.15, 3.05), 5.15, SLATE)
+	# the baptistery, six-sided beside the tower, and the stair on the other side
+	k.turned(Vector2(-14.3, -5.4), [[3.25, -1.5], [3.25, 8.7, brick], [3.6, 8.7, SLATE], [0.1, 11.9, SLATE]], 8, Callable(), PI / 8.0)
+	for i in range(3, 8):
+		var o := Vector2.from_angle(i * PI / 4.0)
+		if o.y < 0.3: _gothic(k, _v(Vector2(-14.3, -5.4) + o * 3.0, 3.4), o, 1.3, 3.9, pale, 3)
+	k.turned(Vector2(-13.8, 9.1), [[1.6, -1.5], [1.6, 9.0, brick], [1.8, 9.0, SLATE], [0.1, 10.6, SLATE]], 8)
 
 
 ## A wall across the line `u` with an arched opening in it: two sides and what lies above the arch. at.call(u, v) gives the place.

@@ -3721,3 +3721,6 @@ msgstr "%d m"
 
 msgid "km %.1f   ·   %d m   ·   %d %%"
 msgstr "km %.1f   ·   %d m   ·   %d %%"
+
+msgid "St. Peter, Uerdingen"
+msgstr "St. Peter, Uerdingen"
