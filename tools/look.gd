@@ -140,5 +140,5 @@ func _views(dir: String, codes: PackedStringArray) -> void:
 				break
 		await create_timer(0.4).timeout
 		root.get_texture().get_image().save_jpg(dir + "/%02d.jpg" % n, 0.9)
-		print("%02d.jpg  %s" % [n, x])
+		print("%02d.jpg  %s   %.2f million triangles" % [n, x, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 		n += 1
