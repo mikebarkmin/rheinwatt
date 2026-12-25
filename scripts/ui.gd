@@ -433,7 +433,7 @@ static func stepper(field: SpinBox, step: float) -> HBoxContainer:
 static func halves(field: SpinBox) -> void:
 	var line := field.get_line_edit()
 	var show := func() -> void:
-		if line.is_editing(): return
+		if not is_instance_valid(line) or line.is_editing(): return      # the page may be gone by now
 		var text := Lang.comma(line.text.replace(".0", ""))
 		if line.text != text: line.text = text
 	var typed := [""]

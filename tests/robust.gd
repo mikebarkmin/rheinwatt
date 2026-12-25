@@ -217,6 +217,11 @@ func _game() -> void:
 	_check(main.last.route == "res://routes/rolling_hills.gpx" and not main.ui.again_button.visible, "the last ride is known")
 	main.set_effort("steady")
 	_check(main.ui.again_button.visible, "with another choice it is offered: " + main.ui.again_button.text.replace("\n", " | "))
+	main.take_picture()
+	RenderingServer.frame_post_draw.emit()    # nothing is drawn here
+	main.take_picture()
+	for i in 2: RenderingServer.frame_post_draw.emit()
+	_check(main.ui.visible and not main._picturing, "two pictures at once do not lose the display")
 	main.ui.rider_name.text = " Tom [2] "
 	main._add_profile()
 	_check(main.profiles[-1].name == "Tom (2)", "brackets in a name do not end up in the settings files")
