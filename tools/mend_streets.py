@@ -3,6 +3,7 @@
     python3 tools/mend_streets.py land       # paths that cut metres deep into a hillside, or run on a dam that nobody built, go back onto the land
     python3 tools/mend_streets.py room FILE  # at the places in FILE (a line "LAT LON" each) streets give way to the houses, or become narrower there; needs shapely and zstandard too
     python3 tools/mend_streets.py even       # pavements, cycle lanes, middle lines and paving that break off for some metres go through; needs shapely too
+    python3 tools/mend_streets.py side       # streets and paths that lie on each other, as where a road forks at a narrow angle, get one height there
     python3 tools/mend_streets.py passage LAT LON [METRES]      # the street there leads through a house, which gets a gate
     python3 tools/mend_streets.py slope LAT LON HEIGHT LAT LON HEIGHT ...   # new heights for a street, even from place to place; - keeps the height there
 
@@ -14,7 +15,7 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 from edit_streets import FILE, level, packed, place, with_points
-from round_bends import BRIDGE, RAIL, ROAD, TUNNEL, read, write
+from round_bends import BRIDGE, LAND, RAIL, ROAD, TUNNEL, read, write
 
 PACK = "city/duesseldorf"
 
@@ -137,6 +138,45 @@ def lay(head, s):
     left = off_land(s, P, land); mine = np.isin(A, list(free)) & np.isin(B, list(free)) & (s["sride"] > 0)
     print("%d points set, %d put in; now %d pieces more than 0.8 m off, up to %.1f m; steepest %.2f" % (len(free), sum(map(len, split.values())), (np.abs(left[mine]) > .8).sum(), np.abs(left[mine]).max(), (np.abs(P[A, 1] - P[B, 1]) / np.maximum(long, .3))[mine].max()))
     s["nodes"] = P.astype("f4"); return level(head, s, P, np.abs(P[:, 1] - was) > .05)
+
+
+def lying_on(s, P, least=.3, most=.6):
+    """Places every 2 m where a street lies at least `least` metres on another one that runs the same way at nearly its height:
+    (piece, share of its length, other piece, share, higher by). Not on bridges, and not beyond the edge of the map."""
+    A, B, W = s["sa"], s["sb"], s["sway"]; p = P[:, [0, 2]]; inner = ((p > np.array(LAND[:2]) + 20) & (p < np.array(LAND[2:]) - 20)).all(1)
+    use = np.flatnonzero((s["kind"][W] < RAIL) & (s["flags"][W] & (BRIDGE | TUNNEL) == 0) & inner[A] & inner[B])
+    a, d = p[A[use]], (p[B] - p[A])[use]; long = np.maximum(np.hypot(*d.T), .01); u = d / long[:, None]; half = np.maximum(s["width"][W[use]] / 20, .75)
+    many = np.maximum(1, np.ceil(long / 2)).astype(int); q = np.repeat(np.arange(len(use)), many); t = (np.concatenate([np.arange(k) for k in many]) + .5) / np.repeat(many, many)
+    Q = a[q] + d[q] * t[:, None]; i, j = cKDTree(Q).query_pairs(9, output_type="ndarray").T; i, j = np.r_[i, j], np.r_[j, i]; k, l = q[i], q[j]
+    ok = (W[use][k] != W[use][l]) & (np.abs((u[k] * u[l]).sum(1)) > .8); i, k, l = i[ok], k[ok], l[ok]; pair = np.unique(np.c_[i, l], axis=0); i, l = pair.T; k = q[i]
+    w = Q[i] - a[l]; r = (w * d[l]).sum(1) / long[l] ** 2; off = u[l][:, 0] * w[:, 1] - u[l][:, 1] * w[:, 0]; road = s["kind"][W[use]] < ROAD; edge = half[l]
+    beside = np.where(off > 0, *((s["park_" + x][W[use[l]]].astype(float) + s["walk_" + x][W[use[l]]]) / 10 for x in "rl")); edge = edge + np.where(road[l] & ~road[k], beside, 0)
+    ok = (r >= 0) & (r <= 1) & (half[k] + edge - np.abs(off) > least)          # a path may lie on the pavement of a street as well
+    i, k, l, r = i[ok], use[k[ok]], use[l[ok]], r[ok]; t = t[i]; up = P[A[k], 1] * (1 - t) + P[B[k], 1] * t - P[A[l], 1] * (1 - r) - P[B[l], 1] * r; ok = np.abs(up) < most
+    return k[ok], t[ok], l[ok], r[ok], up[ok]
+
+
+def side(head, s, seen=.025):
+    """Where two streets part at a narrow angle, or a path runs along the edge of a road, they share some of their paving. Each had its own
+    height there, and one stuck out of the other. They come to the same height; the wider one moves less, and what follows moves softly with it."""
+    P = s["nodes"].reshape(-1, 3).astype(float); k, t, l, r, up = lying_on(s, P); print("%d places, %d of them more than %.0f mm apart" % (len(up), (np.abs(up) > seen).sum(), seen * 1000))
+    long = np.hypot(*(P[s["sa"]] - P[s["sb"]])[:, [0, 2]].T); cut = np.unique(np.r_[k, l][np.abs(np.r_[up, up]) > seen]); cut = cut[long[cut] > 7]
+    s = with_points(head, s, P, {int(i): [(x / n, None) for x in range(1, n)] for i in cut for n in [int(np.ceil(long[i] / 5))]})
+    P = s["nodes"].reshape(-1, 3).astype(float); A, B, W = s["sa"], s["sb"], s["sway"]; kind, flags = s["kind"][W], s["flags"][W]; long = np.maximum(np.hypot(*(P[A] - P[B])[:, [0, 2]].T), .05)
+    k, t, l, r, up = lying_on(s, P); bad = np.abs(up) > seen; near = defaultdict(list); use = np.flatnonzero((kind < RAIL) & (flags & TUNNEL == 0))
+    for i in use: near[int(A[i])].append((int(B[i]), long[i])); near[int(B[i])].append((int(A[i]), long[i]))
+    reach = spread(np.unique(np.r_[A[k[bad]], B[k[bad]], A[l[bad]], B[l[bad]]]), near, 60); inner = np.zeros(len(P), bool); inner[list(reach)] = True
+    use = use[inner[A[use]] | inner[B[use]]]; nodes = np.unique(np.r_[A[use], B[use]]); ix = np.full(len(P), -1); ix[nodes] = np.arange(len(nodes)); fixed = ~inner
+    for i in np.flatnonzero(flags & (BRIDGE | TUNNEL) > 0): fixed[[A[i], B[i]]] = True
+    i, j, m = ix[A[use]], ix[B[use]], len(use); e = np.arange(m); y = P[nodes, 1]; firm = np.where(kind[use] < 13, 12., np.where(kind[use] == 13, 4., 1.)); mass = np.full(len(nodes), .02)
+    for x in (i, j): np.add.at(mass, x, firm * long[use] / 2)
+    D = coo_matrix((np.r_[np.ones(m), -np.ones(m)], (np.r_[e, e], np.r_[i, j])), (m, len(nodes))).tocsr(); ok = (ix[A[k]] >= 0) & (ix[B[k]] >= 0) & (ix[A[l]] >= 0) & (ix[B[l]] >= 0)
+    k, t, l, r = k[ok], t[ok], l[ok], r[ok]; e = np.arange(len(k)); O = coo_matrix((np.r_[1 - t, t, r - 1, -r], (np.r_[e, e, e, e], np.r_[ix[A[k]], ix[B[k]], ix[A[l]], ix[B[l]]])), (len(k), len(nodes))).tocsr()
+    M = D.T @ diags(100 * firm / long[use]) @ D + diags(np.where(fixed[nodes], 1e6, mass)); N = (M + 600 * O.T @ O).tocsr(); goal = splu(N.tocsc()).solve(M @ y)
+    steep = np.array([MOST.get(x, .13) for x in range(30)])[kind[use]] * long[use]; new = settle(N, goal, D, np.maximum(np.maximum(steep, np.abs(D @ y) + .01 * long[use]), .004))
+    new = np.where(fixed[nodes] | (np.abs(new - y) < .004), y, new); P[nodes, 1] = new; left = np.abs(lying_on(s, P)[4])
+    print("%d points moved, up to %.2f m; now %d places more than %.0f mm apart, up to %.2f m" % ((new != y).sum(), np.abs(new - y).max(), (left > seen).sum(), seen * 1000, left.max()))
+    return {**s, "nodes": P.astype("f4")}
 
 
 WAY = "kind", "width", "lanes", "against", "bike_r", "bike_l", "park_r", "park_l", "walk_r", "walk_l", "centre", "made", "flags", "wname"
@@ -266,10 +306,10 @@ def slope(head, s, *at):
 
 def main(what, *rest):
     path = rest[-1] if rest and rest[-1].endswith(".bin") else FILE; head, s = read(path)
-    s = {"land": lay, "room": room, "passage": passage, "slope": slope, "even": even}[what](head, s, *(x for x in rest if x != path))
+    s = {"land": lay, "room": room, "passage": passage, "slope": slope, "even": even, "side": side}[what](head, s, *(x for x in rest if x != path))
     write(path, head, s)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage", "slope", "even"): sys.exit(__doc__)
+    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage", "slope", "even", "side"): sys.exit(__doc__)
     main(*sys.argv[1:])
