@@ -47,7 +47,7 @@ func _init() -> void:
 	var n := Landmarks.make("rheinturm")
 	ok("a node with a near and a distant version", n.get_child_count() == 2)
 	n.free()
-	ok("all together %d triangles near, %d from afar; slowest %.0f ms" % [total[0], total[1], slow], total[1] < 70000)
+	ok("all together %d triangles near, %d from afar; slowest %.0f ms" % [total[0], total[1], slow], total[1] < 90000)
 	print("OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 

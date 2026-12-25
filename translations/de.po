@@ -879,6 +879,21 @@ msgstr "Halbrand"
 msgid "Hammer Brücke"
 msgstr "Hammer Brücke"
 
+msgid "Auferstehungskirche"
+msgstr "Auferstehungskirche"
+
+msgid "EKO-Haus"
+msgstr "EKO-Haus"
+
+msgid "Brückenschlösschen"
+msgstr "Brückenschlösschen"
+
+msgid "Philippuskirche"
+msgstr "Philippuskirche"
+
+msgid "Heerdt water tower"
+msgstr "Heerdter Wasserturm"
+
 msgid "Harbour pavilion"
 msgstr "Hafenpavillon"
 

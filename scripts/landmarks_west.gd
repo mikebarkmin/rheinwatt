@@ -1,0 +1,613 @@
+class_name LandmarksWest extends RefCounted
+## Sights on the left bank of the Rhine: Oberkassel, Niederkassel, Lörick and Heerdt. Landmarks shows them like its own.
+## Same rules as there: origin at the site's lat/lon, x east, z south, y metres above `base`, ground plans with outside right of the walk.
+##
+## Sources, looked at in December 2026
+##   mesh   Landeshauptstadt Düsseldorf, Vermessungs- und Katasteramt, photo-textured 3D mesh 2025 (dl-de/zero-2-0): plans and heights by slices
+##   photo  public photos (Wikimedia Commons), only looked at: stone, windows, ornaments
+##
+##   auferstehung      mesh and photos. Number of tile rows and of small windows guessed.
+##   eko_haus          mesh: roofs, plan, terrace; bell tower and gate after photos. Wooden parts of the temple hall guessed, no photo of it.
+##   brueckenschloss   mesh and photos. Sides away from the river plainer than they are.
+##   philippus         mesh and a photo.     maria_hilfe   mesh with its photo textures.
+##   heerdt_water_tower   mesh and photos.
+
+const SITES := {
+	auferstehung = {at = [51.23382, 6.7499], base = 33.98, far = true, reach = 29.0, tall = 45.8, clear = [[-11.3, -1.4, 1.5], [4.6, 7.0, 3.0], [6.3, 7.2, 3.0]]},
+	eko_haus = {at = [51.23955, 6.7453], base = 37.0, far = false, reach = 62.0, tall = 14.6},
+	brueckenschloss = {at = [51.23202, 6.76201], base = 38.4, far = true, reach = 14.0, tall = 30.2, plot = false, clear = [[0.6, 5.6, 2.5], [2.1, 0.4, 3.5], [3.0, -1.0, 3.0]]},
+	philippus = {at = [51.24075, 6.72855], base = 34.3, far = true, reach = 38.0, tall = 41.2},
+	maria_hilfe = {at = [51.24538, 6.72303], base = 34.95, far = false, reach = 27.0, tall = 20.4},
+	heerdt_water_tower = {at = [51.225654, 6.708989], base = 36.1, far = true, reach = 8.0, tall = 28.6},
+}
+
+const PLAN := {
+	auferstehung = {nave = [-28.8, -1.7, -24.9, -5.8, -20.8, -1.9, -5.3, -18.1, 11.6, -4.8, -5.5, 13.2, -11.6, 14.3], wing = [-5.4, 13.0, 12.5, -1.3, 19.0, 5.0, -0.2, 25.1, -4.4, 21.0, -0.9, 17.4]},
+	eko_haus = {hall = [-26.0, -30.5, -7.2, -30.5, -7.2, 3.6, -26.0, 3.6], house = [-1.2, -15.7, 28.7, -15.7, 32.4, 0.6, 32.3, 6.9, 20.2, 6.9, 20.2, -5.4, -1.2, -5.4],
+		bell = [-33.8, 13.0, -25.6, 13.0, -25.6, 22.5, -33.8, 22.5], school = [21.0, 21.4, 39.4, 21.4, 39.4, 54.0, 21.0, 54.0], gate = [6.4, 41.3, 11.4, 41.3, 11.4, 46.8, 6.4, 46.8]},
+	philippus = {tent = [1.8, 1.3, 22.3, 0.6, 32.8, 18.4, 12.5, 19.1], tower = [12.7, -15.2, 14.9, -19.5, 19.1, -17.4, 16.9, -13.1]},
+	maria_hilfe = {church = [-22.5, -12.4, -15.6, -11.6, 15.2, -6.7, 21.8, -0.4, 22.9, 4.0, 21.4, 10.4, 12.8, 15.9, -18.2, 14.1, -25.4, 13.6]},
+	heerdt_water_tower = {tower = [-0.7, -7.1, 5.5, -4.6, 1.5, 7.1, -5.0, 4.6]},
+}
+
+const SLATE := Color("565d73")
+const PANE := Color("4b5f7d")
+const FRAME := Color("f4efe4")
+const NONE := Color(0, 0, 0, 0)
+
+
+static func plans(id: String) -> Array:
+	return (PLAN[id] as Dictionary).values().map(func(a: Array) -> PackedVector2Array: return Landmarks._points(a)) if PLAN.has(id) else []
+
+
+# ---------------------------------------------------------------- small helpers
+
+## A flat piece that looks towards `out`, whichever way its corners run.
+static func _face(k: Landmarks.Kit, a: Vector3, b: Vector3, c: Vector3, e: Vector3, out: Vector3, col: Color, ink := true) -> void:
+	if (b - a).cross(c - a).dot(out) + (c - a).cross(e - a).dot(out) < 0.0: k.quad(a, e, c, b, col, ink)
+	else: k.quad(a, b, c, e, col, ink)
+
+
+static func _v(p: Vector2, y: float) -> Vector3:
+	return Vector3(p.x, y, p.y)
+
+
+## A window with a frame, a transom and `n` panes side by side. p = middle of its lower edge.
+static func _win(k: Landmarks.Kit, p: Vector3, out: Vector2, w: float, h: float, n := 2, frame := FRAME, arch := false, pane := PANE) -> void:
+	if not k.fine: return
+	k.sign_(p, out, w, h, frame, arch, 0.08, false)
+	k.sign_(p + Vector3.UP * 0.12, out, w - 0.24, h - 0.24, pane, arch, 0.13, false)
+	for i in range(1, n):
+		var o := (float(i) / n - 0.5) * w
+		k.sign_(p + Vector3(out.y, 0, -out.x) * o, out, 0.1, h - (w * 0.25 if arch else 0.0), frame, false, 0.17, false)
+	if h > 1.7: k.sign_(p + Vector3.UP * h * 0.64, out, w, 0.1, frame, false, 0.17, false)
+
+
+## Roof along d, the same on both sides: prof = [[metres from the ridge line, height], ...] from the eaves up.
+static func _saddle(k: Landmarks.Kit, c: Vector2, d: Vector2, along: float, prof: Array, col: Color) -> void:
+	var q := Vector2(-d.y, d.x)
+	for e: float in [-1.0, 1.0]:
+		for i in range(1, prof.size()):
+			var a: Vector2 = c + q * e * float(prof[i - 1][0])
+			var b: Vector2 = c + q * e * float(prof[i][0])
+			_face(k, _v(a - d * along, prof[i - 1][1]), _v(a + d * along, prof[i - 1][1]), _v(b + d * along, prof[i][1]), _v(b - d * along, prof[i][1]), _v(q * e, 0.6), col)
+
+
+# ---------------------------------------------------------------- Oberkassel
+
+## The church at Arnulfstraße: dark clinker, green glazed tiles, gables with scrolls and an eight-sided tower.
+static func _auferstehung(k: Landmarks.Kit) -> void:
+	var brick := Color("64494a")
+	var dark := brick.darkened(0.12)
+	var green := Color("5b9b72")
+	var pale := Color("d9ccb2")
+	var gold := Color("e8b83c")
+	var s := {wall = brick}
+	var d := Vector2(0.69, -0.724)
+	var q := Vector2(0.724, 0.69)
+	var at := func(a: float, o: float) -> Vector2: return d * a + q * o
+	# nave
+	var mid: Vector2 = at.call(-4.7, -5.5)
+	k.prism(Landmarks._rect(mid, d, 13.5, 10.7), -1.6, 11.8, s, NONE)
+	k.prism(Landmarks._rect(mid, d, 13.7, 10.9), -1.6, 0.9, {wall = brick.darkened(0.25)}, NONE)
+	var prof := [[11.2, 11.6], [9.0, 13.3], [7.2, 16.0], [5.6, 20.0], [4.3, 25.0], [3.6, 27.9], [2.0, 29.0], [0.0, 29.3]]
+	_saddle(k, mid, d, 13.4, prof, green)
+	for e: float in [-1.0, 1.0]:
+		var o := q * e
+		if k.fine:
+			for i in 26:                       # rows of tiles
+				var t := i / 26.0 * 5.0
+				var j := int(t)
+				var a: float = lerpf(prof[j][0], prof[j + 1][0], t - j)
+				var y: float = lerpf(prof[j][1], prof[j + 1][1], t - j)
+				k.bar(_v(mid - d * 13.3 + o * a, y + 0.05), _v(mid + d * 13.3 + o * a, y + 0.05), 0.09, 0.09, green.darkened(0.16), false)
+			for i in 8:                        # little dormers in two rows
+				var y: float = [18.0, 24.0][i >> 2]
+				var a: float = [6.45, 4.6][i >> 2]
+				var p: Vector2 = mid + d * (-6.4 + (i % 4) * 4.4) + o * a
+				k.box(p - o * 0.3, o, 0.75, 0.5, y - 0.3, y + 1.0, pale)
+				k.sign_(_v(p + o * 0.45, y - 0.1), o, 0.7, 1.0, PANE, true, 0.04, false)
+		for i in 4 if e > 0.0 else 5:              # three tall lights under a waved lintel
+			var p: Vector2 = mid + d * (-7.6 + i * 4.3) + o * 10.7
+			if k.fine: k.box(p, o, 0.12, 1.6, 10.9, 11.5, pale, false)
+			for j in 3: _win(k, _v(p + d * (j - 1) * 0.95, 7.4), o, 0.85, 3.5, 1, pale)
+			if e < 0.0: _win(k, _v(p, 2.2), o, 1.6, 2.6, 2, pale)
+	# both gables
+	var half := [[11.0, -1.0], [11.0, 11.6], [10.3, 12.0], [10.2, 13.2], [9.5, 14.2], [8.5, 14.0], [7.7, 14.6], [7.2, 16.0], [7.2, 17.6], [6.5, 18.2], [6.4, 21.2], [6.2, 22.3], [5.3, 22.9], [4.6, 23.8], [4.1, 25.2], [4.05, 27.6], [3.3, 28.6], [2.0, 29.4], [0.0, 29.8]]
+	for e: float in [-1.0, 1.0]:
+		var o := d * e
+		var p: Vector2 = mid + o * 13.95
+		var r := PackedVector2Array()
+		for h: Array in half: r.append(Vector2(h[0], h[1]))
+		for i in range(half.size() - 2, -1, -1): r.append(Vector2(-half[i][0], half[i][1]))
+		Landmarks._board(k, _v(p, 0.0), o, r, 0.6, brick)
+		if not k.fine: continue
+		var x := Vector2(o.y, -o.x)
+		var up := func(g: float, y: float, out := 0.0) -> Vector3: return _v(p + x * g + o * out, y)
+		for m: float in [-1.0, 1.0]:
+			for i in range(2, half.size()):    # pale coping, thick at the scrolls
+				var thick := 0.62 if i in [3, 4, 5, 6, 9, 10, 11, 12] else 0.3
+				k.bar(up.call(m * float(half[i - 1][0]), half[i - 1][1], -0.25), up.call(m * float(half[i][0]), half[i][1], -0.25), 0.85, thick, pale if thick > 0.4 else dark, false)
+			k.disc(up.call(m * 9.3, 12.9), o, 1.15, pale, 0.14)
+			k.disc(up.call(m * 9.3, 12.9), o, 0.75, pale.darkened(0.18), 0.2)
+			k.disc(up.call(m * 9.3, 12.9), o, 0.4, pale, 0.26)
+			k.disc(up.call(m * 6.0, 22.0), o, 0.6, pale, 0.14)
+		for i in 3:                            # three ladders of round discs
+			var g := (i - 1) * 3.45
+			k.sign_(up.call(g, 12.4), o, 1.75, 9.0, pale, false, 0.07, false)
+			for j in 5:
+				k.disc(up.call(g, 13.5 + j * 1.72), o, 0.72, dark.darkened(0.12), 0.13)
+				k.disc(up.call(g, 13.5 + j * 1.72), o, 0.56, Color("4a4658"), 0.17)
+		_win(k, up.call(0.0, 24.0), o, 0.8, 1.9, 1, pale)
+		k.box(p + o * 0.05, x, 11.0, 0.14, 11.5, 11.85, pale, false)
+		k.box(p + o * 0.05, x, 5.2, 0.12, 21.7, 21.95, pale, false)
+		if e < 0.0:                            # the front at the forecourt with its two portals
+			for g: float in [-3.6, 3.6]:
+				k.sign_(up.call(g, 0.0), o, 3.4, 5.0, pale, false, 0.12, false)
+				k.sign_(up.call(g, 4.2), o, 4.6, 1.5, pale, true, 0.2, false)
+				k.sign_(up.call(g, 0.2), o, 1.9, 3.4, Color("5b3a30"), false, 0.26)
+				k.sign_(up.call(g, 6.5), o, 1.5, 2.0, pale, true, 0.12, false)
+				k.sign_(up.call(g, 6.7), o, 0.9, 1.4, PANE, true, 0.2, false)
+			_win(k, up.call(0.0, 4.0), o, 1.0, 1.8, 1, pale)
+			for g: float in [-8.6, 8.6]: _win(k, up.call(g, 7.2), o, 1.6, 1.8, 2, pale)
+		else:
+			for g: float in [-8.0, 8.0]: _win(k, up.call(g, 5.0), o, 1.2, 3.4, 1, pale)
+	k.prism(Landmarks._rect(mid + d * 15.4, d, 1.6, 8.0), -1.6, 7.6, s, NONE)      # low rooms behind the choir
+	_face(k, _v(mid + d * 17.3 - q * 8.4, 7.4), _v(mid + d * 17.3 + q * 8.4, 7.4), _v(mid + d * 13.9 + q * 7.4, 10.4), _v(mid + d * 13.9 - q * 7.4, 10.4), _v(d, 1.0), green)
+	# stair house at the corner of the south aisle
+	var stair: Vector2 = at.call(-16.2, 3.6)
+	k.prism(Landmarks._rect(stair, d, 2.6, 2.7), -1.0, 12.4, s, NONE)
+	k.peak(Landmarks._rect(stair, d, 2.95, 3.05), 12.3, _v(stair - q * 0.6, 16.0), green)
+	for i in 3: _win(k, _v(stair + q * 2.7 + d * (i - 1) * 1.1, 9.8), q, 0.9, 1.7, 1, pale)
+	for i in 3: _win(k, _v(stair - d * 2.6 + q * (i - 1) * 1.1, 9.8), -d, 0.9, 1.7, 1, pale)
+	# the way over to the vicarage
+	var link: Vector2 = at.call(-15.2, -19.0)
+	k.prism(Landmarks._rect(link, d, 3.0, 3.2), -2.4, 11.6, s, NONE)
+	k.peak(Landmarks._rect(link, d, 3.3, 3.5), 11.5, _v(link, 14.6), green)
+	for i in 3: _win(k, _v(link - d * 3.0 + q * (i - 1) * 1.9, 5.6), -d, 1.2, 2.4, 2, pale)
+	# low wing along the street with its arched gate
+	var wing: Vector2 = at.call(-4.4, 15.4)
+	k.gable(wing, d, 13.8, 1.75, -1.0, 4.5, 6.3, s, green, 1.0, 1.0, 0.35)
+	for a: float in [-15.3, 6.4]:
+		var c: Vector2 = at.call(a, 11.6)
+		k.gable(c, q, 5.4, 3.1, -1.0, 4.5, 7.7, s, green, 3.0, 0.0 if a < 0.0 else 1.0, 0.35)
+	for i in 9 if k.fine else 0:
+		var p: Vector2 = at.call(-17.0 + i * 2.95, 17.15)
+		if i in [4, 7]:
+			k.sign_(_v(p, 0.0), q, 2.5, 3.6, pale, true, 0.1, false)
+			k.sign_(_v(p, 0.0), q, 1.8, 3.2, Color("3c3440"), true, 0.17, false)
+		else:
+			for g: float in [-0.6, 0.6]: _win(k, _v(p + d * g, 2.3), q, 0.9, 1.4, 1, pale)
+	# tower
+	var t := Vector2(8.2, -3.25)
+	var turn := deg_to_rad(21.5)
+	k.turned(t, [[5.15, -1.0], [5.15, 1.0, brick.darkened(0.25)], [5.05, 1.05, pale], [5.05, 32.6, brick]], 8, Callable(), turn)
+	for y: float in [7.0, 12.6, 22.1, 28.8] if k.fine else []: k.turned(t, [[5.05, y - 0.15], [5.2, y - 0.1, pale], [5.2, y + 0.2, pale], [5.05, y + 0.25, pale]], 8, Callable(), turn)
+	k.turned(t, [[5.05, 32.4], [5.75, 33.2, pale], [5.75, 33.7, brick], [3.8, 33.75, SLATE]], 8, Callable(), turn)
+	k.turned(t, [[3.85, 33.4], [3.85, 38.0, brick], [4.2, 38.15, pale], [4.2, 38.5, pale], [3.6, 39.2, Color("8f9096")], [3.35, 40.2, Color("8f9096")], [3.0, 41.8, Color("8f9096")], [2.1, 43.2, Color("8f9096")], [0.3, 43.9, Color("8f9096")]], 8, Callable(), turn)
+	for i in 8 if k.fine else 0:
+		var o := Vector2.from_angle(turn + PI / 8 + i * PI / 4)
+		var x := Vector2(o.y, -o.x)
+		var wall := cos(PI / 8)
+		var p := t + o * 5.05 * wall
+		k.sign_(_v(t + o * 3.85 * wall, 34.2), o, 2.0, 3.4, pale, false, 0.08, false)
+		k.sign_(_v(t + o * 3.85 * wall, 34.4), o, 1.5, 3.0, Color("5c5a5e"), false, 0.14, false)
+		for y: float in [35.0, 35.7, 36.4]: k.sign_(_v(t + o * 3.85 * wall, y), o, 1.5, 0.14, pale.darkened(0.3), false, 0.2, false)
+		k.bar(_v(t + (o * wall + x * sin(PI / 8)) * 5.65, 34.7), _v(t + (o * wall - x * sin(PI / 8)) * 5.65, 34.7), 0.07, 0.07, SLATE, false)       # railing
+		for j in 6: k.bar(_v(t + (o * wall + x * sin(PI / 8) * (j / 3.0 - 1.0)) * 5.65, 33.7), _v(t + (o * wall + x * sin(PI / 8) * (j / 3.0 - 1.0)) * 5.65, 34.7), 0.05, 0.05, SLATE, false)
+		if i % 2 == 0:                       # the clocks are gold studs and hands on the bare brick
+			var c := _v(p + o * 0.12, 31.0)
+			for j in 12: k.disc(c + (_v(x, 0) * cos(j * PI / 6) + Vector3.UP * sin(j * PI / 6)) * 1.35, o, 0.13, gold, 0.02)
+			k.bar(c, c + _v(x, 0) * 0.65 + Vector3.UP * 0.35, 0.16, 0.08, gold, false)
+			k.bar(c, c - _v(x, 0) * 0.45 + Vector3.UP * 1.0, 0.12, 0.08, gold, false)
+			_win(k, _v(p, 24.6), o, 0.8, 1.7, 1, pale)
+		else:
+			_win(k, _v(p, 30.2), o, 0.7, 1.5, 1, pale)
+			_win(k, _v(p, 15.8), o, 0.8, 1.8, 1, pale)
+		_win(k, _v(p, 8.0), o, 1.1, 3.0, 1, pale)
+		if i % 2 == 0: _win(k, _v(p, 2.6), o, 1.1, 2.8, 1, pale)
+	k.cross_(Vector3(t.x, 43.8, t.y), 2.0, q)
+
+
+## The sandstone house at the bridge head, called the little castle: arcade, balustrade, slate gable and corner tower.
+## Built in metres from 51.2318, 6.7618 and moved, so that the numbers are those of the survey's slices.
+static func _brueckenschloss(k: Landmarks.Kit) -> void:
+	var o := Landmarks.to_city(51.2318, 6.7618) - Landmarks.to_city(SITES.brueckenschloss.at[0], SITES.brueckenschloss.at[1])
+	var stone := Color("cdb790")
+	var pale := Color("e6d2a8")
+	var slate := Color("4b5063")
+	var s := {wall = stone}
+	var S := Vector2(0, 1)
+	var E := Vector2(1, 0)
+	var south := func(x: float, y: float) -> Vector3: return Vector3(o.x + x, y, o.y - 19.6)
+	# the block
+	k.prism(PackedVector2Array([o + Vector2(5.1, -19.6), o + Vector2(5.1, -24.8), o + Vector2(12.9, -24.8), o + Vector2(12.9, -29.8), o + Vector2(23.3, -29.8), o + Vector2(23.3, -19.6)]), -2.6, 15.4, s, slate)
+	k.prism(Landmarks._rect(o + Vector2(11.4, -19.1), E, 3.4, 0.6), 7.4, 15.4, s, slate)            # the shallow bay
+	for x: float in [8.6, 10.5, 12.4, 14.2] if k.fine else []: k.bar(_v(o + Vector2(x, -19.7), 6.5), _v(o + Vector2(x, -18.6), 7.3), 0.4, 0.5, pale, false)
+	# roof storey: slate mansard with the curved gable
+	k.skin(Landmarks._rect(o + Vector2(12.0, -22.2), E, 6.9, 2.9), 15.4, Landmarks._rect(o + Vector2(12.0, -22.6), E, 6.8, 1.0), 22.3, slate)
+	k.flat(Landmarks._rect(o + Vector2(12.0, -22.6), E, 6.8, 1.0), 22.3, slate)
+	k.skin(Landmarks._rect(o + Vector2(18.1, -25.6), S, 4.4, 5.3), 15.4, Landmarks._rect(o + Vector2(18.1, -25.8), S, 2.0, 2.6), 22.3, slate)
+	k.flat(Landmarks._rect(o + Vector2(18.1, -25.8), S, 2.0, 2.6), 22.3, slate)
+	var g := PackedVector2Array()
+	var half := [[3.45, 15.3], [3.45, 17.0], [3.0, 18.6], [2.3, 19.4], [1.75, 20.4], [1.55, 21.6], [1.0, 22.5], [0.0, 22.9]]
+	for h: Array in half: g.append(Vector2(h[0], h[1]))
+	for i in range(half.size() - 2, -1, -1): g.append(Vector2(-half[i][0], half[i][1]))
+	Landmarks._board(k, _v(o + Vector2(11.4, -18.4), 0.0), S, g, 3.2, slate)
+	for i in 4: _win(k, _v(o + Vector2(9.9 + i * 0.75 + (0.5 if i > 1 else 0.0), -18.4), 16.6), S, 0.55, 1.6, 1)
+	_win(k, _v(o + Vector2(11.4, -18.4), 20.0), S, 0.8, 1.5, 1)
+	k.box(o + Vector2(16.7, -18.9), E, 1.7, 0.6, 15.0, 15.6, pale, false)
+	for x: float in [6.6, 16.0, 17.6]:             # three-cornered dormers
+		var p: Vector2 = o + Vector2(x, -20.0)
+		k.tri(_v(p + Vector2(-0.8, 0), 17.8), _v(p + Vector2(0.8, 0), 17.8), _v(p, 19.6), FRAME, false)
+		if k.fine: k.tri(_v(p + Vector2(-0.5, 0.06), 17.95), _v(p + Vector2(0.5, 0.06), 17.95), _v(p + Vector2(0, 0.06), 19.1), PANE, false)
+		for e: float in [-1.0, 1.0]: _face(k, _v(p + Vector2(e * 0.9, 0.2), 17.7), _v(p + Vector2(0, 0.2), 19.8), _v(p + Vector2(0, -1.8), 19.8), _v(p + Vector2(e * 0.9, -1.8), 17.7), Vector3(e, 0.8, 0), slate, false)
+	# windows of the front
+	for y: float in [8.1, 11.7]:
+		_win(k, south.call(7.0, y), S, 1.0, 2.3, 1)
+		for x: float in [10.0, 11.3, 13.4]: _win(k, _v(o + Vector2(x, -18.5), y), S, 1.15, 2.3, 1)
+		for x: float in [16.1, 17.2]: _win(k, south.call(x, y), S, 0.95, 2.3, 1)
+	for x: float in [7.0, 9.4, 12.0, 14.6, 17.0]: _win(k, south.call(x, 4.7), S, 1.1, 2.1, 2)
+	_win(k, south.call(6.7, 0.6), S, 2.0, 2.2, 3)
+	# arcade with the balustrade on it
+	var p0 := o + Vector2(9.0, -16.7)
+	var p1 := o + Vector2(19.0, -16.7)
+	k.prism(PackedVector2Array([p0, o + Vector2(9.0, -19.6), o + Vector2(19.0, -19.6), p1]), 3.5, 4.0, {wall = pale}, pale)
+	k.prism(PackedVector2Array([p0 + Vector2(0.4, -0.7), o + Vector2(9.4, -19.6), o + Vector2(18.6, -19.6), p1 + Vector2(-0.4, -0.7)]), -1.0, 3.5, {wall = Color("4d4038")}, NONE)
+	var ways := [[p0, p1, 3], [p1, o + Vector2(19.0, -19.5), 1], [o + Vector2(9.0, -19.5), p0, 1]]
+	for w: Array in ways:
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var n: int = w[2]
+		var x := (b - a).normalized()
+		var out := Vector2(-x.y, x.x)
+		var each := a.distance_to(b) / n
+		for i in n:                                 # round arches: a board with the opening cut out of it
+			var m := a + x * (i + 0.5) * each
+			var r := PackedVector2Array([Vector2(-each / 2, 3.6), Vector2(-each / 2, -1.0), Vector2(-each / 2 + 0.38, -1.0)])
+			var wide := each / 2 - 0.38
+			for j in 9: r.append(Vector2(-cos(j * PI / 8) * wide, 3.1 - wide * 0.82 + sin(j * PI / 8) * wide * 0.82))
+			r.append_array([Vector2(each / 2 - 0.38, -1.0), Vector2(each / 2, -1.0), Vector2(each / 2, 3.6)])
+			Landmarks._board(k, _v(m, 0.0), out, r, 0.45, stone)
+		k.bar(_v(a, 5.0), _v(b, 5.0), 0.34, 0.16, pale, false)
+		for i in int(a.distance_to(b) / 0.42) if k.fine else 0:
+			var m := a + x * (i + 0.5) * 0.42
+			k.box(m, x, 0.09, 0.09, 4.0, 4.95, pale, false)
+		for m: Vector2 in [a, b]: k.box(m, x, 0.22, 0.22, 3.9, 5.15, pale, false)
+	# river side
+	for y: float in [4.7, 8.1, 11.7]:
+		for z: float in [-24.8, -27.6]: _win(k, _v(o + Vector2(23.3, z), y), E, 1.1, 2.2, 2)
+	k.box(o + Vector2(23.8, -21.6), S, 1.7, 1.0, 2.8, 7.0, Color("cfd3d2"))                      # glazed oriel
+	for z: float in [-22.6, -21.6, -20.6]: _win(k, _v(o + Vector2(24.8, z), 3.6), E, 0.85, 3.0, 1)
+	k.sign_(_v(o + Vector2(23.3, -27.0), -0.6), E, 2.2, 3.1, Color("4d4038"), true)
+	# corner tower
+	var t := o + Vector2(20.95, -21.75)
+	k.prism(Landmarks._rect(t, E, 2.8, 2.85), -2.0, 19.6, s, NONE)
+	if k.fine:
+		Landmarks._stones(k, Landmarks._rect(t, E, 2.8, 2.85), 0.2, 19.0, stone, 0.5, 11)
+		k.box(t, E, 2.95, 3.0, 18.2, 18.6, pale, false)
+		for i in 7:
+			for f: Array in [[S, E], [E, S]]: k.box(t + (f[0] as Vector2) * 2.9 + (f[1] as Vector2) * (i - 3) * 0.85, E, 0.13, 0.13, 18.9, 19.6, pale, false)
+	for f: Vector2 in [S, E]:
+		var p := t + f * 2.83
+		k.sign_(_v(p, -0.4), f, 3.2, 3.9, pale, true, 0.08, false)
+		k.sign_(_v(p, -0.3), f, 2.5, 3.4, Color("3a3d45"), true, 0.15, false)
+		if f == S: _win(k, _v(p, 4.4), f, 2.0, 2.5, 3)
+		for y: float in [8.1, 11.7]: _win(k, _v(p, y), f, 1.4, 2.4, 2)
+		for i in 3: _win(k, _v(p + Vector2(f.y, f.x) * (i - 1) * 0.75, 15.4), f, 0.6, 1.6, 1, pale)
+	k.prism(Landmarks._rect(t, E, 3.05, 3.1), 19.6, 22.6, {wall = slate}, NONE)
+	for i in 4:
+		var f := E.rotated(i * PI / 2)
+		for j in 3: _win(k, _v(t + f * 3.05 + Vector2(-f.y, f.x) * (j - 1) * 1.15, 20.7), f, 0.85, 1.0, 1)
+	k.skin(Landmarks._rect(t, E, 3.7, 3.75), 22.5, Landmarks._rect(t, E, 2.2, 2.2), 24.6, slate.lightened(0.05))
+	k.peak(Landmarks._rect(t, E, 2.2, 2.2), 24.6, _v(t, 28.2), slate.lightened(0.05))
+	k.flat_down(Landmarks._rect(t, E, 3.7, 3.75), 22.5, slate)
+	k.turned(t, [[0.05, 28.0], [0.3, 28.4, Color("8a7a4a")], [0.3, 28.7, Color("8a7a4a")], [0.05, 29.0, Color("8a7a4a")]], 8)
+	k.bar(_v(t, 28.9), _v(t, 30.1), 0.06, 0.06, slate, false)
+	if k.fine:                                      # the cock on top
+		Landmarks._board(k, _v(t + Vector2(0, 0.03), 29.4), S, PackedVector2Array([Vector2(-0.6, 0.15), Vector2(-0.2, 0.0), Vector2(0.25, 0.1), Vector2(0.55, 0.62), Vector2(0.25, 0.5), Vector2(-0.2, 0.3), Vector2(-0.65, 0.75)]), 0.06, Color("8a7a4a"))
+
+
+# ---------------------------------------------------------------- Niederkassel
+
+const TILE := Color("6a7079")
+const WOOD := Color("54392f")
+const PLASTER := Color("f3f0e8")
+
+
+## A Japanese hip-and-gable roof: a skirt all round, a steep saddle on it, corners that turn up.
+## skirt = [[half along, half across, height], ...] from the eaves to the foot of the gable, upper = [[half across, height], ...] from there to the ridge.
+static func _irimoya(k: Landmarks.Kit, c: Vector2, d: Vector2, skirt: Array, upper: Array, lift: float) -> void:
+	var q := Vector2(-d.y, d.x)
+	for i in range(1, skirt.size()):
+		var a: Array = skirt[i - 1]
+		var b: Array = skirt[i]
+		for f in 4:
+			var o: Vector2 = [d, q, -d, -q][f]
+			var x := Vector2(-o.y, o.x)
+			var la: float = a[f % 2]
+			var wa: float = a[1 - f % 2]
+			var lb: float = b[f % 2]
+			var wb: float = b[1 - f % 2]
+			var ts := [-1.0, -0.72, 0.72, 1.0] if i == 1 else [-1.0, 1.0]
+			for j in range(1, ts.size()):
+				var t0: float = ts[j - 1]
+				var t1: float = ts[j]
+				var y0: float = a[2] + (lift if i == 1 and absf(t0) == 1.0 else 0.0)
+				var y1: float = a[2] + (lift if i == 1 and absf(t1) == 1.0 else 0.0)
+				_face(k, _v(c + o * la + x * wa * t0, y0), _v(c + o * la + x * wa * t1, y1), _v(c + o * lb + x * wb * t1, b[2]), _v(c + o * lb + x * wb * t0, b[2]), _v(o, 1.0), TILE)
+			if k.fine:                         # rows of round tiles
+				var n := int(wa * 2.0 / 0.9)
+				for j in n + 1:
+					var t := j * 2.0 / n - 1.0
+					var up := lift * clampf((absf(t) - 0.72) / 0.28, 0.0, 1.0) if i == 1 else 0.0
+					k.bar(_v(c + o * la + x * wa * t, a[2] + up + 0.03), _v(c + o * lb + x * wb * t, b[2] + 0.03), 0.13, 0.1, TILE.darkened(0.18), false)
+	var top: Array = skirt[-1]
+	var long: float = top[0] + 0.45
+	_saddle(k, c, d, long, [[top[1], top[2]]] + upper, TILE)
+	for e: float in [-1.0, 1.0]:
+		var o := d * e
+		for i in upper.size():                      # the gable: white with dark boards and a gold flower
+			var y0: float = top[2] if i == 0 else upper[i - 1][1]
+			var w0: float = top[1] if i == 0 else upper[i - 1][0]
+			var m := c + o * (long - 0.55)
+			_face(k, _v(m - q * w0, y0 - 0.12), _v(m + q * w0, y0 - 0.12), _v(m + q * float(upper[i][0]), upper[i][1] - 0.12), _v(m - q * float(upper[i][0]), upper[i][1] - 0.12), _v(o, 0.0), PLASTER)
+			if k.fine:
+				for f: float in [-1.0, 1.0]: k.bar(_v(c + o * long + q * f * w0, y0 - 0.1), _v(c + o * long + q * f * float(upper[i][0]), upper[i][1] - 0.1), 0.18, 0.42, WOOD, false)
+		if k.fine:
+			var peak: float = upper[-1][1]
+			k.disc(_v(c + o * long, peak - 0.75), o, 0.22 + top[1] * 0.04, Color("e8b83c"), 0.1)
+			k.box(c + o * (long - 0.5), o, 0.06, 0.12, top[2], peak - 0.4, WOOD, false)
+			k.box(c + o * (long - 0.5), q, top[1] * 0.55, 0.06, lerpf(top[2], peak, 0.3), lerpf(top[2], peak, 0.3) + 0.2, WOOD, false)
+			k.box(c + o * (long + 0.05), o, 0.18, 0.28, peak - 0.1, peak + 0.75, TILE.darkened(0.3), false)
+	k.box(c, d, long, 0.17, upper[-1][1] - 0.1, upper[-1][1] + 0.35, TILE.darkened(0.3))
+	k.flat_down(Landmarks._rect(c, d, skirt[0][0], skirt[0][1]), skirt[0][2], WOOD)
+	if k.fine: k.box(c, d, float(skirt[0][0]) - 0.35, float(skirt[0][1]) - 0.35, float(skirt[0][2]) - 0.28, float(skirt[0][2]) - 0.02, WOOD.lightened(0.12), false)
+
+
+## White walls between dark posts, a band of windows if `glass`.
+static func _timbered(k: Landmarks.Kit, r: PackedVector2Array, y0: float, y1: float, step: float, glass := true) -> void:
+	k.prism(r, y0, y1, {wall = PLASTER}, NONE)
+	if not k.fine: return
+	for i in r.size():
+		var a := r[i]
+		var b := r[(i + 1) % r.size()]
+		var x := (b - a).normalized()
+		var o := Vector2(x.y, -x.x)
+		var n := maxi(1, roundi(a.distance_to(b) / step))
+		for j in n + 1: k.box(a.lerp(b, float(j) / n), x, 0.1, 0.1, y0, y1, WOOD, false)
+		k.box((a + b) / 2, x, a.distance_to(b) / 2, 0.08, y1 - 0.35, y1 - 0.15, WOOD, false)
+		if glass:
+			for j in n:
+				var p := a.lerp(b, (j + 0.5) / n)
+				var w := a.distance_to(b) / n - 0.4
+				k.sign_(_v(p, y0 + (y1 - y0) * 0.38), o, w, (y1 - y0) * 0.42, Color("7f97a6"), false, 0.06, false)
+				for m in 3: k.sign_(_v(p + x * w * (m - 1) * 0.33, y0 + (y1 - y0) * 0.38), o, 0.06, (y1 - y0) * 0.42, WOOD, false, 0.09, false)
+
+
+static func _lantern(k: Landmarks.Kit, p: Vector2, y: float, h: float) -> void:
+	var grey := Color("a9aaa4")
+	k.turned(p, [[0.36 * h, y], [0.32 * h, y + 0.12 * h, grey], [0.12 * h, y + 0.18 * h, grey], [0.12 * h, y + 0.5 * h, grey], [0.28 * h, y + 0.58 * h, grey], [0.18 * h, y + 0.6 * h, grey], [0.18 * h, y + 0.76 * h, grey.darkened(0.3)], [0.4 * h, y + 0.78 * h, grey], [0.1 * h, y + 0.92 * h, grey], [0.12 * h, y + 0.96 * h, grey], [0.01, y + 1.05 * h, grey]], 6 if k.fine else 4)
+
+
+## The house of Japanese culture: temple, bell tower, gate, tea pavilion, meeting house and kindergarten round the garden.
+static func _eko_haus(k: Landmarks.Kit) -> void:
+	var E := Vector2(1, 0)
+	var S := Vector2(0, 1)
+	var granite := Color("c9c8c2")
+	# temple hall with the choir behind it and the porch over the steps
+	var hall := Vector2(-16.55, -11.2)
+	k.prism(Landmarks._rect(hall + Vector2(0, -0.6), E, 7.7, 9.6), -2.8, 1.0, {wall = granite}, granite)
+	k.prism(Landmarks._rect(Vector2(-16.7, -25.0), E, 5.6, 4.6), -2.8, 1.0, {wall = granite}, granite)
+	_timbered(k, Landmarks._rect(hall + Vector2(0, -0.9), E, 6.5, 7.9), 1.0, 6.3, 2.17)
+	_timbered(k, Landmarks._rect(Vector2(-16.7, -24.6), E, 4.8, 4.0), 1.0, 6.3, 2.4, false)
+	_irimoya(k, Vector2(-16.65, -23.4), S, [[6.6, 6.2, 6.35], [5.4, 4.6, 7.2]], [[2.2, 8.9], [0.0, 10.7]], 0.3)
+	_irimoya(k, hall, E, [[9.25, 11.5, 6.4], [7.7, 9.9, 7.1], [5.9, 7.7, 8.3]], [[5.9, 9.6], [3.0, 12.0], [0.0, 14.1]], 0.5)
+	var eave := 5.2
+	for x: float in [-20.6, -12.5]:                  # porch posts
+		k.box(Vector2(x, 2.2), E, 0.2, 0.2, -0.1, eave, WOOD)
+		k.box(Vector2(x, 2.2), E, 0.4, 0.4, -0.2, 0.2, granite, false)
+	for j in 2: _face(k, _v(Vector2(-21.3 + j * 9.3, 3.5), 4.75 + 0.02 * j), _v(Vector2(-12.0 - j * 9.3, 3.5), 4.75), _v(Vector2(-12.0 - j * 9.3, -1.5), 7.2), _v(Vector2(-21.3 + j * 9.3, -1.5), 7.2), Vector3(0, 1 - j * 2, 0.2), [TILE, WOOD][j])
+	for i in 5: k.box(Vector2(-16.55, -1.0 + i * 0.42), E, 3.4, 0.24, -0.4, 0.85 - i * 0.2, granite, false)
+	if k.fine:
+		for i in 11: k.bar(_v(Vector2(-21.2 + i * 0.93, 3.5), 4.82), _v(Vector2(-21.2 + i * 0.93, -1.5), 7.25), 0.13, 0.1, TILE.darkened(0.18), false)
+		for x: float in [-18.4, -14.7]: k.sign_(Vector3(x, 1.05, -4.18), S, 3.4, 3.4, Color("8a6a4c"), false, 0.1)
+		k.box(Vector2(-16.55, 2.2), E, 4.3, 0.16, 4.5, 4.85, WOOD, false)
+		for e: float in [-1.0, 1.0]:               # veranda with its rail
+			k.box(hall + Vector2(e * 7.4, -0.6), S, 9.5, 0.05, 1.75, 1.85, WOOD, false)
+			for j in 8: k.box(hall + Vector2(e * 7.4, -9.9 + j * 2.66), S, 0.07, 0.07, 1.0, 1.95, WOOD, false)
+			for j in 2: _lantern(k, Vector2(-16.55 + e * 4.6, 6.0 + j * 5.0), 0.0, 1.9)
+	# bell tower on a wall of rough stones
+	var bell := Vector2(-29.2, 18.7)
+	k.skin(Landmarks._rect(bell, E, 5.2, 5.2), -2.8, Landmarks._rect(bell, E, 4.3, 4.4), 0.05, Color("9a9da3"))
+	k.flat(Landmarks._rect(bell, E, 4.3, 4.4), 0.05, Color("8fb865"))
+	if k.fine: Landmarks._stones(k, Landmarks._rect(bell, E, 5.0, 5.0), -2.4, -0.4, Color("9a9da3"), 1.1, 21)
+	k.skin(Landmarks._rect(bell, E, 3.45, 3.45), 0.0, Landmarks._rect(bell, E, 3.1, 3.1), 1.2, granite)
+	k.flat(Landmarks._rect(bell, E, 3.1, 3.1), 1.2, granite)
+	for i in 6: k.box(Vector2(bell.x, 15.5 - i * 0.32), E, 0.9, 0.2, -0.1, 1.05 - i * 0.18, granite, false)
+	for e: float in [-1.0, 1.0]:
+		for f: float in [-1.0, 1.0]: k.bar(_v(bell + Vector2(e, f) * 2.2, 1.2), _v(bell + Vector2(e, f) * 1.9, 5.4), 0.34, 0.34, Color("6f6a68"))
+		if k.fine:
+			k.bar(_v(Vector2(bell.x + e * 0.95, 13.7), 0.85), _v(Vector2(bell.x + e * 0.95, 15.7), 2.0), 0.1, 0.1, Color("70495a"), false)
+			for y: float in [2.0, 2.9, 4.7]:
+				k.box(bell + Vector2(e * 2.05, 0), S, 2.1, 0.08, y, y + 0.22, Color("6f6a68"), false)
+				k.box(bell + Vector2(0, e * 2.05), E, 2.1, 0.08, y + (1.9 if y < 2.5 and e < 0.0 else 0.0), y + 0.22 + (1.9 if y < 2.5 and e < 0.0 else 0.0), Color("6f6a68"), false)
+	k.turned(bell, [[0.55, 3.0], [0.55, 3.2, Color("3f5148")], [0.48, 4.3, Color("3f5148")], [0.1, 4.7, Color("3f5148")]], 12)
+	_irimoya(k, bell, E, [[3.6, 3.75, 5.5], [2.6, 2.5, 6.4]], [[1.2, 7.2], [0.0, 8.35]], 0.35)
+	# meeting house: one storey, white and dark brown, low grey roofs
+	for h: Array in [[Vector2(12.0, -10.5), E, 13.2, 5.1, 4.4], [Vector2(24.4, -9.4), S, 6.2, 4.2, 5.0], [Vector2(26.3, 1.9), S, 4.9, 6.0, 4.6]]:
+		var d: Vector2 = h[1]
+		_timbered(k, Landmarks._rect(h[0], d, h[2], h[3]), -2.8, 2.2, 2.4)
+		k.gable(h[0], d, float(h[2]) + 0.6, float(h[3]) + 0.6, 2.0, 2.3, h[4], {wall = Color("8d8278")}, TILE, 0.0, 0.0, 0.35)
+		if k.fine: k.box(h[0], d, float(h[2]) + 0.9, 0.16, float(h[4]) - 0.05, float(h[4]) + 0.2, TILE.darkened(0.3), false)
+	_timbered(k, Landmarks._rect(Vector2(18.0, -23.6), S, 5.6, 3.8), -2.8, 1.6, 2.6, false)
+	k.gable(Vector2(18.0, -23.6), S, 5.9, 4.2, 1.5, 1.7, 3.0, {wall = PLASTER}, Color("8a5a48"))
+	# kindergarten and library
+	_timbered(k, Landmarks._rect(Vector2(30.3, 37.6), S, 15.6, 8.9), -3.0, 0.1, 3.1)
+	k.skin(Landmarks._rect(Vector2(30.3, 37.6), S, 16.6, 9.8), 0.0, Landmarks._rect(Vector2(30.9, 37.6), S, 14.0, 4.6), 2.0, TILE)
+	_timbered(k, Landmarks._rect(Vector2(30.9, 37.6), S, 13.6, 4.5), 1.6, 3.6, 2.7)
+	k.gable(Vector2(30.9, 37.6), S, 14.2, 5.2, 3.5, 3.7, 6.1, {wall = Color("8d8278")}, TILE, 0.0, 0.0, 0.35)
+	# the gate to the garden: dark posts, white side walls, a tiled roof along the wall
+	var gate := Vector2(8.9, 44.0)
+	for e: float in [-1.0, 1.0]:
+		k.box(gate + Vector2(0, e * 1.65), E, 0.24, 0.24, -2.9, 0.5, Color("6d4a38"))
+		k.box(gate + Vector2(-1.4, e * 1.65), E, 0.16, 0.16, -2.9, 0.4, Color("6d4a38"))
+		k.box(gate + Vector2(0, e * 2.55), S, 0.7, 0.12, -2.9, -0.4, PLASTER)
+		k.box(gate + Vector2(0, e * 2.55), S, 0.8, 0.3, -0.45, -0.25, TILE)
+		if k.fine: k.box(gate + Vector2(-0.75, e * 1.45), E, 0.65, 0.06, -2.7, -0.2, Color("8a6146"))      # open doors
+	k.box(gate, S, 2.1, 0.2, 0.0, 0.35, WOOD)
+	k.box(gate, S, 2.4, 0.12, 0.5, 0.7, WOOD, false)
+	_saddle(k, gate, S, 2.7, [[2.0, 0.55], [1.1, 1.15], [0.0, 2.3]], TILE)
+	k.box(gate, S, 2.7, 0.16, 2.2, 2.65, TILE.darkened(0.3))
+	k.flat_down(Landmarks._rect(gate, S, 2.7, 2.0), 0.55, WOOD)
+	if k.fine:
+		for e: float in [-1.0, 1.0]:
+			for i in 9:
+				var z := gate.y - 2.6 + i * 0.65
+				k.bar(Vector3(gate.x + e * 2.0, 0.6, z), Vector3(gate.x + e * 1.1, 1.2, z), 0.13, 0.1, TILE.darkened(0.18), false)
+				k.bar(Vector3(gate.x + e * 1.1, 1.2, z), Vector3(gate.x, 2.35, z), 0.13, 0.1, TILE.darkened(0.18), false)
+	# a small resting place at the end of the path
+	var rest := Vector2(-30.7, 44.0)
+	for c: Vector2 in Landmarks._rect(rest, E, 1.2, 1.3): k.box(c, E, 0.09, 0.09, -3.0, -0.8, WOOD)
+	k.peak(Landmarks._rect(rest, E, 1.9, 2.0), -0.85, _v(rest, 0.1), TILE)
+	k.flat_down(Landmarks._rect(rest, E, 1.9, 2.0), -0.85, WOOD)
+	_lantern(k, Vector2(-26.0, 41.0), -2.7, 1.7)
+
+
+# ---------------------------------------------------------------- Lörick and Heerdt
+
+## Philippuskirche in Lörick: a tent of copper sheet over brick corners, and a slim brick tower.
+static func _philippus(k: Landmarks.Kit) -> void:
+	var brick := Color("9a5a4a")
+	var copper := Color("a9c4a6")
+	var concrete := Color("d9d6cb")
+	var a := Vector2(1.8, 1.3)
+	var b := Vector2(22.3, 0.6)
+	var c := Vector2(32.8, 18.4)
+	var d := Vector2(12.5, 19.1)
+	var high := 12.0
+	var low := {a: 3.2, c: 4.4}
+	for w: Array in [[a, b], [c, b], [c, d], [a, d]]:       # walls rise from the low corners to the ridge
+		var p: Vector2 = w[0]
+		var r: Vector2 = w[1]
+		var y0: float = low[p]
+		var x := (r - p).normalized()
+		var o := Vector2(x.y, -x.x)
+		if o.dot((p + r) / 2 - Vector2(17.3, 9.85)) < 0.0: o = -o
+		var at := func(t: float, y: float, out := 0.0) -> Vector3: return _v(p.lerp(r, t) + o * out, y)
+		_face(k, at.call(0.0, -0.4), at.call(1.0, -0.4), at.call(1.0, high), at.call(0.0, y0), _v(o, 0), brick)
+		if k.fine:                               # glass under the slope, in concrete ribs
+			for i in 7:
+				var t0 := 0.24 + i * 0.07
+				var t1 := t0 + 0.062
+				_face(k, at.call(t0, 3.5, 0.08), at.call(t1, 3.5, 0.08), at.call(t1, lerpf(y0, high, t1) - 0.5, 0.08), at.call(t0, lerpf(y0, high, t0) - 0.5, 0.08), _v(o, 0), PANE, false)
+			_face(k, at.call(0.0, y0 - 0.35, 0.12), at.call(1.0, high - 0.35, 0.12), at.call(1.0, high + 0.05, 0.12), at.call(0.0, y0 + 0.05, 0.12), _v(o, 0), concrete, false)
+	var grow := func(p: Vector2) -> Vector2: return p + (p - Vector2(17.3, 9.85)).normalized() * 0.5
+	for p: Vector2 in [a, c]:
+		var m: Vector2 = grow.call(p)
+		var u: Vector2 = grow.call(b)
+		var v: Vector2 = grow.call(d)
+		if (_v(u, high) - _v(m, low[p])).cross(_v(v, high) - _v(m, low[p])).y > 0.0: k.tri(_v(m, low[p]), _v(u, high), _v(v, high), copper)
+		else: k.tri(_v(m, low[p]), _v(v, high), _v(u, high), copper)
+		for i: int in (range(1, 9) if k.fine else []):              # seams of the sheets
+			var t := i / 9.0
+			k.bar(_v(m, low[p]).lerp(_v(u, high), t) + Vector3.UP * 0.05, _v(v, high).lerp(_v(u, high), t) + Vector3.UP * 0.05, 0.07, 0.07, copper.darkened(0.12), false)
+	k.bar(_v(grow.call(b), high + 0.02), _v(grow.call(d), high + 0.02), 0.4, 0.2, concrete, false)
+	# tower: brick corners, a slot of concrete slats in every side
+	var t := Vector2(15.9, -16.3)
+	var f := Vector2(2.2, -4.3).normalized()
+	k.box(t, f, 1.95, 1.95, -0.4, 37.0, concrete)
+	for e: Vector2 in Landmarks._rect(t, f, 1.5, 1.5): k.box(e, f, 0.9, 0.9, -0.4, 37.4, brick.darkened(0.12))
+	for i in 4:
+		var o := f.rotated(i * PI / 2)
+		var x := Vector2(-o.y, o.x)
+		for j in 7 if k.fine else 0:
+			k.sign_(_v(t + o * 1.95, 5.6 + j * 4.7), o, 1.1, 2.0, Color("3a3d45"), false, 0.05, false)
+			k.bar(_v(t + o * 2.0 - x * 0.55, 6.2 + j * 4.7), _v(t + o * 2.0 + x * 0.55, 7.2 + j * 4.7), 0.1, 0.3, concrete, false)
+		var l := _v(t + o * 2.55 - x * 2.55, 37.2)
+		var r := _v(t + o * 2.55 + x * 2.55, 37.2)
+		var g := _v(t + o * 2.55, 38.3)
+		if (r - l).cross(g - l).dot(_v(o, 0)) > 0.0: k.tri(l, r, g, concrete)
+		else: k.tri(l, g, r, concrete)
+		var top := _v(t, 38.6)
+		k.tri(l, top, g, copper) if (top - l).cross(g - l).y > 0.0 else k.tri(l, g, top, copper)
+		k.tri(r, top, g, copper) if (top - r).cross(g - r).y > 0.0 else k.tri(r, g, top, copper)
+	k.bar(_v(t, 38.4), _v(t, 41.2), 0.13, 0.13, SLATE, false)
+	k.bar(_v(t - f * 0.6, 40.3), _v(t + f * 0.6, 40.3), 0.13, 0.13, SLATE, false)
+
+
+## St. Maria, Hilfe der Christen in Oberlörick: one broad brick hall, a higher choir and a great west window.
+static func _maria_hilfe(k: Landmarks.Kit) -> void:
+	var brick := Color("a5705c")
+	var pale := Color("e6dcc8")
+	var tile := Color("5e4a42")
+	var s := {wall = brick}
+	var d := Vector2(38.0, 4.1).normalized()
+	var q := Vector2(-d.y, d.x)
+	var c := Vector2(-5.5, 1.1)
+	var front := c - d * 19.0
+	k.prism(Landmarks._rect(c, d, 18.9, 12.6), -0.6, 10.9, s, NONE)
+	_saddle(k, c, d, 19.2, [[13.0, 10.6], [0.0, 17.4]], tile)
+	for e: float in [-1.0, 1.0]:                     # gable ends
+		var m := c + d * e * 18.9
+		var a := _v(m - q * 12.6, 10.8)
+		var b := _v(m + q * 12.6, 10.8)
+		if e < 0.0: k.tri(a, b, _v(m, 17.2), brick) if (b - a).cross(Vector3.UP).dot(_v(-d, 0)) > 0.0 else k.tri(b, a, _v(m, 17.2), brick)
+		else: k.tri(b, a, _v(m, 17.2), brick) if (a - b).cross(Vector3.UP).dot(_v(d, 0)) > 0.0 else k.tri(a, b, _v(m, 17.2), brick)
+	for e: float in [-1.0, 1.0]:
+		var o := q * e
+		for i in 7: if k.fine: k.box(c + d * (-14.0 + i * 5.0) + o * 12.62, d, 0.28, 0.12, -0.2, 10.5, pale, false)
+		for i in 5:
+			for j: float in [-0.8, 0.8]: _win(k, _v(c + d * (-8.6 + i * 5.0 + j) + o * 12.6, 9.0), o, 1.25, 1.6, 2, pale)
+	# choir, rounded towards the east
+	var r := PackedVector2Array([Vector2(12.8, -3.2), Vector2(21.8, -1.4), Vector2(22.7, 1.3), Vector2(23.0, 4.0), Vector2(22.7, 7.2), Vector2(21.5, 10.4), Vector2(12.6, 12.0)])
+	k.prism(r, -0.6, 16.0, s, NONE)
+	k.skin(r, 16.0, PackedVector2Array([Vector2(12.6, 4.2), Vector2(20.5, 4.4), Vector2(20.7, 4.5), Vector2(20.7, 4.6), Vector2(20.7, 4.7), Vector2(20.5, 4.8), Vector2(12.6, 4.9)]), 19.7, tile)
+	k.flat(PackedVector2Array([Vector2(12.6, 4.2), Vector2(20.5, 4.4), Vector2(20.7, 4.6), Vector2(20.5, 4.8), Vector2(12.6, 4.9)]), 19.7, tile)
+	for e: float in [-1.0, 1.0]:
+		var p := (Vector2(17.3, -2.3) if e < 0.0 else Vector2(17.1, 11.2))
+		for i in 9: _win(k, _v(p + d * ((i % 3) - 1) * 2.2, 5.0 + (i / 3) * 3.6), (q * e), 1.2, 2.6, 2, pale)
+	k.cross_(_v(Vector2(20.4, 4.6), 19.6), 0.8, q)
+	# west front: a round-headed window of five lights over the door
+	k.sign_(_v(front, 0.0), -d, 10.6, 13.6, pale, true, 0.12, false)
+	if k.fine:
+		for i in 5:
+			var h: float = [6.2, 7.3, 7.7, 7.3, 6.2][i]
+			k.sign_(_v(front + q * (i - 2) * 1.85, 5.4), -d, 1.35, h - 0.4, Color("37435a"), true, 0.2, false)
+			for j in 4: k.sign_(_v(front + q * (i - 2) * 1.85, 6.5 + j * 1.3), -d, 1.35, 0.09, pale, false, 0.24, false)
+		k.box(front - d * 0.6, q, 2.6, 0.7, -0.3, 4.0, pale)
+		k.sign_(_v(front - d * 1.3, 0.0), -d, 3.0, 3.1, Color("6b4a3a"), false, 0.06)
+	k.sign_(_v(c - d * 15.6 + q * 12.6, 0.0), q, 3.4, 4.2, pale, false, 0.1, false)
+	k.sign_(_v(c - d * 15.6 + q * 12.6, 0.0), q, 2.2, 3.3, Color("5b3a30"), false, 0.18)
+
+
+## The old water tower among the sheds of Wiesenstraße, red and yellow brick.
+static func _heerdt_water_tower(k: Landmarks.Kit) -> void:
+	var red := Color("b25a40")
+	var yellow := Color("d9a865")
+	var d := Vector2(-0.277, 0.961)
+	var q := Vector2(-d.y, d.x)
+	var c := Vector2(0.2, 0.0)
+	k.box(c, d, 5.4, 2.85, -0.6, 23.8, yellow)
+	k.box(c, d, 5.6, 3.05, -0.6, 1.4, red.darkened(0.2))
+	for e: Vector2 in Landmarks._rect(c, d, 5.2, 2.65):
+		k.box(e, d, 0.75, 0.75, -0.6, 17.0, red)
+		k.turned(e + (e - c).normalized() * 0.25, [[0.3, 15.6], [0.85, 17.2, red], [0.85, 23.6, red], [1.0, 23.7, red.darkened(0.2)], [1.0, 24.0, red.darkened(0.2)], [0.05, 25.3, SLATE]], 10 if k.fine else 5)
+	for i in 4:
+		var o := d.rotated(i * PI / 2)
+		var x := Vector2(-o.y, o.x)
+		var far := 5.4 if i % 2 == 0 else 2.85
+		var wide := 2.4 if i % 2 == 0 else 5.0
+		var p := c + o * far
+		if k.fine:
+			for y: float in [7.4, 16.6, 19.4, 22.9]: k.box(p, x, wide - 0.4, 0.16, y, y + 0.55, red, false)
+			var n := 3 if i % 2 == 0 else 6
+			for j in n: k.sign_(_v(p + x * (j - (n - 1) / 2.0) * (wide * 2 - 1.6) / n, 20.4), o, 1.0, 1.9, Color("6b4238"), true, 0.1, false)
+		for g: float in ([0.0] if i % 2 == 0 else [-2.4, 2.4]):
+			for y: float in [3.0, 9.0, 13.2]:
+				k.sign_(_v(p + x * g, y - 0.3), o, 2.1, 3.6 if y < 13.0 else 3.2, red, true, 0.07, false)
+				_win(k, _v(p + x * g, y), o, 1.35, 2.8 if y < 13.0 else 2.4, 3, Color("d8cdb8"), true)
+	k.sign_(_v(c + d * 5.4, 0.0), d, 1.6, 2.6, Color("4a5a66"), false, 0.2)
+	k.box(c, d, 5.6, 3.05, 23.6, 24.0, red.darkened(0.2))
+	k.skin(Landmarks._rect(c, d, 5.5, 2.95), 24.0, Landmarks._rect(c, d, 2.7, 0.1), 28.5, SLATE)
+	k.flat(Landmarks._rect(c, d, 2.7, 0.1), 28.5, SLATE)

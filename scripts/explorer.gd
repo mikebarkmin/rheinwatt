@@ -16,7 +16,9 @@ const STAMPS := {
 	"triton": "Triton fountain", "burg_linn": "Burg Linn", "dicker_turm": "Dicker Turm, Ratingen", "margareta": "St. Margareta", "osterath_mill": "Osterath windmill",
 	"kaiserpfalz": "Kaiserpfalz", "neanderthal": "Neanderthal Museum", "lauvenburg": "Lauvenburg", "hafenpavillon": "Harbour pavilion",
 	"theodor_heuss": "Theodor-Heuss-Brücke", "oberkassel": "Oberkasseler Brücke", "rheinknie": "Rheinkniebrücke", "flughafen": "Flughafenbrücke",
-	"fleher": "Fleher Brücke", "hammer": "Hammer Brücke", "frings": "Josef-Kardinal-Frings-Brücke", "uerdingen": "Uerdinger Brücke"}
+	"fleher": "Fleher Brücke", "hammer": "Hammer Brücke", "frings": "Josef-Kardinal-Frings-Brücke", "uerdingen": "Uerdinger Brücke",
+	"auferstehung": "Auferstehungskirche", "eko_haus": "EKO-Haus", "brueckenschloss": "Brückenschlösschen", "philippus": "Philippuskirche",
+	"heerdt_water_tower": "Heerdt water tower"}
 
 static var _totals := {}
 
