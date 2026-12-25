@@ -12,7 +12,7 @@ class_name LandmarksWest extends RefCounted
 ##   philippus         mesh and a photo.     maria_hilfe   mesh with its photo textures.
 ##   heerdt_water_tower   mesh and photos.
 ##   boehler_tower, boehler_bunker, boehler_chimney   plans and heights from the survey, looks from photos; height of the storeys estimated.
-##   myriameterstein   photos, size estimated.
+##   myriameterstein   photos, size estimated; seven metres north of its place, on the level ground beside the path.
 ##   prinzenpark       places and size of the two basins from the aerial photo, flags and ball of water after descriptions, their size estimated.
 
 const SITES := {
@@ -25,7 +25,7 @@ const SITES := {
 	boehler_tower = {at = [51.245242, 6.713172], base = 34.15, far = true, reach = 7.5, tall = 37.6},
 	boehler_bunker = {at = [51.245561, 6.714142], base = 34.15, far = true, reach = 33.0, tall = 27.0},
 	boehler_chimney = {at = [51.244514, 6.714568], base = 34.2, far = true, reach = 3.4, tall = 81.6},
-	myriameterstein = {bare = true, at = [51.252306, 6.751535], base = 34.5, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
+	myriameterstein = {bare = true, at = [51.252372, 6.751535], base = 34.46, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
 	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
 }
 
