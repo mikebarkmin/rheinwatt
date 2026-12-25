@@ -913,6 +913,10 @@ func _strip(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, side: int, f
 			if g[ends] == 0.0:
 				_stone(d, e, -t)
 		return
+	var narrow := []
+	left = _without_slivers(left, narrow)
+	for part: PackedVector2Array in narrow:
+		_fill(x, f, g, part, -0.004, _between(part, others))
 	for part: PackedVector2Array in left:
 		if _area(part) < 14.0 and not _goes_on(x, f, g, part, ends, others):
 			_fill(x, f, g, part, -0.004, _between(part, others))      # a splinter between the roadways of a junction
@@ -982,6 +986,35 @@ func _cut(ring: PackedVector2Array, others: Array) -> Array:
 					next.append(_without_tongues(o))
 		left = next
 	return left
+
+
+## Pavement without what is narrower than a kerbstone or two: such slivers remain where roadways cut it at a flat angle.
+## They are put into `narrow`, to become roadway: without anything the ground would show through.
+static func _without_slivers(parts: Array, narrow: Array) -> Array:
+	var out := []
+	for part: PackedVector2Array in parts:
+		var wide := []
+		var area := 0.0
+		for core in Geometry2D.offset_polygon(part, -0.2, Geometry2D.JOIN_MITER):
+			if Geometry2D.is_polygon_clockwise(core):
+				continue
+			for o in Geometry2D.offset_polygon(core, 0.2, Geometry2D.JOIN_MITER):
+				wide.append(o)
+				area += _area(o)
+		if _area(part) - area < 0.06:
+			out.append(part)               # nothing narrow: the outline stays exactly as it is
+			continue
+		out.append_array(wide)
+		var rest := [part]
+		for o: PackedVector2Array in wide:
+			var next := []
+			for r: PackedVector2Array in rest:
+				next.append_array(Geometry2D.clip_polygons(r, o))
+			rest = next
+		for r: PackedVector2Array in rest:
+			if _area(r) > 0.02 and not Geometry2D.is_polygon_clockwise(r):
+				narrow.append(r)
+	return out
 
 
 ## Where two outlines only touch, clipping leaves tongues without any width between them.
