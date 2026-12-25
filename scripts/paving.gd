@@ -992,7 +992,10 @@ func _goes_on(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, ring: Pack
 
 static func _outside(p: Vector2, q: Vector2, ring: PackedVector2Array) -> Vector2:
 	var out := (q - p).orthogonal().normalized()
-	return -out if Geometry2D.is_point_in_polygon((p + q) / 2.0 + out * 0.02, ring) else out
+	var turn := 0.0                    # by the way round: to ask for a point close beside the edge is not exact so far from the origin
+	for i in range(1, ring.size() - 1):
+		turn += (ring[i] - ring[0]).cross(ring[i + 1] - ring[0])
+	return out if turn > 0.0 else -out
 
 
 ## What is left of a shape outside the other roadways; the shape itself if none lies in it.

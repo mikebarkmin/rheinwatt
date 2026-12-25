@@ -113,17 +113,58 @@ static func _container(k: Furniture.Kit) -> void:
 
 
 static func _caravan(k: Furniture.Kit) -> void:
-	_box(k, 0, 0.45, -0.3, 2.3, 2.1, 5.2, Color.WHITE)
-	_loft(k, 0.6, 2.4, Vector3(1.15, 2.3, 2.75), Vector3(1.12, 2.3, 2.4), Color.WHITE, Color.WHITE)
-	_box(k, 0, 0.95, -0.3, 2.33, 0.16, 5.2, Color("b58a5a"))
-	_wheel(k, 1.16, -0.4, 0.34)
+	var skirt := Color("c9ccd2")
+	var trim := Color("8fa3b8")
+	k.prism([Vector2(-2.72, 0.42), Vector2(-2.8, 0.75), Vector2(-2.8, 2.05), Vector2(-2.66, 2.42), Vector2(-2.3, 2.58), Vector2(1.45, 2.58), Vector2(1.95, 2.44), Vector2(2.3, 2.1), Vector2(2.56, 1.5), Vector2(2.6, 0.95), Vector2(2.46, 0.42)] as Array[Vector2], 2.26, Color.WHITE, skirt)
 	for s: float in [-1.0, 1.0]:
-		_box(k, s * 1.16, 1.4, 1.0, 0.04, 0.65, 1.1, GLASS)
-	_box(k, 1.16, 0.6, -0.9, 0.05, 1.75, 0.65, Color("dcd8cc"))
-	k.beam(Vector3(0, 0.5, 2.3), Vector3(0, 0.45, 3.7), 0.12, 0.1, STEEL)
-	k.box(Transform3D(Basis(Vector3.BACK, -0.16), Vector3(2.35, 2.25, -0.4)), Vector3(2.4, 0.05, 3.4), Color("7f9f86"))      # an awning
+		_box(k, s * 1.14, 0.42, -0.1, 0.03, 0.2, 5.0, skirt)
+		_box(k, s * 1.14, 0.98, -0.1, 0.02, 0.1, 5.2, trim)
+		_box(k, s * 1.14, 1.12, -0.1, 0.02, 0.04, 5.2, Color("d98a4a"))
+		_box(k, s * 1.13, 0.5, -0.45, 0.08, 0.42, 1.0, skirt)      # the arch over the wheel
+	_wheel(k, 1.15, -0.45, 0.33)
+	# windows: two at the sides, a wide one in the front and in the back, each in its frame
+	for w: Array in [[-1.0, 1.35, 1.25], [-1.0, -1.85, 0.95], [1.0, 1.45, 1.05], [1.0, -1.95, 0.85]]:
+		_box(k, w[0] * 1.135, 1.32, w[1], 0.03, 0.74, w[2] + 0.12, trim)
+		_box(k, w[0] * 1.145, 1.38, w[1], 0.03, 0.62, w[2], GLASS)
+	var slant := Vector3(0, 0.6, 1.38).normalized() * 0.02
+	for q: Array in [[0.92, 2.32, 1.44, trim, 1.0], [0.84, 2.26, 1.50, GLASS, 2.0]]:
+		var up: float = lerpf(2.56, 2.3, (q[1] - 1.5) / 0.6) if q[1] < 2.1 else 2.3 - (q[1] - 2.1) * 1.03
+		var low: float = lerpf(2.56, 2.3, (q[2] - 1.5) / 0.6)
+		var o: Vector3 = slant * q[4]
+		var mid := Vector3(0, 2.1, 2.3) + o
+		k.face([Vector3(-q[0], q[2], low) + o, Vector3(q[0], q[2], low) + o, Vector3(q[0], mid.y, mid.z), Vector3(-q[0], mid.y, mid.z)] as Array[Vector3], Vector3(0, 0.4, 1), q[3])
+		k.face([Vector3(-q[0], mid.y, mid.z), Vector3(q[0], mid.y, mid.z), Vector3(q[0], q[1], up) + o, Vector3(-q[0], q[1], up) + o] as Array[Vector3], Vector3(0, 0.7, 0.7), q[3])
+	_box(k, 0, 1.3, -2.81, 1.5, 0.68, 0.03, trim)
+	_box(k, 0, 1.36, -2.825, 1.38, 0.56, 0.03, GLASS)
+	for s: float in [-1.0, 1.0]:
+		_box(k, s * 0.95, 0.62, -2.81, 0.2, 0.26, 0.04, Color("c8403c"))
+		k.beam(Vector3(s * 0.95, 0, -2.4), Vector3(s * 0.95, 0.45, -2.3), 0.06, 0.06, STEEL)      # the corner steadies are down
+		k.beam(Vector3(s * 0.95, 0, 2.1), Vector3(s * 0.95, 0.45, 2.0), 0.06, 0.06, STEEL)
+		k.beam(Vector3(s * 0.8, 0.45, 2.3), Vector3(0, 0.45, 3.75), 0.08, 0.1, STEEL)
+	_box(k, 0, 0.1, -2.84, 0.5, 0.12, 0.02, PALE)
+	_box(k, 0, 0.5, 2.86, 1.25, 0.5, 0.55, Color.WHITE)      # for the gas bottles
+	k.beam(Vector3(0, 0, 3.45), Vector3(0, 0.75, 3.45), 0.07, 0.07, STEEL)
+	k.disc(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.05, 0.1, 3.45)), 0.1, 6, TYRE)
+	k.disc(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(-0.05, 0.1, 3.45)), 0.1, 6, TYRE)
+	# door with its window and a step
+	_box(k, 1.14, 0.55, 0.25, 0.03, 1.82, 0.68, trim)
+	_box(k, 1.15, 0.6, 0.25, 0.03, 1.72, 0.58, PALE)
+	_box(k, 1.16, 1.45, 0.25, 0.03, 0.6, 0.36, GLASS)
+	_box(k, 1.45, 0, 0.25, 0.4, 0.22, 0.6, DARK)
+	for z: float in [-1.4, 0.9]: _box(k, 0, 2.56, z, 0.6, 0.1, 0.6, skirt)      # skylights
+	# the awning in stripes, on two poles, and what one sits on below
+	for i in 8:
+		k.box(Transform3D(Basis(Vector3.BACK, -0.16), Vector3(2.35, 2.25, -1.9 + i * 0.43)), Vector3(2.4, 0.05, 0.43), Color("7f9f86") if i % 2 == 0 else PALE)
+		_box(k, 3.52, 1.92, -1.9 + i * 0.43, 0.03, 0.16, 0.43, Color("7f9f86") if i % 2 == 0 else PALE)
 	for z: float in [-2.0, 1.2]:
 		k.beam(Vector3(3.45, 0, z), Vector3(3.45, 2.05, z), 0.05, 0.05, STEEL)
+	_box(k, 2.5, 0.68, -0.9, 0.8, 0.05, 1.2, PALE)
+	for x: float in [2.2, 2.8]:
+		for z: float in [-1.4, -0.4]: k.beam(Vector3(x, 0, z), Vector3(x, 0.68, z), 0.04, 0.04, STEEL)
+	for z: float in [-1.95, 0.15]:
+		_box(k, 2.5, 0.4, z, 0.5, 0.05, 0.48, Color("4a6f9a"))
+		_box(k, 2.5, 0.45, z + 0.24 * signf(z + 0.9), 0.5, 0.5, 0.04, Color("4a6f9a"))
+		for x: float in [2.28, 2.72]: k.beam(Vector3(x, 0, z - 0.2), Vector3(x, 0.4, z + 0.2), 0.03, 0.03, STEEL)
 
 
 static func _tent(k: Furniture.Kit) -> void:
