@@ -72,13 +72,20 @@ func _init() -> void:
 	view.add_child(hint)
 
 
-func open(from: Explorer, here: Vector2) -> void:
-	explorer = from
-	if ground == null:
+static var _overview: ImageTexture
+
+static func overview() -> ImageTexture:
+	if _overview == null and FileAccess.file_exists("res://city/map/overview.png"):
 		var i := Image.new()
 		i.load_png_from_buffer(FileAccess.get_file_as_bytes("res://city/map/overview.png"))
 		i.generate_mipmaps()
-		ground = ImageTexture.create_from_image(i)
+		_overview = ImageTexture.create_from_image(i)
+	return _overview
+
+
+func open(from: Explorer, here: Vector2) -> void:
+	explorer = from
+	ground = overview()
 	var km := 0.0
 	for n: String in explorer.metres: km += explorer.metres[n] / 1000.0
 	var all := 0.0

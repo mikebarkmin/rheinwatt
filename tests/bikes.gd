@@ -460,11 +460,10 @@ func _run() -> void:
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	check(main.rider.bike == "road" and main.ui.bikes.item_count == BikeKit.BIKES.size(), "starts on the road bike and offers every bike")
-	main.ui.bikes.select(1)
-	main.ui.bikes.item_selected.emit(1)
+	check(main.rider.bike == "road" and main.ui.bikes.size() == BikeKit.BIKES.size() and main.ui.bikes.values().all(func(b: Button) -> bool: return b.icon != null), "starts on the road bike and offers every bike")
+	main.ui.bikes.cross.pressed.emit()
 	await process_frame
-	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the menu changes the bike")
+	check(main.rider.bike == "cross" and main.ui.bikes.cross.button_pressed and not main.ui.bikes.road.button_pressed, "the menu changes the bike")
 	check(main.rider.who == "woman" and main.ui.figures.item_count == RiderKit.RIDERS.size(), "starts with the woman and offers every rider")
 	main.ui.figures.select(1)
 	main.ui.figures.item_selected.emit(1)
@@ -489,7 +488,7 @@ func _run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	check(main.rider.bike == "cross" and main.ui.bikes.get_selected_metadata() == "cross", "the bike is remembered")
+	check(main.rider.bike == "cross" and main.ui.bikes.cross.button_pressed and not main.ui.bikes.road.button_pressed, "the bike is remembered")
 	check(main.rider.who == "man" and main.ui.figures.get_selected_metadata() == "man", "the rider is remembered")
 	check(main.rider.outfit.shoes.model == "lace" and main.rider.outfit.jersey.pattern == "hoops" and RiderKit.colour(main.rider.outfit, "shoes", 0) == Color("ffd23e"), "the outfit is remembered")
 	check(main.rider.outfit.hair.model == "bun" and main.rider.outfit.glasses.model == "half" and RiderKit.natural("man", "hair", main.rider.outfit) == Color("2b56c8") and main.rider.outfit.eyes.colors == ["c8302c"], "hair, eyes and glasses are remembered")

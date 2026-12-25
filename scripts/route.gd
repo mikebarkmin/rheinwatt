@@ -26,10 +26,17 @@ var _lon0 := 0.0
 
 ## Loads a GPX file. Returns "" on success, otherwise a message for the user.
 func load_gpx(path: String) -> String:
-	var xml := XMLParser.new()
-	if xml.open(path) != OK:
+	if not FileAccess.file_exists(path):
 		return "Could not open the file."
 	name = path.get_file().get_basename().replace("_", " ").capitalize()
+	return build(read_gpx(path))
+
+
+## The points of a GPX file as [lat, lon, elevation or NAN], [] if there are none.
+static func read_gpx(path: String) -> Array:
+	var xml := XMLParser.new()
+	if xml.open(path) != OK:
+		return []
 	var tracks := {"trkpt": [], "rtept": []}
 	var kind := ""
 	var in_ele := false
@@ -55,7 +62,7 @@ func load_gpx(path: String) -> String:
 				in_ele = false
 				if tracks.has(xml.get_node_name()):
 					kind = ""
-	return build(tracks["trkpt"] if tracks["trkpt"].size() > 1 else tracks["rtept"])
+	return tracks["trkpt"] if tracks["trkpt"].size() > 1 else tracks["rtept"]
 
 
 ## Builds the road from [lat, lon, elevation or NAN] triples.

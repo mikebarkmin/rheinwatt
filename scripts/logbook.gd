@@ -9,6 +9,7 @@ const HARD := 0.86                 # intensity from which a ride was hard; so wa
 const HARD_PLANS := ["sweetspot", "threshold", "vo2", "short", "climber", "ramp", "twenty", "force", "eights", "tour-brisk", "tour-hard"]
 
 var who := ""
+var title := ""                     # how the rider is called now, if not like that
 var rides: Array = []              # dictionaries as made by digest(), oldest first
 var asked_old := false             # older rides without a name were taken over
 

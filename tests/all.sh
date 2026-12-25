@@ -13,7 +13,7 @@ run strings python3 tools/strings.py &
 for t in run ride bridge_link; do run $t godot --headless --path . -s tests/$t.gd & done
 run bikes env XDG_DATA_HOME="$tmp/bikes" godot --headless --path . -s tests/bikes.gd &
 run osm env XDG_DATA_HOME="$tmp/osm" godot --headless --path . -s tests/osm.gd &
-for t in music radio host plan german training houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life secrets vehicles robust; do
+for t in menu music radio host plan german training houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life secrets vehicles robust; do
 	[ -f tests/$t.gd ] && run $t env XDG_DATA_HOME="$tmp/$t" godot --headless --path . -s tests/$t.gd &
 done
 for n in 1 2 3; do run tours$n env XDG_DATA_HOME="$tmp/tours$n" godot --headless --path . -s tests/tours.gd -- $n/3 & done

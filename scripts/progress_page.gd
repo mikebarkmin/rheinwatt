@@ -277,7 +277,7 @@ func open(from: Logbook, kilos: float, older: int) -> void:
 
 
 func refresh(older: int) -> void:
-	head.text = Lang.t("PROGRESS") + "  ·  " + Lang.t(book.who)
+	head.text = Lang.t("PROGRESS") + "  ·  " + Lang.t(book.title if book.title != "" else book.who)
 	if older >= 0: old.visible = older > 0
 	if older > 0: old.text = Lang.t("Take over one older ride") if older == 1 else Lang.t("Take over %d older rides", older)
 	old.tooltip_text = "Rides saved before each rider had a logbook. Take them only if they are yours."

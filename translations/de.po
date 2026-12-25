@@ -3431,9 +3431,6 @@ msgstr "Strecke, Länge, Intensität und Training deiner letzten Fahrt"
 msgid "Where to ride: free through the city, a tour, or a track of your own"
 msgstr "Wo du fährst: frei durch die Stadt, eine Tour oder ein eigener Track"
 
-msgid "Ride a track from your bike computer or from the web. You can also drop the file on this window."
-msgstr "Fahre einen Track von deinem Radcomputer oder aus dem Netz. Du kannst die Datei auch auf dieses Fenster ziehen."
-
 msgid "Targets follow your FTP. The game shows and says them; on a bike with a lever you set the resistance yourself."
 msgstr "Die Vorgaben richten sich nach deiner FTP. Das Spiel zeigt und sagt sie an; bei einem Rad mit Hebel stellst du den Widerstand selbst ein."
 
@@ -3625,3 +3622,72 @@ msgstr "Schloss Jägerhof"
 
 msgid "St. Andreas"
 msgstr "St. Andreas"
+
+msgid "On the map"
+msgstr "Auf der Karte"
+
+msgid "See where the routes go, open a GPX track of your own or delete one"
+msgstr "Zeigt, wo die Strecken langgehen. Hier kannst du auch eigene GPX-Dateien öffnen oder löschen"
+
+msgid "ROUTES"
+msgstr "STRECKEN"
+
+msgid "MY TRACKS"
+msgstr "MEINE STRECKEN"
+
+msgid "THROUGH THE CITY"
+msgstr "DURCH DIE STADT"
+
+msgid "MORE ROUTES"
+msgstr "WEITERE STRECKEN"
+
+msgid "None yet. Open a GPX track to ride where you like."
+msgstr "Noch keine. Öffne eine GPX-Datei, um zu fahren, wo du magst."
+
+msgid "Bring a track along from your bike computer or from the web. The game keeps a copy; you can also drop the file on this window."
+msgstr "Hole eine Strecke von deinem Radcomputer oder aus dem Netz. Das Spiel behält eine Kopie. Du kannst die Datei auch auf dieses Fenster ziehen."
+
+msgid "Take this route"
+msgstr "Strecke wählen"
+
+msgid "Delete a route"
+msgstr "Strecke löschen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Keep"
+msgstr "Behalten"
+
+msgid "Only your own tracks can be deleted"
+msgstr "Nur eigene Strecken lassen sich löschen"
+
+msgid "Takes this track out of the game"
+msgstr "Nimmt diese Strecke aus dem Spiel"
+
+msgid "Ride where you like: at every junction you choose the way."
+msgstr "Fahr, wohin du magst: An jeder Kreuzung wählst du den Weg."
+
+msgid "outside the city map, the land there is made up"
+msgstr "außerhalb der Stadtkarte, die Landschaft dort ist erfunden"
+
+msgid "Delete “%s”?\n\nThe file goes into the bin of your computer. Your rides on it stay in the logbook."
+msgstr "„%s“ löschen?\n\nDie Datei kommt in den Papierkorb deines Computers. Deine Fahrten darauf bleiben im Fahrtenbuch."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Delete a rider"
+msgstr "Fahrer löschen"
+
+msgid "Somebody has to ride: add another rider first"
+msgstr "Einer muss fahren: Lege zuerst einen anderen Fahrer an"
+
+msgid "Takes this rider out of the game"
+msgstr "Nimmt diesen Fahrer aus dem Spiel"
+
+msgid "There is already a rider called %s"
+msgstr "Es gibt schon einen Fahrer namens %s"
+
+msgid "Delete %s?\n\nFTP, sensors, outfit, best times, plan and the connection to Polar are erased for good.\nThe logbook and the explorer map go into the bin of your computer. The files of the recorded rides stay."
+msgstr "%s löschen?\n\nFTP, Sensoren, Kleidung, Bestzeiten, Plan und die Verbindung zu Polar werden endgültig gelöscht.\nFahrtenbuch und Entdeckerkarte kommen in den Papierkorb deines Computers. Die Dateien der aufgezeichneten Fahrten bleiben."

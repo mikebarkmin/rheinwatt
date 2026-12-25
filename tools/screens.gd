@@ -24,7 +24,7 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	main.set_language(a[2])
-	var parts := a[3].split(",") if a.size() > 3 else PackedStringArray(["guide", "menu", "sensors", "zones", "outfit", "radio", "workouts", "ride", "workout", "race", "pause", "finish", "fly", "progress", "rides", "plan", "explorer"])
+	var parts := a[3].split(",") if a.size() > 3 else PackedStringArray(["guide", "menu", "routes", "sensors", "zones", "outfit", "radio", "workouts", "ride", "workout", "race", "pause", "finish", "fly", "progress", "rides", "plan", "explorer"])
 	for p in parts:
 		if p == "progress": _logbook()
 		await call("_" + p)
@@ -65,6 +65,20 @@ func _guide() -> void:
 	for i in 3:
 		await _shot("guide_%d" % i)
 		main.ui.first_steps.next()
+
+
+func _routes() -> void:
+	DirAccess.copy_absolute("res://routes/oberkassel.gpx", "user://my own lap.gpx")
+	DirAccess.copy_absolute("res://routes/rolling_hills.gpx", "user://holiday.gpx")
+	main.ui.routes_page.open(main.ui.all_routes(), main.route_path, 20)
+	await _shot("routes_tour")
+	for f: String in ["holiday", "my own lap"]:
+		main._open_track(ProjectSettings.globalize_path("user://%s.gpx" % f))
+		await _shot("routes_" + f.left(2))
+	main.ui.routes_page._ask()
+	await _shot("routes_ask")
+	main.ui.routes_page.sure.hide()
+	main.ui.routes_page.close()
 
 
 func _menu() -> void:

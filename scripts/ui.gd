@@ -40,6 +40,8 @@ var explorer_page := preload("res://scripts/explorer_page.gd").new()
 var ride_page := preload("res://scripts/ride_page.gd").new()
 var plan_page := preload("res://scripts/plan_page.gd").new()
 var workout_page := preload("res://scripts/workout_page.gd").new()
+var routes_page := preload("res://scripts/routes_page.gd").new()
+var routes_button := Button.new()
 var own_button := Button.new()
 var first_steps := FirstSteps.new()
 var curtain := ColorRect.new()         # while a route is loading
@@ -100,8 +102,14 @@ var menu_profile := ProfileView.new()
 var riders := OptionButton.new()
 var rider_name := LineEdit.new()
 var add_rider := Button.new()
+var own_name := LineEdit.new()          # of whoever rides now
+var rename_rider := Button.new()
+var delete_rider := Button.new()
+var goodbye := ConfirmationDialog.new()
+var rider_note := _note("")
 var real := CheckButton.new()
-var bikes := OptionButton.new()
+var bikes := {}                         # id -> its card with the picture
+var bike_name := _label("", 17)
 var figures := OptionButton.new()
 var weight := SpinBox.new()
 var ftp := SpinBox.new()
@@ -172,7 +180,7 @@ func _init() -> void:
 	add_child(sensor_menu)
 	wardrobe.theme = menu.theme
 	add_child(wardrobe)
-	for page: Control in [progress_page, explorer_page, ride_page, plan_page, workout_page]:
+	for page: Control in [progress_page, explorer_page, ride_page, plan_page, workout_page, routes_page]:
 		page.theme = menu.theme
 		add_child(page)
 	rescue.title = "Unfinished ride"
@@ -533,9 +541,10 @@ func _build_ride_tab(col: VBoxContainer) -> void:
 	routes.tooltip_text = "Where to ride: free through the city, a tour, or a track of your own"
 	routes.item_selected.connect(func(i): route_picked.emit(routes.get_item_metadata(i)))
 	row.add_child(routes)
-	var gpx := _button("Open GPX", files.popup_centered)
-	gpx.tooltip_text = "Ride a track from your bike computer or from the web. You can also drop the file on this window."
-	row.add_child(gpx)
+	routes_button.text = "On the map"
+	routes_button.tooltip_text = "See where the routes go, open a GPX track of your own or delete one"
+	row.add_child(routes_button)
+	routes_page.open_button.pressed.connect(files.popup_centered)
 	col.add_child(row)
 	menu_profile.custom_minimum_size.y = 46
 	col.add_child(menu_profile)
@@ -606,11 +615,31 @@ func _build_rider_tab(col: VBoxContainer) -> void:
 	_line(col, "FTP", [stepper(ftp, 5.0)])
 	col.add_child(_note("The power you can hold for about an hour. All targets follow it. The workout “FTP test, ramp” finds yours."))
 	_line(col, "Zones", [zones_button])
+	_line(col, "Bike", [bike_name])
+	var cards := GridContainer.new()
+	cards.columns = 3
+	for g: String in ["h_separation", "v_separation"]: cards.add_theme_constant_override(g, 6)
 	for id: String in BikeKit.BIKES:
-		bikes.add_item(BikeKit.BIKES[id].name)
-		bikes.set_item_metadata(-1, id)
-	bikes.item_selected.connect(func(i): bike_picked.emit(bikes.get_item_metadata(i)))
-	_line(col, "Bike", [bikes])
+		var b := Button.new()
+		b.toggle_mode = true
+		b.icon = load("res://models/bike_%s.webp" % id)
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.y = 86
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = BikeKit.BIKES[id].name
+		for state: Array in [["normal", "2a3170", 0], ["hover", "3b459a", 0], ["pressed", "4a55b5", 3], ["hover_pressed", "4a55b5", 3]]:
+			var box := _box(Color(state[1]))
+			box.set_content_margin_all(3)
+			box.set_border_width_all(state[2])
+			box.border_color = RED
+			b.add_theme_stylebox_override(state[0], box)
+		b.pressed.connect(func() -> void:
+			show_bike(id)
+			bike_picked.emit(id))
+		cards.add_child(b)
+		bikes[id] = b
+	col.add_child(cards)
 	for id: String in RiderKit.RIDERS:
 		figures.add_item(RiderKit.RIDERS[id].name)
 		figures.set_item_metadata(-1, id)
@@ -618,6 +647,22 @@ func _build_rider_tab(col: VBoxContainer) -> void:
 	outfit_button.text = "Outfit"
 	outfit_button.tooltip_text = "Hair, eyes, glasses, helmet, jersey, bibs, gloves, shoes, bar tape, bottles and neon lights, and their colours"
 	_line(col, "Figure", [figures, outfit_button])
+	own_name.max_length = 24
+	own_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	own_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	own_name.text_changed.connect(func(_t: String) -> void: _name_typed())
+	rename_rider.text = "Rename"
+	delete_rider.text = "Delete"
+	_line(col, "Name", [own_name])
+	for b: Button in [rename_rider, delete_rider]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line(col, "", [rename_rider, delete_rider])
+	rider_note.hide()
+	col.add_child(rider_note)
+	goodbye.title = "Delete a rider"
+	goodbye.ok_button_text = "Delete"
+	goodbye.cancel_button_text = "Keep"
+	goodbye.add_theme_stylebox_override("panel", _box(Color("171c44")))
+	menu.add_child(goodbye)
 	col.add_child(_heading("SOMEBODY ELSE"))
 	rider_name.placeholder_text = "Name of a new rider"
 	rider_name.max_length = 24
@@ -629,6 +674,30 @@ func _build_rider_tab(col: VBoxContainer) -> void:
 	account.add_child(add_rider)
 	col.add_child(account)
 	col.add_child(_note("Every rider has their own sensors, FTP, bike, outfit and rides."))
+
+
+func show_bike(id: String) -> void:
+	bike_name.text = BikeKit.BIKES[id].name
+	for b: String in bikes: bikes[b].set_pressed_no_signal(b == id)
+
+
+## Shows whose page this is. The last rider can't be deleted.
+func show_rider(name: String, alone: bool) -> void:
+	own_name.text = Lang.t(name)
+	own_name.set_meta("now", own_name.text)
+	delete_rider.disabled = alone
+	delete_rider.tooltip_text = "Somebody has to ride: add another rider first" if alone else "Takes this rider out of the game"
+	_name_typed()
+
+
+func say_rider(text: String) -> void:
+	rider_note.text = text
+	rider_note.show()
+
+
+func _name_typed() -> void:
+	rider_note.hide()
+	rename_rider.disabled = own_name.text.strip_edges() in ["", own_name.get_meta("now", "")]
 
 
 func _build_settings_tab(col: VBoxContainer) -> void:
@@ -738,12 +807,12 @@ func covered() -> bool:
 
 ## The land behind need not be drawn. The explorer map covers it too, but shows the line about the map data.
 func hidden_world() -> bool:
-	return covered() or explorer_page.visible
+	return covered() or explorer_page.visible or routes_page.visible
 
 
 ## A page that covers everything is open.
 func page_open() -> bool:
-	return [first_steps, progress_page, explorer_page, ride_page, plan_page, workout_page, sensor_menu, wardrobe].any(func(p: Node) -> bool: return p.visible)
+	return [first_steps, progress_page, explorer_page, routes_page, ride_page, plan_page, workout_page, sensor_menu, wardrobe].any(func(p: Node) -> bool: return p.visible)
 
 
 func _build_zones() -> void:
@@ -1284,6 +1353,17 @@ func add_route(path: String, label: String) -> void:
 	routes.add_item(label)
 	routes.set_item_metadata(-1, path)
 	routes.select(routes.item_count - 1)
+
+
+func drop_route(path: String) -> void:
+	for i in range(routes.item_count - 1, -1, -1): if routes.get_item_metadata(i) == path: routes.remove_item(i)
+
+
+## Everything in the list of routes: [[path, name], …].
+func all_routes() -> Array:
+	var out := []
+	for i in routes.item_count: out.append([routes.get_item_metadata(i), routes.get_item_text(i)])
+	return out
 
 
 func show_route(r: Route) -> void:

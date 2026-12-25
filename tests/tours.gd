@@ -35,7 +35,7 @@ func _run() -> void:
 			var t: Dictionary = Tours.all()[id].km[str(km)]
 			if absf(t.m / 1000.0 - km) > km * 0.1: good = false
 			var p := Vector2.ZERO
-			for i in range(0, t.line.size(), 2): p += Vector2(t.line[i], t.line[i + 1])
+			for k in range(0, t.line.size(), 2): p += Vector2(t.line[k], t.line[k + 1])
 			if p.distance_to(Vector2(t.line[0], t.line[1])) > 1.0: good = false
 		main.set_length(20)
 		main.load_route(Tours.PATH + id)

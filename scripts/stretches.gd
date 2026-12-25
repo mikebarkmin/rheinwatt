@@ -43,6 +43,7 @@ func _init() -> void:
 
 func reset(rider: String) -> void:
 	who = rider
+	_times = Keep.config(FILE)
 	running.clear()
 	news.clear()
 	_near.clear()

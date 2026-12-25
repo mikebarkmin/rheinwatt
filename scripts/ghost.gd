@@ -85,5 +85,5 @@ func keep(route: Route, who: String, ridden: PackedFloat32Array, took: float) ->
 	var before := seconds
 	if route is Roam or ridden.size() < 10 or before > 0.0 and took >= before:
 		return before
-	Keep.store_data(file_of(route, who), {track = ridden, seconds = took})
+	Keep.store_data(file_of(route, who), {track = ridden, seconds = took, rider = who})
 	return before

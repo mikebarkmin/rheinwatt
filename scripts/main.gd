@@ -110,7 +110,7 @@ func _ready() -> void:
 		_save_settings())
 	ui.graphics_pick.item_selected.connect(func(i: int) -> void: graphics.set_mode(ui.graphics_pick.get_item_metadata(i)))
 	ui.rate_pick.item_selected.connect(func(i: int) -> void: graphics.rate = ui.rate_pick.get_item_metadata(i))
-	ui.route_picked.connect(choose_route)
+	ui.route_picked.connect(_open_track)
 	ui.place_entered.connect(choose_place)
 	ui.suggest = func(text: String) -> PackedStringArray:
 		var net := Streets.shared()
@@ -184,6 +184,10 @@ func _ready() -> void:
 	ui.progress_page.closed.connect(ui.progress_button.grab_focus)
 	ui.explorer_page.closed.connect(ui.explorer_button.grab_focus)
 	ui.explorer_page.go.connect(choose_place)
+	ui.routes_button.pressed.connect(func() -> void: ui.routes_page.open(ui.all_routes(), route_path, tour_km))
+	ui.routes_page.closed.connect(ui.routes_button.grab_focus)
+	ui.routes_page.chosen.connect(choose_route)
+	ui.routes_page.deleted.connect(_route_gone)
 	group.greeted.connect(_group_sound)
 	ui.seasons.item_selected.connect(func(i: int) -> void: set_season(ui.seasons.get_item_metadata(i)))
 	ui.times.item_selected.connect(func(i: int) -> void: set_time(ui.times.get_item_metadata(i)))
@@ -228,6 +232,13 @@ func _ready() -> void:
 	ui.riders.item_selected.connect(_switch_profile)
 	ui.add_rider.pressed.connect(_add_profile)
 	ui.rider_name.text_submitted.connect(func(_text): _add_profile())
+	ui.rename_rider.pressed.connect(_rename_profile)
+	ui.own_name.text_submitted.connect(func(_text): _rename_profile())
+	ui.delete_rider.pressed.connect(func() -> void:
+		ui.goodbye.dialog_text = Lang.t("Delete %s?\n\nFTP, sensors, outfit, best times, plan and the connection to Polar are erased for good.\nThe logbook and the explorer map go into the bin of your computer. The files of the recorded rides stay.", Lang.t(profiles[profile_index].name))
+		ui.goodbye.popup_centered()
+		ui.goodbye.get_cancel_button().grab_focus())
+	ui.goodbye.confirmed.connect(_delete_profile)
 	ui.sensor_menu.setup(sensors)
 	ui.sensor_menu.changed.connect(_save_settings)
 	ui.zones_changed.connect(_save_settings)
@@ -251,7 +262,7 @@ func _ready() -> void:
 	_look_for_left_over()
 	get_window().min_size = Vector2i(800, 500)
 	get_window().files_dropped.connect(func(files: PackedStringArray) -> void:
-		if state == State.MENU and files[0].get_extension().to_lower() == "gpx": choose_route(files[0]))
+		if state == State.MENU and files[0].get_extension().to_lower() == "gpx": _open_track(files[0]))
 	if first and by_hand: open_first_steps()
 
 
@@ -287,6 +298,47 @@ func _patiently(what: Callable) -> void:
 	if loading: return
 	ui.show_loading(false)
 	if eager: start_ride()
+
+
+## A track from somewhere on the computer: the game keeps a copy, so that it is still there next time. Returns where.
+func _bring(path: String) -> String:
+	if path == ROAM or path.begins_with(Tours.PATH) or path.begins_with("res://") or path.begins_with("user://"): return path
+	for e: Array in ui.all_routes(): if ProjectSettings.globalize_path(e[0]) == path: return e[0]
+	if Route.read_gpx(path).size() < 2: return path            # loading it will say what is wrong
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var name := path.get_file().get_basename()
+	var n := 1
+	while true:
+		var to: String = ui.routes_page.OWN + name + ("" if n == 1 else " %d" % n) + ".gpx"
+		if not FileAccess.file_exists(to): return to if Keep.store(to, bytes) else path
+		if FileAccess.get_file_as_bytes(to) == bytes: return to
+		n += 1
+	return path
+
+
+## On the page with the routes a new one is only shown, elsewhere it is taken at once.
+func _open_track(path: String) -> void:
+	if path == ROAM or path.begins_with(Tours.PATH) or not ui.routes_page.visible:
+		choose_route(_bring(path))
+		return
+	var to := _bring(path)
+	if Route.read_gpx(to).size() < 2:
+		ui.routes_page.say("This file has no track with at least two points.")
+		return
+	ui.add_route(to, to.get_file().get_basename().replace("_", " "))
+	ui.add_route(route_path, route.name)                     # selects the old one again
+	ui.routes_page.open(ui.all_routes(), to, tour_km)
+
+
+func _route_gone(path: String) -> void:
+	ui.drop_route(path)
+	if route_path != path:
+		ui.add_route(route_path, route.name)                 # selects it again
+		_offer_again()
+		return
+	_save_settings()
+	await choose_route(Tours.PATH + "home" if Streets.shared() else "res://routes/rolling_hills.gpx")
+	_save_settings()
 
 
 func choose_route(path: String) -> void:
@@ -534,7 +586,7 @@ func set_rider(bike: String, who: String, wear := rider.outfit) -> void:
 	rider.free()
 	rider = Cyclist.new(bike, who, wear)
 	add_child(rider)
-	UI.select(ui.bikes, bike)
+	ui.show_bike(bike)
 	UI.select(ui.figures, who)
 
 
@@ -669,8 +721,8 @@ func start_ride() -> void:
 	recorder = Recorder.new()
 	album.reset()
 	album_seen = 0
-	ghost.load_best(route, profiles[profile_index].name, rider)
-	stretches.reset(profiles[profile_index].name)
+	ghost.load_best(route, _key(), rider)
+	stretches.reset(_key())
 	if effort != "" and route is not Roam: workout = Workout.over(route, effort, int(ui.ftp.value), engine.mass)
 	else: workout = Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
 	workout.zones = ui.zones.heart
@@ -726,7 +778,7 @@ func resume() -> void:
 func finish() -> void:
 	_leave()
 	state = State.FINISH
-	var before := ghost.keep(route, profiles[profile_index].name, recorder.track, recorder.seconds)
+	var before := ghost.keep(route, _key(), recorder.track, recorder.seconds)
 	var title := "Finished!"
 	if before > 0.0 and recorder.seconds < before:
 		title = Lang.t("New best!   %s faster", UI.gap(before - recorder.seconds))
@@ -1247,7 +1299,7 @@ func _raced(place: int) -> void:
 
 func _refresh_daily() -> void:
 	daily.save()
-	daily.open(profiles[profile_index].name, Logbook.day_of(int(Time.get_unix_time_from_system())), Streets.shared() != null)
+	daily.open(_key(), Logbook.day_of(int(Time.get_unix_time_from_system())), Streets.shared() != null)
 	ui.daily_line.text = daily.line()
 	var today := Logbook.day_of(int(Time.get_unix_time_from_system()))
 	var o := plan.at(today, logbook, today)
@@ -1564,17 +1616,17 @@ func _care(dt: float) -> void:
 ## All that is needed to go on with this ride after a crash.
 func _about() -> Dictionary:
 	var ll := route.lat_lon(engine.distance)
-	return {rider = profiles[profile_index].name, route = route_path, km = tour_km, effort = effort, distance = engine.distance, place = "%.6f, %.6f" % [ll.x, ll.y], metres = recorder.metres(),
+	return {rider = _key(), route = route_path, km = tour_km, effort = effort, distance = engine.distance, place = "%.6f, %.6f" % [ll.x, ll.y], metres = recorder.metres(),
 		ftp = ui.ftp.value, plan = workout.id, index = workout.index, gone = workout.gone, elapsed = workout.elapsed, hit = workout.hit, ease = workout.ease, turned = workout.turned, drinks = drinks}
 
 
 func _look_for_left_over() -> void:
 	unfinished = Recorder.left_over()
 	if unfinished.is_empty(): return
-	if unfinished.seconds < 60.0 or not profiles.any(func(p: Dictionary) -> bool: return p.name == unfinished.rider):
+	if unfinished.seconds < 60.0 or not profiles.any(func(p: Dictionary) -> bool: return Riders.key(p) == unfinished.rider):
 		_only_save()
 		return
-	ui.rescue.dialog_text = Lang.t("The last ride of %s ended without being saved:\n%.1f km in %s.\n\nDo you want to go on with it?", [unfinished.rider, unfinished.metres / 1000.0, UI.clock(unfinished.seconds)])
+	ui.rescue.dialog_text = Lang.t("The last ride of %s ended without being saved:\n%.1f km in %s.\n\nDo you want to go on with it?", [_name_of(unfinished.rider), unfinished.metres / 1000.0, UI.clock(unfinished.seconds)])
 	ui.rescue.popup_centered()
 
 
@@ -1598,7 +1650,7 @@ func _only_save() -> void:
 func _go_on() -> void:
 	var u := unfinished
 	unfinished = {}
-	for i in profiles.size(): if profiles[i].name == u.rider and i != profile_index: _switch_profile(i)
+	for i in profiles.size(): if Riders.key(profiles[i]) == u.rider and i != profile_index: _switch_profile(i)
 	var old := Recorder.take_up(u)
 	tour_km = u.km
 	effort = u.effort if Tours.EFFORTS.has(u.effort) else ""
@@ -1673,9 +1725,47 @@ func _add_profile() -> void:
 		if profiles[i].name.nocasecmp_to(title) == 0:
 			_switch_profile(i)
 			return
-	profiles.append({"name": title})
+	profiles.append({"name": title, "key": Riders.new_key(title, profiles)})
 	ui.riders.add_item(title)
 	_switch_profile(profiles.size() - 1)
+
+
+func _key() -> String:
+	return Riders.key(profiles[profile_index])
+
+
+func _name_of(key: String) -> String:
+	for p: Dictionary in profiles: if Riders.key(p) == key: return p.name
+	return key
+
+
+func _rename_profile() -> void:
+	var title := ui.own_name.text.replace("[", "(").replace("]", ")").strip_edges()
+	var now: Dictionary = profiles[profile_index]
+	if title in ["", now.name, Lang.t(now.name)]: return
+	for i in profiles.size():
+		if i != profile_index and profiles[i].name.nocasecmp_to(title) == 0:
+			ui.say_rider(Lang.t("There is already a rider called %s", title))
+			return
+	now.key = Riders.key(now)                                # their files keep the name they began with
+	now.name = title
+	ui.riders.set_item_text(profile_index, title)
+	logbook.title = title
+	ui.show_rider(title, profiles.size() == 1)
+	_save_settings()
+
+
+func _delete_profile() -> void:
+	if profiles.size() < 2: return
+	var gone := profile_index
+	var who := _key()
+	polar.leave()
+	profiles.remove_at(gone)
+	ui.riders.remove_item(gone)
+	Riders.forget(who)
+	_apply_profile(mini(gone, profiles.size() - 1))
+	stretches.reset(_key())
+	_save_settings()
 
 
 func _switch_profile(index: int) -> void:
@@ -1686,13 +1776,16 @@ func _switch_profile(index: int) -> void:
 
 func _apply_profile(index: int) -> void:
 	profile_index = index
-	logbook.open(profiles[index].name)
-	explorer.open(profiles[index].name)
+	var who := _key()
+	logbook.open(who)
+	logbook.title = profiles[index].name
+	ui.show_rider(profiles[index].name, profiles.size() == 1)
+	explorer.open(who)
 	secrets.have = explorer.secrets
-	group.memory.open(profiles[index].name)
-	plan.open(profiles[index].name)
+	group.memory.open(who)
+	plan.open(who)
 	_refresh_daily()
-	polar.open(profiles[index].name)
+	polar.open(who)
 	ui.riders.select(index)
 	var data: Dictionary = profiles[index]
 	for k: String in ["ftp", "weight", "pulse_limit", "sim_power"]: if data.has(k) and data[k] is not float and data[k] is not int: data.erase(k)
@@ -1707,6 +1800,7 @@ func _apply_profile(index: int) -> void:
 	ui.pulse_limit.value = data.get("pulse_limit", 0)
 	var bike: String = str(data.get("bike", "road"))
 	var figure: String = str(data.get("figure", "woman"))
+	ui.show_bike(bike if BikeKit.BIKES.has(bike) else rider.bike)
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
 	last = data.get("last", {})
@@ -1728,7 +1822,7 @@ static func _good_zones(zones: Dictionary) -> bool:
 
 func _store_profile() -> void:
 	profiles[profile_index] = {
-		"name": profiles[profile_index].name, "devices": sensors.devices.duplicate(true),
+		"name": profiles[profile_index].name, "key": _key(), "devices": sensors.devices.duplicate(true),
 		"sources": sensors.sources.duplicate(),
 		"ftp": ui.ftp.value, "zones": ui.zones, "weight": ui.weight.value, "bike": rider.bike, "figure": rider.who, "outfit": rider.outfit,
 		"sim_power": sensors.sim_power, "pulse_limit": ui.pulse_limit.value, "last": last,

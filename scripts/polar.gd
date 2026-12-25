@@ -36,6 +36,7 @@ var _file := ConfigFile.new()
 func open(rider: String) -> void:
 	_door.stop()
 	who = rider
+	_file.clear()
 	_file.load(FILE)
 	client = Keep.value(_file, who, "client", "")
 	_secret = Keep.value(_file, who, "secret", "")
@@ -132,6 +133,14 @@ func _welcome(peer: StreamPeerTCP) -> void:
 		return
 	_keep()
 	_say("Connected. Workouts that you synchronise from now on appear here")
+
+
+## The rider is deleted: signs off at Polar without waiting for the answer, and keeps nothing.
+func leave() -> void:
+	_door.stop()
+	if connected() and _user != "": _ask(data + "/users/" + _user, HTTPClient.METHOD_DELETE, _bearer(), "")
+	if _file.has_section(who): _file.erase_section(who)
+	if FileAccess.file_exists(FILE): _file.save(FILE)
 
 
 func forget() -> void:
