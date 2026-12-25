@@ -93,16 +93,23 @@ def level(head, s, P, only=None):
     split, moved, was = {}, {}, P[:, 1].copy()
     for n in np.flatnonzero((many >= 2) if only is None else (many >= 2) & only):
         g, far = G[at[n]:at[n + 1]], O[at[n]:at[n + 1]]; road = kind[g] < 14
-        if (flags[g] & 2).any() or not road.any(): continue
+        trail = not road.any()                       # only paths meet here
+        if (flags[g] & 2).any() or trail and len(g) < 3: continue
         v = P[far] - P[n]; long = np.hypot(v[:, 0], v[:, 2])
         if long.min() < .05: continue
-        u = v[:, [0, 2]] / long[:, None]; m = int(np.flatnonzero(road)[np.argmax(half[g][road])]); w = W[g[m]]; t = u[m]
-        back = [k for k in range(len(g)) if road[k] and u[k] @ t < -.8]; ahead = A[g[m]] == n
+        u = v[:, [0, 2]] / long[:, None]
+        if trail:                                    # the widest of those that go straight on
+            on = [k for k in range(len(g)) if (u @ u[k]).min() < -.8]
+            if not on: continue
+            m = max(on, key=lambda k: half[g[k]])
+        else: m = int(np.flatnonzero(road)[np.argmax(half[g][road])])
+        w = W[g[m]]; t = u[m]
+        back = [k for k in range(len(g)) if (road[k] or trail) and u[k] @ t < -.8]; ahead = A[g[m]] == n
         for k in range(len(g)):
             along, across = u[k] @ t, t[0] * u[k][1] - t[1] * u[k][0]
-            if k == m or road[k] and (W[g[k]] == w or kind[g[k]] not in SIDE) or abs(across) < (.6 if road[k] else .35): continue
+            if k == m or road[k] and (W[g[k]] == w or kind[g[k]] not in SIDE) or trail and k in back or abs(across) < (.6 if road[k] else .35): continue
             right = (across > 0) == ahead; i, e = int(g[k]), int(far[k])
-            wide = half[g[m]] + (0 if road[k] else (int(s["park_r" if right else "park_l"][w]) + int(s["walk_r" if right else "walk_l"][w])) / 10)
+            wide = half[g[m]] + (0 if road[k] or trail else (int(s["park_r" if right else "park_l"][w]) + int(s["walk_r" if right else "walk_l"][w])) / 10)
             d = wide / abs(across) + .4 + half[i] * abs(along) / abs(across); lead = m if along >= 0 or not back else back[0]
             slope = 0. if long[lead] < 1 else min(max(v[lead][1] / long[lead], -.1), .1) * (u[k] @ u[lead]); own = v[k][1] / long[k]
             if abs(own - slope) * min(d, long[k]) < STEP: continue
@@ -118,7 +125,7 @@ def level(head, s, P, only=None):
                     for x, dist in run: moved.setdefault(x, []).append(was[x] + (was[n] + slope * dist - was[x]) * min(max(part, 0), 1))
                     break
                 gone += far_; near = G[at[e]:at[e + 1]]
-                if far_ < .05 or (flags[near] & 2).any() or many[e] > (2 if road[k] or on_road[e] else 3): break
+                if far_ < .05 or (flags[near] & 2).any() or many[e] > (2 if road[k] or trail or on_road[e] else 3): break
                 run.append((e, gone))
                 if gone >= d or many[e] != 2:
                     for x, dist in run: moved.setdefault(x, []).append(was[n] + slope * dist)

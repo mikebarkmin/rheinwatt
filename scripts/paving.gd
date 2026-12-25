@@ -40,6 +40,7 @@ var roads := []                    # [segment (-1: a corner), box, outline, colo
 var trails := []                   # the same for every path
 var bands := []                    # and for every pavement and parking strip: a path that crosses one looks like it
 var parked := {}                   # street -> its entries in bands that are parking strips
+var ends := []                     # where a path ends at the edge of another one, see _skirt
 var rims := []                     # edges beside which land may lie, see _rim
 var tints := {}                    # street -> how its colour changes along it, see _tint
 var v := PackedVector3Array()
@@ -198,7 +199,7 @@ func _all() -> void:
 		if box.grow(8.0).has_point(net.flat(node)):
 			corners.append_array(_corners(node))
 	for x: Array in corners:           # before the streets, whose pavements they cut
-		(roads if x[1] else trails).append([-1, _box(x[0]), x[0], x[3], 0.0 if x[1] else PATH])
+		(roads if x[1] else trails).append([-1, _box(x[0]), x[0], x[3], 0.0 if x[1] else PATH, _is_steep(x)])
 	for x: Array in mine:
 		runs.append([v.size(), x[0], true])
 		_street(x, box)
@@ -642,6 +643,12 @@ func _corners(node: int) -> Array:
 	return out
 
 
+## Whether the ways at a corner slope so differently that its surface lies above one of them or below: there one could look through.
+func _is_steep(x: Array) -> bool:
+	var ys: PackedFloat32Array = x[2]
+	return Array(ys).max() - Array(ys).min() > 0.05
+
+
 func _corner(x: Array) -> void:
 	var start := c.size()
 	var ring: PackedVector2Array = x[0]
@@ -665,6 +672,14 @@ func _corner(x: Array) -> void:
 					tri.append_array([0, i, i + 1])
 			for i in range(0, tri.size(), 3):
 				_face(tops[tri[i]], tops[tri[i + 1]], tops[tri[i + 2]], Vector3.UP, piece[1])
+	if _is_steep(x):                       # down under the ways on both sides, which may lie lower
+		for i: int in [0, ring.size() - 1] if ring.size() == 8 else [0] if ring.size() == 4 else []:
+			var j := (i + 1) % ring.size()
+			var out := _outside(ring[i], ring[j], ring) * 0.03
+			var d := _up(ring[i] + out, ys[i] + lift - 0.3)
+			var e := _up(ring[j] + out, ys[j] + lift - 0.3)
+			_face(up[i], up[j], d, Vector3.UP, x[3])
+			_face(up[j], d, e, Vector3.UP, x[3])
 	for i in range(x[4], x[5]):            # the land beside it
 		var p := ring[i]
 		var q := ring[i + 1]
@@ -1078,6 +1093,9 @@ func _skirt(x: Array, f: PackedFloat32Array, g: PackedFloat32Array, side: int, l
 		var next := []
 		for line: PackedVector2Array in left:
 			next.append_array(Geometry2D.clip_polyline_with_polygon(line, r[2]))
+			if r[0] >= 0 and lift != KERB:
+				for on: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon(line, r[2]):
+					ends.append([[a, b, p, q, f[1], g[1], lift, tone(net, net.sway[x[0]]), false, 0.0, x[0]], on[0], on[-1], (p - a).normalized(), r])
 		left = next
 	var long := maxf(a.distance_to(b), 0.001)
 	var reach := (1.9 if lift == 0.0 else 0.9) / SKIRT
@@ -1180,6 +1198,8 @@ func _lay_rims() -> void:
 			for cx in range(from.x, upto.x + 1):
 				for cy in range(from.y, upto.y + 1):
 					cells.get_or_add(Vector2i(cx, cy), []).append(r)
+	for e: Array in ends:              # a path that comes to another one lower than that lies
+		_join(e[0], e[1], e[2], e[3], e[4])
 	for m: Array in rims:
 		var a: Vector2 = m[0]
 		var b: Vector2 = m[1]
@@ -1247,7 +1267,13 @@ func _join(m: Array, p: Vector2, q: Vector2, out: Vector2, r: Array) -> void:
 	var b := _up(q, y1 + m[6])
 	var low0: float = _base(r, p, y0) + r[4]
 	var low1: float = _base(r, q, y1) + r[4]
-	if a.y + b.y - low0 - low1 < 0.05 or p.distance_squared_to(q) < 0.0004:
+	if r[0] < 0 and not m[8] and r[4] == (PATH if m[6] > 0.05 else 0.0) and r[5] and p.distance_squared_to(q) > 0.0004:      # the surface of a corner may lie lower
+		var own := _look(m[10], (p + q) / 2.0, m[7])
+		var foot := _up(p + out * 0.03, a.y - 0.3)
+		_face(a, b, foot, Vector3.UP, own)
+		_face(b, foot, _up(q + out * 0.03, b.y - 0.3), Vector3.UP, own)
+		return
+	if maxf(a.y - low0, b.y - low1) < 0.02 or p.distance_squared_to(q) < 0.0004:
 		return
 	if m[8] and r[4] != PATH:
 		_stone(a, b, -out)
