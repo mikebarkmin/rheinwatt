@@ -473,6 +473,7 @@ const SIGHTS := {
 	auferstehung = ["Auferstehungskirche"], eko_haus = ["EKO-Haus", "Haus der Japanischen Kultur"], brueckenschloss = ["Brückenschlösschen"],
 	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"], heiligenhaus = ["Heiligenhäuschen Oberkassel"],
 	boehler_tower = ["Wasserturm Böhler", "Böhler-Stahlwerk"], myriameterstein = ["Myriameterstein"],
+	durchdringung = ["Durchdringung"], anker = ["Admiralsanker"], goldstapel = ["First Appearance, Second Thoughts"], schutzsegel = ["Schutzsegel"], amboss = ["Amboß-Denkmal"], figuren = ["Figuren vor Block"],
 }
 
 
