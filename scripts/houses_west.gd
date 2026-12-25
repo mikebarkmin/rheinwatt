@@ -20,4 +20,9 @@ const BY_HAND := {
 	190477357322631: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"], 171868567301288: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"],
 	# substation on Drakeplatz, brick under a pale slab
 	227281495430493: [L.BOX, "8d6652", "ece5d6", BRICK, "00000000"],
+	# beside the mosque on Hansaallee: a white corner house with stucco and small gables, red brick with a stepped gable
+	275514381626635: [L.GRAND, "f3efe4", "ffffff", K | Houses.Trait.DORMERS | Houses.Trait.GABLE | Houses.Trait.GABLE_AT, "9a6048", 3],
+	4004950764760: [L.GRAND, "a9583f", "f0ebe0", BRICK | Houses.Trait.GABLE * 3 | Houses.Trait.GABLE_AT | Houses.Trait.BAY, "a06a4c", 4],
+	# the low wing of the cemetery chapel in Heerdt
+	18121126621132: [L.SCHOOL, "cba98c", "efe9dd", BRICK, "5e544d", 1], 262716863205952: [L.BOX, "cba98c", "efe9dd", BRICK, "00000000"],
 }

@@ -14,6 +14,9 @@ class_name LandmarksWest extends RefCounted
 ##   boehler_tower, boehler_bunker, boehler_chimney   plans and heights from the survey, looks from photos; height of the storeys estimated.
 ##   myriameterstein   photos, size estimated; seven metres north of its place, on the level ground beside the path.
 ##   heiligenhaus      plan from the survey, everything else after photos; steps down to the door left out.
+##   weisser_turm, friedhof_heerdt, moschee   mesh with its photo textures, the door of the chapel after a photo; aerials and ladder of the tower guessed.
+##   durchdringung, anker, handweiser, goldstapel, schutzsegel, amboss, radschlaeger, figuren   photos; places from the map, size estimated
+##                     beside doors, bollards and people; which way the sail, the boys and the four figures look is a guess.
 ##   prinzenpark       places and size of the two basins from the aerial photo, flags and ball of water after descriptions, their size estimated.
 
 const SITES := {
@@ -29,6 +32,18 @@ const SITES := {
 	myriameterstein = {bare = true, at = [51.252372, 6.751535], base = 34.46, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
 	heiligenhaus = {at = [51.227195, 6.752707], base = 34.85, far = false, reach = 5.2, tall = 4.55, clear = [[0.0, 0.0, 4.2]]},
 	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
+	weisser_turm = {at = [51.229260, 6.716819], base = 35.5, far = true, reach = 4.2, tall = 37.6},
+	friedhof_heerdt = {at = [51.235667, 6.719235], base = 36.47, far = false, reach = 18.6, tall = 11.0, clear = [[-11.3, 4.4, 3.0]]},
+	moschee = {at = [51.242460, 6.722270], base = 33.9, far = false, reach = 18.5, tall = 20.6},
+	durchdringung = {bare = true, at = [51.231096, 6.762807], base = 37.72, far = false, reach = 2.6, tall = 3.0, clear = [[0.0, 0.0, 2.5]]},
+	anker = {bare = true, at = [51.230091, 6.725826], far = false, reach = 2.2, tall = 1.75},
+	handweiser = {bare = true, at = [51.229090, 6.699801], far = false, reach = 1.1, tall = 2.7},
+	goldstapel = {bare = true, at = [51.245359, 6.736389], far = false, reach = 2.0, tall = 5.0},
+	schutzsegel = {bare = true, at = [51.247067, 6.727529], far = false, reach = 1.6, tall = 7.4},
+	amboss = {bare = true, at = [51.239930, 6.732495], far = false, reach = 0.7, tall = 1.8},
+	radschlaeger = {bare = true, at = [51.237291, 6.732006], base = 34.62, far = false, reach = 1.3, tall = 2.6, clear = [[0.0, 0.0, 1.6]]},
+	radschlaeger_2 = {bare = true, at = [51.245171, 6.739636], base = 33.5, far = false, reach = 1.3, tall = 2.6, clear = [[0.0, 0.0, 1.6]]},
+	figuren = {bare = true, at = [51.237544, 6.733367], far = false, reach = 2.4, tall = 2.3},
 }
 
 const PLAN := {
@@ -42,6 +57,9 @@ const PLAN := {
 		cone = [6.8, 0.0, 4.8, 4.8, 0.0, 6.8, -4.8, 4.8, -6.8, 0.0, -4.8, -4.8, 0.0, -6.8, 4.8, -4.8]},
 	boehler_chimney = {shaft = [3.1, 0.0, 0.0, 3.1, -3.1, 0.0, 0.0, -3.1]},
 	heiligenhaus = {house = [-2.0, 0.9, -1.3, -2.1, 1.5, -1.5, 2.4, -0.5, 2.2, 1.0, 0.9, 1.6]},
+	weisser_turm = {tower = [3.0, 0.0, 1.99, 2.39, -0.45, 3.4, -2.89, 2.39, -3.9, 0.0, -2.89, -2.49, -0.45, -3.5, 1.99, -2.49]},
+	friedhof_heerdt = {hall = [-16.1, -9.7, -5.4, -12.4, 0.5, 11.3, -10.3, 13.9]},
+	moschee = {house = [-2.5, -4.7, 14.2, 4.4, 7.5, 16.7, -9.2, 7.6], back = [9.3, 1.8, 11.6, -2.4, 16.5, 0.3, 14.2, 4.4]},
 	heerdt_water_tower = {tower = [-0.7, -7.1, 5.5, -4.6, 1.5, 7.1, -5.0, 4.6]},
 }
 
@@ -859,3 +877,375 @@ static func _heiligenhaus(k: Landmarks.Kit) -> void:
 				var p := a.lerp(b, float(q) / bars)
 				var thick := 0.045 if q == 0 or q == bars else 0.02
 				k.bar(p + Vector3.UP * 0.28, p + Vector3.UP * 1.1, thick, thick, green, false)
+
+# ---------------------------------------------------------------- Heerdt
+
+## The white round tower between the workshops, with aerials around its neck.
+static func _weisser_turm(k: Landmarks.Kit) -> void:
+	var white := Color("eef3f4")
+	var c := Vector2(-0.45, -0.05)
+	k.turned(c, [[3.5, -0.4], [3.5, 3.0, Color("c9cdd0")], [3.45, 3.02, white], [3.45, 12.0, white], [3.47, 12.0, white.darkened(0.12)], [3.47, 12.12, white.darkened(0.12)], [3.45, 12.12, white], [3.45, 21.0, white],
+		[3.47, 21.0, white.darkened(0.12)], [3.47, 21.12, white.darkened(0.12)], [3.45, 21.12, white], [3.45, 36.9, white], [3.6, 36.95, Color("aab2b8")], [3.6, 37.2, Color("aab2b8")], [3.3, 37.2, Color("aab2b8")], [3.3, 36.9, Color("9aa0a4")], [0.02, 36.95, Color("9aa0a4")]], 28)
+	k.box(c, Vector2.RIGHT, 0.4, 0.4, 36.9, 37.6, Color("8d949a"), false)
+	if not k.fine: return
+	for i in 9:
+		var f := Vector2.from_angle(i * TAU / 9 + 0.2 * (i % 2))
+		k.box(c + f * 3.72, Vector2(-f.y, f.x), 0.14, 0.07, 30.1 + 0.2 * (i % 3), 31.9, Color("5c656c"))
+		k.box(c + f * 3.55, f, 0.18, 0.04, 30.9, 31.0, Color("5c656c"), false)
+	var f := Vector2(-0.35, -0.94)          # a ladder in its cage
+	for e: float in [-0.25, 0.25]: k.bar(_v(c + f * 3.6 + Vector2(-f.y, f.x) * e, 3.0), _v(c + f * 3.6 + Vector2(-f.y, f.x) * e, 37.6), 0.05, 0.05, Color("8d949a"), false)
+	for i in 34: k.box(c + f * 3.6, Vector2(-f.y, f.x), 0.25, 0.02, 3.2 + i, 3.24 + i, Color("8d949a"), false)
+
+
+## The chapel of Heerdt cemetery: a hall of pale brick under a long lopsided roof, one gable full of coloured glass.
+static func _friedhof_heerdt(k: Landmarks.Kit) -> void:
+	var brick := Color("d0b088")
+	var roof := Color("5e544d")
+	var o := Vector2(-16.1, -9.7)
+	var s := Vector2(0.2387, 0.971)         # along the gables, from the high side to the low one
+	var u := Vector2(0.971, -0.2387)        # from the glass to the door
+	var at := func(a: float, w: float, y: float) -> Vector3: return _v(o + s * a + u * w, y)
+	var top := func(a: float) -> float: return lerpf(7.3, 10.9, a / 5.3) if a < 5.3 else lerpf(10.9, 3.7, (a - 5.3) / 19.0)
+	for e in 2:
+		var w := 0.0 if e == 0 else 11.0
+		var out := _v(u * (-1.0 if e == 0 else 1.0), 0.0)
+		for p: Array in [[0.0, 5.3], [5.3, 24.3]]:
+			_face(k, at.call(p[0], w, -0.4), at.call(p[1], w, -0.4), at.call(p[1], w, top.call(p[1])), at.call(p[0], w, top.call(p[0])), out, brick)
+	_face(k, at.call(0.0, 0.0, -0.4), at.call(0.0, 11.0, -0.4), at.call(0.0, 11.0, 7.3), at.call(0.0, 0.0, 7.3), _v(-s, 0.0), brick)
+	_face(k, at.call(24.3, 0.0, -0.4), at.call(24.3, 11.0, -0.4), at.call(24.3, 11.0, 3.7), at.call(24.3, 0.0, 3.7), _v(s, 0.0), brick)
+	var line := [[-0.45, 7.1], [5.3, 11.0], [24.8, 3.6]]
+	for i in 2:
+		var a: Array = line[i]
+		var b: Array = line[i + 1]
+		_face(k, at.call(a[0], -0.25, a[1]), at.call(b[0], -0.25, b[1]), at.call(b[0], 11.25, b[1]), at.call(a[0], 11.25, a[1]), Vector3.UP, roof)
+		_face(k, at.call(a[0], -0.25, a[1] - 0.22), at.call(b[0], -0.25, b[1] - 0.22), at.call(b[0], 11.25, b[1] - 0.22), at.call(a[0], 11.25, a[1] - 0.22), Vector3.DOWN, roof.darkened(0.2))
+		for w: float in [-0.25, 11.25]:
+			_face(k, at.call(a[0], w, a[1] - 0.22), at.call(b[0], w, b[1] - 0.22), at.call(b[0], w, b[1]), at.call(a[0], w, a[1]), _v(u * signf(w), 0.0), roof.darkened(0.25), false)
+	_face(k, at.call(24.8, -0.25, 3.38), at.call(24.8, 11.25, 3.38), at.call(24.8, 11.25, 3.6), at.call(24.8, -0.25, 3.6), _v(s, 0.0), roof.darkened(0.25), false)
+	if not k.fine: return
+	# the great window: four fields of small panes
+	var glass := [Color("f1f4f2"), Color("cfe0ec"), Color("7ba9d6"), Color("3f6fb4"), Color("2b3a5a"), Color("dfe8ea"), Color("5f8fcb")]
+	for f in 4:
+		for i in 5:
+			for j in 18:
+				var a := 2.9 + f * 2.75 + i * 0.49
+				var y := 1.3 + j * 0.5
+				if y + 0.5 > float(top.call(a)) - 0.5 or y + 0.5 > float(top.call(a + 0.49)) - 0.5: continue
+				_face(k, at.call(a, -0.05, y), at.call(a + 0.45, -0.05, y), at.call(a + 0.45, -0.05, y + 0.46), at.call(a, -0.05, y + 0.46), _v(-u, 0.0), glass[absi(hash(Vector3i(f, i * 3 + 1, j * 7))) % glass.size()], false)
+		var a0 := 2.85 + f * 2.75
+		_face(k, at.call(a0, -0.03, 1.25), at.call(a0 + 2.5, -0.03, 1.25), at.call(a0 + 2.5, -0.03, float(top.call(a0 + 2.5)) - 0.55), at.call(a0, -0.03, float(top.call(a0)) - 0.55), _v(-u, 0.0), Color("39404e"), false)
+	for i in 70:                           # single darker and lighter bricks
+		var e := i % 2
+		var a := 0.4 + fmod(i * 0.618, 1.0) * 23.4
+		var y := 1.0 + fmod(i * 0.377, 1.0) * (float(top.call(a)) - 1.8)
+		if e == 0 and a > 2.6 and a < 14.0: continue
+		if e == 1 and a > 1.8 and a < 5.2 and y < 4.0: continue
+		var out := u * (-1.0 if e == 0 else 1.0)
+		k.sign_(at.call(a, 0.0 if e == 0 else 11.0, y), out, 0.42, 0.13, brick.darkened(0.12) if i % 3 else brick.lightened(0.18), false, 0.02, false)
+	var door: Vector3 = at.call(3.5, 11.0, 0.7)
+	k.sign_(door, u, 2.9, 2.85, Color("8a7f72"), false, 0.05)
+	for e: float in [-0.65, 0.65]: k.sign_(door + _v(s * e, 0.05), u, 1.2, 2.55, Color("6d6f71"), false, 0.1, false)
+	k.sign_(at.call(16.5, 0.0, 1.7), -u, 1.8, 2.0, Color("f0ede4"), false, 0.06)
+	for i in 8: k.sign_(at.call(24.3, 1.5 + i * 1.15, 2.1), s, 0.8, 1.1, PANE, false, 0.06)
+	for i in 3: k.sign_(at.call(16.5, 0.0, 1.9 + i * 0.62), -u, 1.5, 0.5, PANE, false, 0.1, false)
+
+
+## The mosque on Hansaallee: a white town house with a bow of dark glass over three storeys, rounded at the top.
+static func _moschee(k: Landmarks.Kit) -> void:
+	var white := Color("eef1f2")
+	var dark := Color("3f4e57")
+	var frame := Color("dfe5e8")
+	var slate := Color("666d79")
+	var a0 := Vector2(-9.2, 7.6)
+	var t := Vector2(0.878, 0.4785)
+	var o := Vector2(-0.4785, 0.878)
+	var at := func(a: float, d: float, y: float) -> Vector3: return _v(a0 + t * a + o * d, y)
+	var house := Landmarks._points(PLAN.moschee.house)
+	k.prism(house, -0.4, 14.2, {wall = white}, NONE)
+	k.prism(Landmarks._points(PLAN.moschee.back), -0.4, 12.4, {wall = white, glass = PANE, h = 3.2, foot = 1.0, top = 0.6, bay = 2.4, gap = 0.55, up = 0.5}, slate)
+	var mid := a0 + t * 9.5 - o * 7.0
+	k.gable(mid, t, 9.5, 7.0, 14.1, 14.2, 20.5, {wall = white}, slate, 0.0, 0.0, 0.02)
+	k.box(a0 + t * 9.5 + o * 0.1, t, 9.5, 0.22, 14.0, 14.3, slate.darkened(0.15))
+	if not k.fine:
+		k.box(a0 + t * 9.55 + o * 0.2, t, 3.4, 0.4, 3.4, 13.6, dark)
+		return
+	# ground floor: glass between dark posts
+	_face(k, at.call(0.1, 0.06, 0.0), at.call(18.9, 0.06, 0.0), at.call(18.9, 0.06, 3.3), at.call(0.1, 0.06, 3.3), _v(o, 0.0), Color("8f979d"), false)
+	for i in 8:
+		if i == 4: continue
+		k.sign_(at.call(1.35 + i * 2.33, 0.06, 0.35), o, 2.0, 2.5, PANE, false, 0.08)
+	k.sign_(at.call(10.67, 0.06, 0.0), o, 1.9, 2.8, Color("d9dee0"), false, 0.08)
+	for e: float in [-0.45, 0.45]: k.sign_(at.call(10.67 + e, 0.06, 0.05), o, 0.8, 2.6, dark, false, 0.12, false)
+	for e: float in [2.5, 16.9]:           # tall strips of glass beside
+		k.sign_(at.call(e, 0.0, 3.9), o, 1.7, 9.8, frame, false, 0.05, false)
+		for i in 10: k.sign_(at.call(e, 0.0, 4.0 + i * 0.97), o, 1.5, 0.87, dark if i % 3 else Color("5c7078"), false, 0.08, false)
+	var depth := func(a: float) -> float: return 0.06 + 0.95 * sqrt(maxf(0.0, 1.0 - pow((a - 9.55) / 3.6, 2.0)))
+	var n := 8
+	for i in n:
+		var p := 5.95 + 7.2 * i / n
+		var q := 5.95 + 7.2 * (i + 1) / n
+		var dp: float = depth.call(p)
+		var dq: float = depth.call(q)
+		var out: Vector2 = (o * (q - p) - t * (dq - dp)).normalized()
+		_face(k, at.call(p, dp, 3.35), at.call(q, dq, 3.35), at.call(q, 0.0, 3.35), at.call(p, 0.0, 3.35), Vector3.DOWN, frame.darkened(0.2))
+		for f in 9:                        # panes between white bars, a broad band at every floor
+			var y0 := 3.35 + f * 1.0
+			var solid := f % 3 == 0
+			_face(k, at.call(p, dp, y0), at.call(q, dq, y0), at.call(q, dq, y0 + 1.0), at.call(p, dp, y0 + 1.0), _v(out, 0.0), dark if not solid else dark.lightened(0.12), f % 9 == 0)
+			k.bar(at.call(p, dp + 0.02, y0), at.call(q, dq + 0.02, y0), 0.08, 0.16 if solid else 0.07, frame, false)
+		k.bar(at.call(p, dp + 0.02, 3.35), at.call(p, dp + 0.02, 12.35), 0.08, 0.08, frame, false)
+		for j in 3:                        # the round top leans back to the wall
+			var w0 := j * PI / 6
+			var w1 := (j + 1) * PI / 6
+			_face(k, at.call(p, dp * cos(w0), 12.35 + 1.55 * sin(w0)), at.call(q, dq * cos(w0), 12.35 + 1.55 * sin(w0)), at.call(q, dq * cos(w1), 12.35 + 1.55 * sin(w1)), at.call(p, dp * cos(w1), 12.35 + 1.55 * sin(w1)), _v(out, 0.6), [Color("8fb4c6"), Color("a9c9d6"), Color("c4dde4")][j])
+			k.bar(at.call(p, dp * cos(w0) + 0.02, 12.35 + 1.55 * sin(w0)), at.call(p, dp * cos(w1) + 0.02, 12.35 + 1.55 * sin(w1)), 0.07, 0.07, frame, false)
+		k.bar(at.call(p, dp + 0.03, 12.35), at.call(q, dq + 0.03, 12.35), 0.1, 0.16, frame, false)
+	k.bar(at.call(13.15, 0.08, 3.35), at.call(13.15, 0.08, 12.35), 0.08, 0.08, frame, false)
+	for i in 5:                            # windows in the roof
+		for j in 2:
+			if (i + j) % 2: continue
+			var a := 2.2 + i * 3.7
+			var d0 := -1.6 - j * 2.2
+			var y := func(d: float) -> float: return 14.2 - d * 0.9 + 0.07
+			_face(k, at.call(a, d0, y.call(d0)), at.call(a + 0.9, d0, y.call(d0)), at.call(a + 0.9, d0 - 1.0, y.call(d0 - 1.0)), at.call(a, d0 - 1.0, y.call(d0 - 1.0)), Vector3.UP, Color("a9c4d6"), false)
+
+
+# ---------------------------------------------------------------- art in the open
+
+## A body from rings that need not lie above each other: rings = [[middle, half its width along d, half its depth], ...] from below, closed at the top.
+static func _loft(k: Landmarks.Kit, rings: Array, d: Vector2, sides: int, col: Color) -> void:
+	var q := Vector2(-d.y, d.x)
+	var at := func(r: Array, a: float) -> Vector3: return (r[0] as Vector3) + _v(d * cos(a) * float(r[1]) + q * sin(a) * float(r[2]), 0.0)
+	for i in range(1, rings.size()):
+		var lo: Array = rings[i - 1]
+		var hi: Array = rings[i]
+		for n in sides:
+			var a := n * TAU / sides
+			var b := (n + 1) * TAU / sides
+			var ns := []
+			for w: float in [b, a, a, b]:
+				var up: Vector3 = at.call(hi, w) - at.call(lo, w)
+				var round_: Vector3 = at.call(lo, w + 0.1) - at.call(lo, w - 0.1)
+				ns.append(up.cross(round_).normalized())
+			k.quad(at.call(lo, b), at.call(lo, a), at.call(hi, a), at.call(hi, b), col, true, ns)
+	var top: Array = rings[-1]
+	for n in sides: k.tri(at.call(top, (n + 1) * TAU / sides), at.call(top, n * TAU / sides), top[0], col)
+
+
+## "Durchdringung" by the Rhine in Oberkassel: two leaning cylinders of steel, as if a third one had been pushed through each.
+static func _durchdringung(k: Landmarks.Kit) -> void:
+	var steel := Color("aeb6bd")
+	var f := Vector2(0.799, 0.602)         # towards the old town on the other bank
+	var x := Vector2(-f.y, f.x)
+	var r := 0.6
+	for e: float in [-1.0, 1.0]:
+		var foot := _v(x * 1.75 * e, -0.4)
+		var top := _v(x * (0.35 if e < 0.0 else 0.95) * e, 2.75)
+		var up := (top - foot).normalized()
+		var long := foot.distance_to(top)
+		var out := _v((-f * 0.75 + x * 0.66).normalized(), 0.0)      # the side the cut is made from
+		out = (out - up * out.dot(up)).normalized()
+		var side := up.cross(out)
+		var mid := long * (0.5 if e < 0.0 else 0.62)
+		var skin := func(a: float, t: float) -> Vector3: return foot + up * t + (out * cos(a) + side * sin(a)) * r
+		var n := 40 if k.fine else 12
+		for i in n:
+			var a := i * TAU / n
+			var b := (i + 1) * TAU / n
+			var na := out * cos(a) + side * sin(a)
+			var nb := out * cos(b) + side * sin(b)
+			var ha := sqrt(maxf(0.0, r * r - pow(r - r * cos(a), 2.0))) if cos(a) > 0.0 else 0.0
+			var hb := sqrt(maxf(0.0, r * r - pow(r - r * cos(b), 2.0))) if cos(b) > 0.0 else 0.0
+			for part: Array in [[0.0, 0.0, mid - ha, mid - hb], [mid + ha, mid + hb, long, long]]:
+				var p: Array[Vector3] = [skin.call(b, part[1]), skin.call(a, part[0]), skin.call(a, part[2]), skin.call(b, part[3])]
+				if (p[1] - p[0]).cross(p[2] - p[0]).dot(na) > 0.0: k.quad(p[0], p[1], p[2], p[3], steel, true, [nb, na, na, nb])
+				else: k.quad(p[1], p[0], p[3], p[2], steel, true, [na, nb, nb, na])
+			_face(k, foot + up * long, skin.call(a, long), skin.call(b, long), foot + up * long, up, steel.lightened(0.25))
+		for i in 12:                         # the hollow of the cut
+			var t0 := -r + i * r / 6.0
+			var t1 := t0 + r / 6.0
+			var d0 := r - sqrt(maxf(0.0, r * r - t0 * t0))
+			var d1 := r - sqrt(maxf(0.0, r * r - t1 * t1))
+			var w0 := out * d0 + side * sqrt(maxf(0.0, r * r - d0 * d0))
+			var v0 := out * d0 - side * sqrt(maxf(0.0, r * r - d0 * d0))
+			var w1 := out * d1 + side * sqrt(maxf(0.0, r * r - d1 * d1))
+			var v1 := out * d1 - side * sqrt(maxf(0.0, r * r - d1 * d1))
+			var m := foot + up * mid
+			_face(k, m + up * t0 + v0, m + up * t0 + w0, m + up * t1 + w1, m + up * t1 + v1, out - up * (t0 + t1) * 0.7, steel.darkened(0.12 + 0.1 * (i / 12.0)))
+
+
+## The anchor on its boulder at Rheinallee in Heerdt, inside a ring of green bollards.
+static func _anker(k: Landmarks.Kit) -> void:
+	var iron := Color("2f3338")
+	var green := Color("22423a")
+	var rock := Color("c9c2b4")
+	var d := Vector2(0.98, -0.17)          # from the crown to the ring
+	var q := Vector2(-d.y, d.x)
+	var last := PackedVector2Array()
+	for i in 5:                            # the boulder, a little crooked
+		var ring := PackedVector2Array()
+		for n in 9:
+			ring.append((d * cos(n * TAU / 9) * 0.78 + q * sin(n * TAU / 9) * 0.52) * [1.0, 1.06, 0.98, 0.78, 0.42][i] * (1.0 + 0.13 * sin(n * 2.6 + i * 0.7)))
+		var y: float = [-0.2, 0.25, 0.55, 0.82, 0.94][i]
+		if i > 0: k.skin(last, [0.0, -0.2, 0.25, 0.55, 0.82][i], ring, y, rock.darkened([0.0, 0.16, 0.06, 0.0, 0.0][i]))
+		last = ring
+	k.flat(last, 0.94, rock.lightened(0.15))
+	k.sign_(_v(q * 0.55 + d * 0.25, 0.42), q, 0.36, 0.24, Color("c8a648"), false, 0.02, false)
+	var crown := _v(-d * 0.92, 0.55)
+	var head := _v(d * 0.75, 1.32)
+	k.bar(crown, head, 0.09, 0.09, iron, true, 0.07, 0.07)
+	var cross_ := crown.lerp(head, 0.84)
+	var tilt := Vector3(-0.28 * d.x, 1.0, -0.28 * d.y).normalized() * 0.72 + _v(q, 0.0) * 0.12
+	k.bar(cross_ - tilt, cross_ + tilt, 0.06, 0.06, iron)
+	for e: float in [-1.0, 1.0]:
+		k.bar(cross_ + tilt * (e * 1.0), cross_ + tilt * (e * 1.09), 0.12, 0.12, iron)
+		var elbow := crown + _v(q * 0.34 * e + d * 0.08, 0.0)
+		var tip := crown + _v(q * 0.6 * e + d * 0.3, 0.02)
+		k.bar(crown, elbow, 0.1, 0.1, iron)
+		k.bar(elbow, tip, 0.09, 0.09, iron, true, 0.05, 0.05)
+		k.bar(tip - _v(d * 0.02 + q * e * 0.16, 0.0), tip, 0.05, 0.26, iron, true, 0.05, 0.05)
+	for i in 8:                            # the ring at the end of the shank
+		var a := i * TAU / 8
+		var b := (i + 1) * TAU / 8
+		var o := head + _v(d * 0.13, 0.06)
+		k.bar(o + _v(d * cos(a) * 0.13, sin(a) * 0.13), o + _v(d * cos(b) * 0.13, sin(b) * 0.13), 0.04, 0.04, iron, false)
+	for i in 6:
+		var p := Vector2.from_angle(0.4 + i * TAU / 6) * 2.05
+		k.turned(p, [[0.1, -0.2], [0.1, 0.12, green], [0.055, 0.16, green], [0.055, 0.84, green], [0.085, 0.9, green], [0.085, 0.96, green], [0.01, 1.0, green]], 8)
+
+
+## The kneeling figure with open arms before the church in the bunker, on a plinth of red brick.
+static func _handweiser(k: Landmarks.Kit) -> void:
+	var bronze := Color("3f4644")
+	var brick := Color("a4503c")
+	var out := Vector2(-0.2, 0.98)
+	var x := Vector2(-out.y, out.x)
+	k.box(Vector2.ZERO, x, 0.5, 0.5, -0.3, 1.3, brick)
+	if k.fine:
+		for i in 8:
+			for f in 4:
+				var o := x.rotated(f * PI / 2)
+				k.sign_(_v(o * 0.5, 0.1 + i * 0.16), o, 1.0, 0.022, Color("d2b9a4"), false, 0.006, false)
+				for n in 3: k.sign_(_v(o * 0.5 + Vector2(-o.y, o.x) * ((n - 1) * 0.34 + (0.17 if i % 2 else 0.0) - 0.08), 0.1 + i * 0.16), o, 0.02, 0.16, Color("d2b9a4"), false, 0.006, false)
+	k.box(Vector2.ZERO, x, 0.4, 0.36, 1.3, 1.36, bronze.darkened(0.2))
+	_loft(k, [[_v(out * 0.04, 1.36), 0.33, 0.32], [_v(out * 0.08, 1.52), 0.31, 0.33], [_v(out * 0.02, 1.72), 0.24, 0.24], [_v(-out * 0.02, 1.95), 0.24, 0.17], [_v(-out * 0.02, 2.22), 0.27, 0.15], [_v(-out * 0.01, 2.36), 0.12, 0.1], [_v(Vector2.ZERO, 2.42), 0.07, 0.08]], x, 12, bronze)
+	for e: float in [-1.0, 1.0]:           # arms with wide sleeves that hang like a cloak
+		var line := [[0.0, 2.33, 1.8], [0.2, 2.34, 1.8], [0.38, 2.33, 1.86], [0.56, 2.33, 1.97], [0.72, 2.35, 2.12], [0.86, 2.37, 2.24], [0.9, 2.37, 2.31], [1.03, 2.39, 2.34]]
+		for i in range(1, line.size()):
+			var a: Array = line[i - 1]
+			var b: Array = line[i]
+			var pa := x * e * float(a[0]) + out * (0.06 + 0.12 * float(a[0]))
+			var pb := x * e * float(b[0]) + out * (0.06 + 0.12 * float(b[0]))
+			var ta := 0.13 - 0.09 * float(a[0])
+			var tb := 0.13 - 0.09 * float(b[0])
+			var tone := bronze.lightened(0.05 * (i % 2))
+			for f: float in [-1.0, 1.0]:
+				_face(k, _v(pa + out * ta * f, a[2]), _v(pb + out * tb * f, b[2]), _v(pb + out * tb * f, b[1]), _v(pa + out * ta * f, a[1]), _v(out * f, 0.0), tone)
+			_face(k, _v(pa - out * ta, a[1]), _v(pb - out * tb, b[1]), _v(pb + out * tb, b[1]), _v(pa + out * ta, a[1]), Vector3.UP, tone)
+			_face(k, _v(pa - out * ta, a[2]), _v(pb - out * tb, b[2]), _v(pb + out * tb, b[2]), _v(pa + out * ta, a[2]), Vector3.DOWN, tone)
+	_loft(k, [[_v(out * 0.01, 2.38), 0.07, 0.08], [_v(out * 0.03, 2.45), 0.1, 0.11], [_v(out * 0.02, 2.57), 0.115, 0.125], [_v(Vector2.ZERO, 2.66), 0.09, 0.1], [_v(Vector2.ZERO, 2.7), 0.03, 0.03]], x, 10, bronze)
+
+
+## "First Appearance, Second Thoughts" at Seestern: a golden stack that seems to turn as it grows.
+static func _goldstapel(k: Landmarks.Kit) -> void:
+	var gold := Color("d9a04a")
+	var d := Vector2(0.94, 0.34)
+	var rings := []
+	# height, left edge, right edge in fiftieths of a metre, read from a photo
+	var seen := [[-10, -38, 40], [0, -38, 40], [8, -44, 46], [18, -50, 48], [27, -38, 44], [38, -56, 50], [56, -66, 52], [66, -58, 45], [76, -66, 50], [88, -56, 44], [97, -70, 28], [107, -46, 6], [115, -74, 10], [123, -90, 16],
+			[131, -76, 17], [140, -86, 26], [152, -96, 34], [166, -102, 44], [182, -94, 56], [202, -78, 68], [222, -36, 68], [236, 4, 62], [244, 24, 46]]
+	var fine_ := 4 if k.fine else 1
+	for i in range(1, seen.size()):
+		for j in fine_ + (1 if i == seen.size() - 1 else 0):
+			var s: Array = [0.0, 0.0, 0.0]
+			for n in 3: s[n] = cubic_interpolate(seen[i - 1][n], seen[i][n], seen[maxi(i - 2, 0)][n], seen[mini(i + 1, seen.size() - 1)][n], float(j) / fine_)
+			var wide := (float(s[2]) - float(s[1])) / 100.0
+			var sway := sin(float(s[0]) * 0.035) * 0.3
+			rings.append([_v(d * (float(s[1]) + float(s[2])) / 100.0 + Vector2(-d.y, d.x) * sway, float(s[0]) / 48.8), wide, wide * (0.86 + 0.16 * cos(float(s[0]) * 0.11))])
+	_loft(k, rings, d, 24 if k.fine else 8, gold)
+
+
+## "Schutzsegel" in the green of Lörick: a sail of steel sheet on a mast, with small squares that tremble on rods before it.
+static func _schutzsegel(k: Landmarks.Kit) -> void:
+	var steel := Color("b9c0c4")
+	var d := Vector2(0.94, -0.34)
+	var q := Vector2(-d.y, d.x)
+	k.turned(Vector2.ZERO, [[0.2, -0.2], [0.19, 0.0, steel], [0.08, 1.4, steel], [0.045, 1.42, steel], [0.045, 5.75, steel], [0.01, 5.8, steel]], 10)
+	var at := func(u: float, v: float) -> Vector3:                                          # u from the pointed end to the open one, v from below
+		var half := pow(sin(minf(u, 0.86) / 0.86 * PI / 2), 0.8) * (1.0 - 0.25 * maxf(0.0, u - 0.86) / 0.14)
+		return _v(d * (-1.65 + 2.45 * u - 0.12 * absf(v)) - q * (0.1 + 0.55 * (1.0 - v * v) * sin(minf(u * 1.15, 1.0) * PI / 2)), 4.72 + v * 1.12 * half + 0.25 * (u - 0.5))
+	for i in 9:
+		for j in 8:
+			var a: Vector3 = at.call(i / 9.0, j / 4.0 - 1.0)
+			var b: Vector3 = at.call((i + 1) / 9.0, j / 4.0 - 1.0)
+			var c: Vector3 = at.call((i + 1) / 9.0, (j + 1) / 4.0 - 1.0)
+			var e: Vector3 = at.call(i / 9.0, (j + 1) / 4.0 - 1.0)
+			_face(k, a, b, c, e, _v(q, 0.0), steel.darkened(0.05 * ((i + j) % 2)), false)
+			_face(k, a - _v(q * 0.03, 0.0), b - _v(q * 0.03, 0.0), c - _v(q * 0.03, 0.0), e - _v(q * 0.03, 0.0), _v(-q, 0.0), steel.darkened(0.15))
+	for s: Array in [[-0.78, 6.7, 0.24], [-0.6, 7.1, 0.3], [-0.68, 6.05, 0.22], [0.02, 6.95, 0.22], [0.12, 6.5, 0.3], [0.08, 5.9, 0.2], [-1.0, 4.95, 0.34], [-0.42, 5.05, 0.34], [-0.02, 5.0, 0.28], [0.2, 4.75, 0.28], [-0.02, 4.45, 0.24], [0.28, 4.3, 0.24]]:
+		var o := _v(d * float(s[0]) + q * 0.28, 0.0)
+		var r: float = s[2]
+		k.bar(o + Vector3.UP * 4.1, o + Vector3.UP * (float(s[1]) - r), 0.018, 0.018, steel.darkened(0.2), false)
+		var x := _v(d * r * 0.62, 0.0)
+		for side: float in [1.0, -1.0]:
+			var m := o + Vector3.UP * float(s[1]) + _v(q * 0.012 * side, 0.0)
+			_face(k, m - Vector3.UP * r, m + x - Vector3.UP * r * 0.25, m + Vector3.UP * r, m - x + Vector3.UP * r * 0.25, _v(q * side, 0.0), steel.lightened(0.35), side > 0.0)
+
+
+## The anvil of the old steel foundry in the park of Lörick, on a round stone.
+static func _amboss(k: Landmarks.Kit) -> void:
+	var stone := Color("b9a98c")
+	var rust := Color("6f4a3f")
+	var d := Vector2(0.8, 0.6)
+	k.turned(Vector2.ZERO, [[0.42, -0.2], [0.42, 1.16, stone], [0.39, 1.17, stone.darkened(0.3)], [0.39, 1.2, stone.darkened(0.3)], [0.43, 1.2, stone.darkened(0.1)], [0.43, 1.38, stone.darkened(0.1)], [0.0, 1.39, stone.darkened(0.05)]], 20)
+	var q := Vector2(-d.y, d.x)
+	k.sign_(_v(q * 0.4, 0.5), q, 0.42, 0.5, Color("5a4238"), false, 0.04)
+	k.box(Vector2.ZERO, d, 0.27, 0.17, 1.38, 1.47, rust)
+	k.skin(Landmarks._rect(Vector2.ZERO, d, 0.23, 0.15), 1.47, Landmarks._rect(Vector2.ZERO, d, 0.17, 0.12), 1.58, rust)
+	k.skin(Landmarks._rect(Vector2.ZERO, d, 0.17, 0.12), 1.58, Landmarks._rect(Vector2.ZERO, d, 0.27, 0.14), 1.68, rust)
+	k.box(Vector2.ZERO, d, 0.27, 0.14, 1.68, 1.8, rust)
+	for e: float in [-1.0, 1.0]: k.bar(_v(d * 0.27 * e, 1.73), _v(d * 0.66 * e, 1.775), 0.26, 0.14, rust.lightened(0.05), true, 0.03, 0.03)
+
+
+## The boys of Düsseldorf who turn cartwheels, cut from red steel.
+static func _radschlaeger(k: Landmarks.Kit, d := Vector2(0.9, 0.44)) -> void:
+	var red := Color("8d3b35")
+	var q := Vector2(-d.y, d.x)
+	k.box(Vector2.ZERO, d, 0.62, 0.3, -0.5, 0.05, Color("d5d2ca"))
+	var at := func(u: float, y: float) -> Vector3: return _v(d * u, y)
+	for s: Array in [[0.0, 0.05, 0.02, 0.75, 0.2, 0.26], [0.02, 0.75, 0.06, 1.55, 0.3, 0.3], [0.06, 1.55, 0.0, 2.5, 0.28, 0.2], [0.12, 2.5, -0.24, 2.5, 0.2, 0.14],
+			[0.08, 1.4, 1.12, 1.36, 0.3, 0.2], [1.08, 1.46, 1.12, 1.12, 0.2, 0.14], [0.02, 1.2, -0.62, 1.26, 0.28, 0.2], [-0.62, 1.26, -1.12, 1.36, 0.2, 0.1]]:
+		k.bar(at.call(s[0], s[1]), at.call(s[2], s[3]), 0.24, s[4], red, true, 0.24, s[5])
+	var head: Vector3 = at.call(-0.42, 0.86)
+	for i in 10:                             # a round head, as flat as the rest
+		var a := i * TAU / 10
+		var b := (i + 1) * TAU / 10
+		var pa := head + _v(d * cos(a), sin(a)) * 0.22 - head * 0.0
+		var pb := head + _v(d * cos(b), sin(b)) * 0.22
+		_face(k, pa - _v(q * 0.12, 0.0), pb - _v(q * 0.12, 0.0), pb + _v(q * 0.12, 0.0), pa + _v(q * 0.12, 0.0), pa - head, red)
+		for e: float in [-1.0, 1.0]: _face(k, head + _v(q * 0.12 * e, 0.0), pa + _v(q * 0.12 * e, 0.0), pb + _v(q * 0.12 * e, 0.0), head + _v(q * 0.12 * e, 0.0), _v(q * e, 0.0), red)
+	k.bar(head, at.call(-0.05, 1.15), 0.2, 0.2, red)
+	for e: float in [-1.0, 1.0]:
+		for i in 4: k.disc(at.call(0.1 - i * 0.1, 1.42 - i * 0.11), q * e, 0.055 - i * 0.008, Color("e9dcd4"), 0.165)
+
+
+static func _radschlaeger_2(k: Landmarks.Kit) -> void:
+	_radschlaeger(k, Vector2(0.3, 0.95))
+
+
+## "Figuren vor Block" in the Prinzenpark: four thin people of bronze, and the block one of them seems to have stepped out of.
+static func _figuren(k: Landmarks.Kit) -> void:
+	var bronze := Color("35312f")
+	for s: Array in [[-2.1, 0.2, 2.3], [-1.35, -1.3, 2.15], [0.0, 0.7, 2.3], [0.35, -0.9, 2.2]]:
+		var p := Vector2(s[0], s[1])
+		var h: float = s[2]
+		var d := Vector2.from_angle(p.x * 1.7)
+		k.turned(p, [[0.17, -0.1], [0.16, 0.06, bronze], [0.02, 0.08, bronze]], 9)
+		_loft(k, [[_v(p, 0.04), 0.085, 0.08], [_v(p, h * 0.3), 0.075, 0.07], [_v(p, h * 0.5), 0.1, 0.085], [_v(p, h * 0.62), 0.08, 0.07], [_v(p, h * 0.8), 0.14, 0.085], [_v(p, h * 0.85), 0.05, 0.05], [_v(p, h * 0.88), 0.05, 0.05], [_v(p, h * 0.94), 0.08, 0.095], [_v(p, h), 0.03, 0.035]], d, 9, bronze)
+	var c := Vector2(1.55, -0.7)
+	k.box(c, Vector2.RIGHT, 0.5, 0.5, -0.2, 2.05, bronze)
+	k.sign_(_v(c - Vector2(0.5, 0.0), 0.1), Vector2.LEFT, 0.42, 1.8, Color("141316"), true, 0.02, false)
+	for i in 14:                             # rough skin
+		var o := Vector2.RIGHT.rotated((i % 4) * PI / 2)
+		if o.x < -0.5: continue
+		k.sign_(_v(c + o * 0.5 + Vector2(-o.y, o.x) * (fmod(i * 0.37, 0.8) - 0.4), 0.2 + fmod(i * 0.43, 1.6)), o, 0.16, 0.22, bronze.lightened(0.07), false, 0.03)

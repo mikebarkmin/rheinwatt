@@ -62,7 +62,7 @@ const BY_HAND := {
 	217337254935810: [Look.BRICKWORK, "8d7566", "efece4", Trait.KNOWN | Trait.BRICK, "4f4846"],                            # Schloss Heltorf
 	123298560572848: [Look.VILLAGE, "e8a08c", "e6dcd4", Trait.KNOWN | Trait.SHUTTERS * 2, "50545f"],                      # Schloss Kalkum
 	243407084644660: [Look.GRAND, "ecd896", "f8f5ea", Trait.KNOWN | Trait.DORMERS, "474b55"],                              # Schloss Pesch
-	66874641208693: [Look.GRAND, "8c3f35", "f0ebe2", Trait.KNOWN | Trait.BRICK | Trait.DORMERS | Trait.ARCHED | Trait.GABLE * 2 | Trait.GABLE_AT | 4, "4f4846"],     # corner of Belsenplatz
+	66874641208693: [Look.GRAND, "f0f0ec", "ffffff", Trait.KNOWN | Trait.DORMERS | Trait.GABLE * 4 | Trait.GABLE_AT | Trait.BAY * 2 | 4, "a8503c", 4],     # corner of Belsenplatz
 	220534431488331: [Look.CHURCH, "6b4a3c", "a58a72", Trait.KNOWN | Trait.BRICK | Trait.ARCHED, "8f9d96"],                # St. Stephanus, Lank
 	273322529342460: [Look.CHURCH, "f0efea", "fbfaf6", Trait.KNOWN | Trait.SHUTTERS, "50545f"],                            # Hubertuskapelle, Angermund
 	112643558375008: [Look.CHURCH, "f3f1ea", "fbfaf6", Trait.KNOWN | Trait.SHUTTERS, "7a4f3e"],                            # Christ Church, Nordpark
@@ -918,6 +918,7 @@ static func _name(pois: Array, all: Array[House], grid: Dictionary, to_local: Tr
 		var home := _neighbour(null, p, grid)
 		var near: Array = [home] if home else []
 		if near.is_empty():
+			if Landmarks.near(Rect2(poi[0], Vector2.ZERO)).any(func(id: String) -> bool: return Landmarks.site(id).rings.any(func(r: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(poi[0], r))): continue     # its house is a sight built by hand, not the neighbour
 			for x in [-10.0, 0.0, 10.0]:
 				for y in [-10.0, 0.0, 10.0]:
 					for h in grid.get(Vector2i(((p + Vector2(x, y)) / 16.0).floor()), []):
