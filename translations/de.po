@@ -885,6 +885,12 @@ msgstr "Heerdter Wasserturm"
 msgid "St. Stephanus, Lank"
 msgstr "St. Stephanus, Lank"
 
+msgid "St. Suitbertus, Kaiserswerth"
+msgstr "St. Suitbertus, Kaiserswerth"
+
+msgid "Kaiserswerth customs house"
+msgstr "Altes Zollhaus Kaiserswerth"
+
 msgid "St. Nikolaus, Osterath"
 msgstr "St. Nikolaus, Osterath"
 
@@ -3239,6 +3245,12 @@ msgstr "Das Eichentor und das Kreuz darin hat Joseph Beuys 1959 geschaffen."
 
 msgid "Countess Hildegunde founded a convent here in 1166. It gave Meerbusch its name."
 msgstr "Gräfin Hildegunde gründete hier 1166 ein Kloster. Nach ihm heißt Meerbusch."
+
+msgid "Its tower was taken down in 1243 for reasons of war. Today the bells hang in a small turret."
+msgstr "Sein Turm wurde 1243 aus Kriegsgründen abgetragen. Heute hängen die Glocken in einem kleinen Dachreiter."
+
+msgid "Built in 1635. From a room high up at the back the customs officer watched the ships on the Rhine."
+msgstr "1635 gebaut. Aus einem Zimmer hoch oben an der Rückseite beobachtete der Zöllner die Schiffe auf dem Rhein."
 
 msgid "The tower is from the 12th century. The church behind it was built anew in 1844 and turned to face the south."
 msgstr "Der Turm stammt aus dem 12. Jahrhundert. Die Kirche dahinter wurde 1844 neu gebaut und nach Süden gedreht."
