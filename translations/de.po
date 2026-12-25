@@ -3502,3 +3502,51 @@ msgstr "Die Fahrt konnte nicht gespeichert werden. Ist die Festplatte voll? Scha
 
 msgid "No signal from the power meter   the ride waits"
 msgstr "Kein Signal vom Leistungsmesser   die Fahrt wartet"
+
+msgid "In 1848 the king was pelted with horse droppings here. Three years later the street got his title, to make up."
+msgstr "1848 flogen hier Pferdeäpfel auf den König. Drei Jahre später bekam die Straße zur Versöhnung ihren Namen."
+
+msgid "More than 60 stalls sell food from half the world here, every day but Sunday."
+msgstr "Über 60 Stände verkaufen hier Essen aus der halben Welt, täglich außer sonntags."
+
+msgid "A museum of modern art behind a front of black granite from Bornholm, opened in 1986."
+msgstr "Ein Museum für moderne Kunst hinter schwarzem Granit aus Bornholm, eröffnet 1986."
+
+msgid "Built for the Jesuits from 1622 on. Elector Jan Wellem is buried here."
+msgstr "Ab 1622 für die Jesuiten gebaut. Hier liegt Kurfürst Jan Wellem begraben."
+
+msgid "The last city gate still standing, built from 1811 on like two small Greek temples."
+msgstr "Das letzte erhaltene Stadttor, ab 1811 gebaut wie zwei kleine griechische Tempel."
+
+msgid "Done up in a hurry for Napoleon's visit in 1811, today a museum about Goethe."
+msgstr "1811 für Napoleons Besuch eilig hergerichtet, heute ein Museum über Goethe."
+
+msgid "They have stood here since 1937. The Nazis drove their sculptor, Edwin Scharff, out of his post."
+msgstr "Sie stehen seit 1937 hier. Ihren Bildhauer Edwin Scharff trieben die Nazis aus dem Amt."
+
+msgid "Art Nouveau from 1914 that already points to the brick buildings of the 1920s."
+msgstr "Jugendstil von 1914, der schon auf die Backsteinbauten der 1920er-Jahre vorausweist."
+
+msgid "A Japanese Buddhist temple with its garden, opened in 1993."
+msgstr "Ein japanischer buddhistischer Tempel mit Garten, eröffnet 1993."
+
+msgid "Horse tamers of the Nordpark"
+msgstr "Rossebändiger am Nordpark"
+
+msgid "Carlsplatz"
+msgstr "Carlsplatz"
+
+msgid "Königsallee"
+msgstr "Königsallee"
+
+msgid "Maria, Hilfe der Christen"
+msgstr "Maria, Hilfe der Christen"
+
+msgid "Ratinger Tor"
+msgstr "Ratinger Tor"
+
+msgid "Schloss Jägerhof"
+msgstr "Schloss Jägerhof"
+
+msgid "St. Andreas"
+msgstr "St. Andreas"

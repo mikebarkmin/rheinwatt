@@ -18,7 +18,8 @@ const STAMPS := {
 	"theodor_heuss": "Theodor-Heuss-Brücke", "oberkassel": "Oberkasseler Brücke", "rheinknie": "Rheinkniebrücke", "flughafen": "Flughafenbrücke",
 	"fleher": "Fleher Brücke", "hammer": "Hammer Brücke", "frings": "Josef-Kardinal-Frings-Brücke", "uerdingen": "Uerdinger Brücke",
 	"auferstehung": "Auferstehungskirche", "eko_haus": "EKO-Haus", "brueckenschloss": "Brückenschlösschen", "philippus": "Philippuskirche",
-	"heerdt_water_tower": "Heerdt water tower"}
+	"heerdt_water_tower": "Heerdt water tower", "maria_hilfe": "Maria, Hilfe der Christen", "koe": "Königsallee", "carlsplatz": "Carlsplatz", "k20": "K20",
+	"andreas": "St. Andreas", "ratinger_tor": "Ratinger Tor", "jaegerhof": "Schloss Jägerhof", "rosse": "Horse tamers of the Nordpark"}
 
 static var _totals := {}
 

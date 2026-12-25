@@ -43,6 +43,15 @@ const FACTS := {
 	"hammer": "Trains between Düsseldorf and Neuss cross the Rhine here.",
 	"frings": "Until 2006 it was simply called Südbrücke, the southern bridge.",
 	"uerdingen": "From 1936, and protected as a monument.",
+	"koe": "In 1848 the king was pelted with horse droppings here. Three years later the street got his title, to make up.",
+	"carlsplatz": "More than 60 stalls sell food from half the world here, every day but Sunday.",
+	"k20": "A museum of modern art behind a front of black granite from Bornholm, opened in 1986.",
+	"andreas": "Built for the Jesuits from 1622 on. Elector Jan Wellem is buried here.",
+	"ratinger_tor": "The last city gate still standing, built from 1811 on like two small Greek temples.",
+	"jaegerhof": "Done up in a hurry for Napoleon's visit in 1811, today a museum about Goethe.",
+	"rosse": "They have stood here since 1937. The Nazis drove their sculptor, Edwin Scharff, out of his post.",
+	"auferstehung": "Art Nouveau from 1914 that already points to the brick buildings of the 1920s.",
+	"eko_haus": "A Japanese Buddhist temple with its garden, opened in 1993.",
 }
 
 
