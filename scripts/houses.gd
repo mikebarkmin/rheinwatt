@@ -906,7 +906,7 @@ static func _name(pois: Array, all: Array[House], grid: Dictionary, to_local: Tr
 	var found := []
 	for poi in pois:
 		var text := str(poi[1]).strip_edges()
-		if text == "" or str(poi[2]) in ["taxi", "parking", "parking_entrance", "bicycle_parking", "shelter", "bus_station"]:
+		if text == "" or str(poi[2]) in ["taxi", "parking", "parking_entrance", "bicycle_parking", "shelter", "bus_station", "artwork", "viewpoint", "information"]:
 			continue
 		var q := to_local * Vector3(poi[0].x, 0, poi[0].y)
 		var p := Vector2(q.x, q.z)

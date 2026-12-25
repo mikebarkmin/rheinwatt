@@ -28,12 +28,12 @@ func _init() -> void:
 				for v: Vector3 in a[Mesh.ARRAY_VERTEX]: clean = clean and v.is_finite()
 				for v: Vector3 in a[Mesh.ARRAY_NORMAL]: clean = clean and v.is_finite() and absf(v.length() - 1.0) < 0.02
 			total[k] += tris[k]
-		if m[1] == null: total[1] += tris[0]
+		if m[1] == null and s.far: total[1] += tris[0]      # the others are only made close by
 		var wide := maxf(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
 		var good: bool = clean and absf(box.end.y - s.tall) < 1.2 and wide < s.reach + 1.5 and wide > s.reach * 0.55 and box.position.y < 0.5
 		ok("%s: %.1f m tall (%.1f), reaches %.0f m (%.0f), %d / %d triangles, %.0f ms" % [id, box.end.y, s.tall, wide, s.reach, tris[0], tris[1], ms], good)
-		# the Zollhof is three buildings with a frame round every window, the bank of the Rhine is 1.4 km long
-		ok("%s is light enough" % id, tris[0] < (24000 if id in ["zollhof", "rheinufer"] else 16000) and (m[1] == null or tris[1] < 4500))
+		# the Zollhof is three buildings with a frame round every window, the bank of the Rhine is 1.4 km long, the canal of the Königsallee has 600 balusters
+		ok("%s is light enough" % id, tris[0] < (25000 if id in ["zollhof", "rheinufer", "koe"] else 16000) and (m[1] == null or tris[1] < 4500))
 		if m[1] != null: ok("%s from afar is as tall" % id, absf(m[1].get_aabb().end.y - box.end.y) < 1.0)
 		var p := Landmarks.to_city(s.lat, s.lon)
 		ok("%s is found where it stands" % id, id in Landmarks.near(Rect2(p - Vector2.ONE * 40, Vector2.ONE * 80)) and id not in Landmarks.near(Rect2(p + Vector2(3000, 3000), Vector2.ONE * 100)))
@@ -44,10 +44,15 @@ func _init() -> void:
 			ok("%s keeps the lanes free" % id, _free(m[0], id))
 	_alone()
 	ok("positions survive the way to lat/lon and back", Landmarks.to_map(Landmarks.to_city(51.2, 6.8)).distance_to(Vector2(51.2, 6.8)) < 1e-4)
-	var n := Landmarks.make("rheinturm")
+	var n := Landmarks.make("tonhalle")
 	ok("a node with a near and a distant version", n.get_child_count() == 2)
 	n.free()
-	ok("all together %d triangles near, %d from afar; slowest %.0f ms" % [total[0], total[1], slow], total[1] < 90000)
+	var tower := Landmarks.make("rheinturm")
+	ok("the Rheinturm carries its clock", tower.has_node("clock"))
+	tower.free()
+	ok("the clock counts tens and units with 39 lamps", LightClock.digits(18, 47, 5) == PackedInt32Array([1, 8, 0, 4, 7, 0, 0, 5])
+		and LightClock.GROUPS.reduce(func(sum: int, g: int) -> int: return sum + g, 0) == 39)
+	ok("all together %d triangles near, %d from afar; slowest %.0f ms" % [total[0], total[1], slow], total[1] < 100000)
 	print("OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 

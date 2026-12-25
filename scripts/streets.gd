@@ -46,6 +46,7 @@ var made := PackedByteArray()           # 0 asphalt, 1 loose, 2 stones
 var flags := PackedByteArray()
 var wname := PackedInt32Array()
 var found := ""                         # the street the last find() has hit
+var facing := NAN                     # and the way one should look there, degrees from north; Roam takes it
 var districts := []                     # [level, name, box, outlines]
 var _gfirst := PackedInt32Array()
 var _gseg := PackedInt32Array()
@@ -363,6 +364,7 @@ func place(p: Vector2) -> Array:
 ## Where to begin: a map link, "lat, lon", or a street name. Returns a node one can ride from, or -1.
 func find(text: String) -> int:
 	found = ""
+	facing = NAN
 	text = text.strip_edges()
 	var re := RegEx.create_from_string("(-?\\d+\\.\\d+)[/,;&\\s]+(?:mlon=|lon=)?(-?\\d+\\.\\d+)")
 	var m := re.search(text)
@@ -388,7 +390,10 @@ func find(text: String) -> int:
 			if n >= 0: return n
 	for name: String in PLACES:
 		if _plain(name) == want:
-			return start_near(project(PLACES[name][0], PLACES[name][1]))
+			var at := project(PLACES[name][0], PLACES[name][1])
+			if within.is_empty() or within.any(func(d: Array) -> bool: return Geometry2D.is_point_in_polygon(at, d[3])):
+				facing = PLACES[name][2] if PLACES[name].size() > 2 else NAN
+				return start_near(at)
 	for id: String in SIGHTS:
 		for name: String in SIGHTS[id]:
 			if _plain(name) == want:
@@ -425,11 +430,18 @@ func find(text: String) -> int:
 	return -1
 
 
-## Places without a street or outline of that name, or whose middle is not where one would start.
-const PLACES := {"Ratingen": [51.2972, 6.8497], "Meerbusch": [51.2526, 6.6908], "Aaper Wald": [51.2690, 6.8420], "Grafenberger Wald": [51.2490, 6.8330], "Blauer See": [51.3090, 6.8560]}
+## Places without a street or outline of that name, or whose middle is not where one would start: lat, lon and the way to look,
+## in degrees from north, if it matters. Famous streets start at their famous part.
+const PLACES := {"Ratingen": [51.2972, 6.8497], "Meerbusch": [51.2526, 6.6908], "Aaper Wald": [51.2690, 6.8420], "Grafenberger Wald": [51.2490, 6.8330], "Blauer See": [51.3090, 6.8560],
+	"Königsallee": [51.22452, 6.77847, 181], "Rathausufer": [51.22491, 6.77006, 20], "Rheinuferpromenade": [51.22426, 6.76966, 20], "Rheinwerft": [51.22480, 6.76950, 20],
+	"Burgplatz": [51.22712, 6.77211, 250], "Marktplatz": [51.22615, 6.77226, 173], "Bolkerstraße": [51.22567, 6.77236, 266], "Altstadt": [51.22744, 6.77354, 250],
+	"Carlsplatz": [51.22377, 6.77290, 181], "Medienhafen": [51.21577, 6.75547, 60], "Neuer Zollhof": [51.21577, 6.75547, 60], "Gehry-Bauten": [51.21577, 6.75547, 60],
+	"Hofgarten": [51.22932, 6.78254, 64], "Schloss Jägerhof": [51.22966, 6.78363, 64], "Nordpark": [51.25694, 6.74677, 79], "Aquazoo": [51.25534, 6.74711, 352], "Japanischer Garten": [51.25441, 6.74604, 349],
+	"Rheinpark": [51.24005, 6.76904, 331], "Ratinger Straße": [51.22861, 6.77516, 171], "Konrad-Adenauer-Platz": [51.22093, 6.79130, 121], "Hauptbahnhof": [51.22093, 6.79130, 121], "Hbf": [51.22093, 6.79130, 121],
+	"K20": [51.22787, 6.77709, 270], "Ehrenhof": [51.23397, 6.77254, 0], "Mannesmannufer": [51.22213, 6.76850, 20], "Schadowstraße": [51.22552, 6.77932, 91]}
 
 ## The street in the old middle of a district, where one starts when its name is typed.
-const CENTRES := {"Niederkassel": "Alt-Niederkassel", "Heerdt": "Alt-Heerdt", "Lörick": "Oberlöricker Straße", "Oberkassel": "Luegallee", "Lank": "Hauptstraße", "Lank-Latum": "Hauptstraße, Lank", "Kaiserswerth": "Kaiserswerther Markt", "Büderich": "Dorfstraße", "Osterath": "Hochstraße", "Lintorf": "Speestraße", "Hösel": "Heiligenhauser Straße", "Homberg": "Dorfstraße", "Altstadt": "Marktplatz"}
+const CENTRES := {"Niederkassel": "Alt-Niederkassel", "Heerdt": "Alt-Heerdt", "Lörick": "Oberlöricker Straße", "Oberkassel": "Luegallee", "Lank": "Hauptstraße", "Lank-Latum": "Hauptstraße, Lank", "Kaiserswerth": "Kaiserswerther Markt", "Büderich": "Dorfstraße", "Osterath": "Hochstraße", "Lintorf": "Speestraße", "Hösel": "Heiligenhauser Straße", "Homberg": "Dorfstraße"}
 
 ## Sights that can be typed as a starting place, as named in scripts/landmarks.gd.
 const SIGHTS := {

@@ -10,6 +10,13 @@ const ALL := [
 	{at = Vector2(51.317750, 6.917382), arches = 1, pier = 1.2, crown = 0.55, rise = 1.5, wall = Color("a08d7c"), ring = Color("7f6c60"), grass = true},
 ]
 
+## Bridges over the canal of the Königsallee: their walls and balustrades come with the sight, see LandmarksCenter._koe.
+const RAILED := [Vector2(51.224378, 6.778864), Vector2(51.223035, 6.778819), Vector2(51.221517, 6.778768)]
+
+
+static func railed(net: Streets, s: int) -> bool:
+	return RAILED.any(func(m: Vector2) -> bool: return net.flat(net.sa[s]).distance_to(Landmarks.to_city(m.x, m.y)) < 25.0)
+
 
 ## The entry of a bridge way, with its length in metres; {} for all others.
 static func of(net: Streets, s: int) -> Dictionary:

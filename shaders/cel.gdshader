@@ -42,6 +42,27 @@ float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+// The promenade by the Rhine: bands of pale and of blue-grey stone that run along the river in waves.
+vec3 waves(vec3 c, vec2 p) {
+	float along = dot(p, vec2(-0.26, 0.966));
+	float across = dot(p, vec2(0.966, 0.26)) + 0.85 * sin(along * 0.62) + 0.25 * sin(along * 0.21 + 1.0);
+	float band = abs(fract(across / 3.4) - 0.5) * 2.0;
+	float soft = clamp(fwidth(across) * 0.8, 0.02, 1.0);
+	float dark = smoothstep(0.5 - soft, 0.5 + soft, band);
+	c = mix(vec3(0.87, 0.83, 0.75), vec3(0.52, 0.58, 0.66), dark * mix(1.0, 0.8, soft));
+	vec2 cell = vec2(across * 4.0, along * 4.0);
+	float close = 1.0 - smoothstep(0.10, 0.35, fwidth(cell.y));
+	return c * (1.0 + (hash(floor(cell)) - 0.5) * 0.10 * close);
+}
+// Small stones laid in rows, each a little different.
+vec3 setts(vec3 c, vec2 p) {
+	vec2 q = p * vec2(3.2, 4.4);
+	q.x += 0.5 * mod(floor(q.y), 2.0);
+	vec2 f = abs(fract(q) - 0.5);
+	float close = 1.0 - smoothstep(0.10, 0.40, max(fwidth(q.x), fwidth(q.y)));
+	float gap = smoothstep(0.40, 0.44, max(f.x, f.y));
+	return c * (0.93 + 0.10 * (hash(floor(q)) - 0.3) * close - 0.16 * gap * close);
+}
 void vertex() { local = VERTEX; luck = fract(sin(dot(floor(MODEL_MATRIX[3].xz * 0.5), vec2(12.99, 78.23))) * 4375.85); if (kind == 4) VERTEX *= 1.0 - step(0.3, max(autumn, snow)); if (loose > 0.0) VERTEX = blown(VERTEX); }
 void fragment() {
 	vec3 c = col.rgb;
@@ -76,6 +97,8 @@ void fragment() {
 			told *= 1.0 - 0.24 * (1.0 - smoothstep(0.20, 0.26, track)) * (1.0 - smoothstep(0.3, 1.2, fine));
 			told *= 1.0 + 0.08 * (smoothstep(0.55, 0.57, vn(UV * 0.035)) - smoothstep(0.60, 0.62, vn(UV * 0.05 + 9.0)));
 		}
+		if (abs(g.a * 255.0 - 253.0) < 0.1) told = waves(told, UV);
+		else if (abs(g.a * 255.0 - 254.0) < 0.1) told = setts(told, UV);
 		if (g.a > 0.923 && g.a < 0.951) {      // fleece over young vegetables: long sheets with soil between them
 			float way = (floor(g.a * 255.0 + 0.5) - 236.0) * 0.4488;
 			float across = dot(UV, vec2(cos(way), sin(way)));
@@ -96,6 +119,10 @@ void fragment() {
 		c = mix(c, told, smoothstep(0.4, 0.6, g.a));
 	}
 	if (verge) c *= 1.0 - 0.05 * smoothstep(0.52, 0.54, vn(UV * 0.5));
+	if (vertex_colors && COLOR.a < 0.998 && (asphalt || kind == 5)) {
+		if (asphalt && COLOR.a > 0.994) c = setts(c, UV);
+		else c = waves(c, asphalt ? UV : local.xz + vec2(1413.18, 1289.86));      // the quay counts from its own middle, see Landmarks.SITES.rheinufer
+	}
 	if (asphalt) {
 		float n = vn(UV * 0.45) * 0.6 + vn(UV * 2.1) * 0.4;
 		c *= 1.0 - 0.07 * smoothstep(0.56, 0.58, n) + 0.05 * (1.0 - smoothstep(0.36, 0.38, n));
@@ -140,7 +167,10 @@ void fragment() {
 		vec3 j = vec3(vn(local.xy * 3.4 + local.z), vn(local.zy * 3.4 + 7.0), vn(local.xz * 3.4 + 13.0)) - 0.5;
 		NORMAL = normalize(NORMAL + j * leafy);
 	}
-	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) EMISSION = vec3(1.0, 0.80, 0.48) * lamps;      // Furniture.BULB
+	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(1.0, 0.941, 0.741)) < 0.03) {
+		EMISSION = vec3(1.0, 0.80, 0.48) * lamps;
+		c *= 1.0 - 0.85 * lamps;
+	}      // Furniture.BULB
 	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, panes) < 0.02) EMISSION = vec3(0.95, 0.80, 0.50) * lamps;
 	if (backlight > 0.0) {          // the bike computer: light behind its screen from the evening on
 		float on = smoothstep(0.2, 0.42, lamps) * backlight;

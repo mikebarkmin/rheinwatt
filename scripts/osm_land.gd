@@ -760,6 +760,7 @@ static func paint(key: Vector2i, found: Dictionary) -> Array[Image]:
 			_fill(look, kinds, base, x[4], x[2], x[3])
 	for w: Array in found.get("water", []):      # a sheet of its own, see Shore: here only so that nothing grows on it
 		_fill(null, kinds, base, w[3], Color.WHITE, Kind.WATER)
+	LandmarksCenter.pave(key, look, kinds)
 	return [look, kinds]
 
 
