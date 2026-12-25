@@ -48,6 +48,10 @@
 | `scripts/roadworks.gd` | Barriers and excavator where a street leaves the map; the ride turns round there |
 | `scripts/shape.gd`, `props.gd` | Curved mesh builder; trees, houses, roadside |
 | `scripts/ui.gd`, `profile_view.gd` | Menu and ride display |
+| `scripts/first_steps.gd` | The three questions at the first start |
+| `scripts/graphics.gd` | Low, medium, high, and the automatic choice |
+| `scripts/album.gd` | The picture of a ride, and those taken with F12 |
+| `scripts/keep.gd` | Writes settings and rides so that a crash or a full disk costs nothing |
 | `scripts/fly.gd` | Fly mode: free camera, coordinates, rideable streets in colour |
 | `scripts/main.gd` | Game flow and cameras |
 

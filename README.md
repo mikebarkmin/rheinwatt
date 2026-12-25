@@ -134,8 +134,9 @@ The server can take a minute; until then the land is plain. The switch is off by
 | L | Next time of day |
 | F3 | Fly mode, see below |
 | F11 | Full screen |
+| F12 | Picture without the display, in the folder behind Settings, My pictures |
 
-**Fly mode** (F3, or "Fly over the map" in the menu) is for checking the map. Move with WASD, Q and E, look
+**Fly mode** (F3, or "Fly" in the menu) is for checking the map. Move with WASD, Q and E, look
 with the mouse; Shift is fast, Ctrl slow, the wheel sets the speed. Streets that can be ridden are pink, junctions
 yellow, dead ends red (H hides the colours). The panel shows frame rate, position and what the cross points at. C copies
 the position; pasted into the "Go to" field (G), it gives the same view again. F3 or Esc goes back; a ride stays paused.

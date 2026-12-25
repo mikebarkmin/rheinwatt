@@ -1048,6 +1048,7 @@ func _process(dt: float) -> void:
 		world.focus = fly.pos
 	if loading: _load_on()
 	else: world.update(shown_distance, cam.position)
+	if state == State.MENU and by_hand and not loading and world.town and Engine.get_process_frames() % 12 == 0: world.warm_up()
 	if state == State.RIDE:
 		if by_hand: graphics.watch(dt)
 		_look_around(dt)
