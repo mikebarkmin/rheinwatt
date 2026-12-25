@@ -46,7 +46,8 @@ func _init() -> void:
 	scan.text = "Scan Bluetooth"
 	scan.pressed.connect(_scan)
 	search.add_child(scan)
-	nearby.clip_text = true
+	_trim(nearby)
+	nearby.fit_to_longest_item = false
 	nearby.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	search.add_child(nearby)
 	_button(search, "Connect", _connect_nearby)
@@ -59,7 +60,7 @@ func _init() -> void:
 	address.text_submitted.connect(func(_t): _connect_manual())
 	direct.add_child(address)
 	_button(direct, "Add manually", _connect_manual)
-	notice.clip_text = true
+	_trim(notice)
 	notice.add_theme_color_override("font_color", Color("b9c4ff"))
 	col.add_child(notice)
 	_label(col, "DEVICES", 14)
@@ -77,14 +78,13 @@ func _init() -> void:
 		label.custom_minimum_size.x = 136
 		label.size_flags_horizontal = Control.SIZE_FILL
 		var choice := OptionButton.new()
-		choice.clip_text = true
+		_trim(choice)
 		choice.fit_to_longest_item = false
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(choice)
 		selectors[metric] = choice
 		choice.item_selected.connect(_choose.bind(metric))
-	summary.clip_text = true
-	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_trim(summary)
 	summary.tooltip_text = "Find and choose sensors for power, cadence and pulse"
 	summary.pressed.connect(open)
 
@@ -103,6 +103,12 @@ func _label(parent: Control, text: String, size: int) -> Label:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(label)
 	return label
+
+
+## Text that is too long ends in three dots instead of in the middle of a letter.
+static func _trim(what: Control) -> void:
+	what.set("clip_text", true)
+	what.set("text_overrun_behavior", TextServer.OVERRUN_TRIM_ELLIPSIS)
 
 
 func _button(parent: Control, text: String, action: Callable) -> void:
@@ -219,11 +225,17 @@ func refresh() -> void:
 		_label(rows, "No devices added for this rider.", 16)
 	for key in sensors.devices:
 		var row := _row(rows)
-		var label := _label(row, sensors.devices[key].label, 16)
-		label.clip_text = true
+		var both := VBoxContainer.new()              # the name has the whole width: with its address it is long
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.add_theme_constant_override("separation", -2)
+		row.add_child(both)
+		var label := _label(both, sensors.devices[key].label, 16)
+		_trim(label)
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		label.tooltip_text = label.text + " · " + sensors.devices[key].radio.to_upper()
-		var live := _label(row, "Connecting…", 15)
-		live.clip_text = true
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		var live := _label(both, "Connecting…", 15)
+		_trim(live)
 		live.add_theme_color_override("font_color", Color("a3e6db"))
 		values[key] = live
 		_button(row, "Remove", _remove.bind(key))

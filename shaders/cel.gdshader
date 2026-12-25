@@ -54,6 +54,7 @@ void fragment() {
 	if (textured) c = texture(tex, UV).rgb;
 	if (vertex_colors) c *= COLOR.rgb;
 	if (vertex_colors && kind == 5 && abs(COLOR.a - 0.992) < 0.002) c = waves(local.xz + vec2(1413.18, 1289.86));      // the quay counts from its own middle, see Landmarks.SITES.rheinufer
+	if (vertex_colors && abs(COLOR.a - 0.9686) < 0.0015) c = mix(c, vec3(0.13, 0.27, 0.13), max(snow, frost));      // Goods._planter: no blossoms in winter
 	if (kind == 3) c = mix(c, vec3(0.62, 0.70, 0.52), frost * 0.6);
 	if (autumn + snow > 0.0) {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
@@ -75,6 +76,10 @@ void fragment() {
 		EMISSION = vec3(1.0, 0.80, 0.48) * lamps;
 		c *= 1.0 - 0.85 * lamps;
 	}      // Furniture.BULB
+	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, vec3(0.184, 0.420, 1.0)) < 0.02) {      // LandmarksWest.BLUE
+		EMISSION = vec3(0.10, 0.34, 1.5) * lamps;
+		c *= 1.0 - 0.9 * lamps;
+	}
 	if (vertex_colors && lamps > 0.0 && distance(COLOR.rgb, panes) < 0.02) EMISSION = vec3(0.95, 0.80, 0.50) * lamps;
 	if (backlight > 0.0) {          // the bike computer: light behind its screen from the evening on
 		float on = smoothstep(0.2, 0.42, lamps) * backlight;

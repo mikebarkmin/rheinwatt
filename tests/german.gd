@@ -48,11 +48,16 @@ func _run() -> void:
 	_check(Lang.t("%.1f km", 4.5) == "4,5 km" and Lang.num(2.5, 1) == "2,5" and UI.gap(3.2) == "3,2 s", "German numbers have a comma")
 	_check(Lang.route("Oberkassel lap 20 km") == "Oberkasseler Runde 20 km" and Lang.route("my own.gpx") == "my own.gpx", "routes are translated when they are shown")
 	_look("the menu", ui)
+	main.patient = true                       # the texts are enough, tests/tours.gd builds the land
 	for id: String in Tours.all():
 		main.load_route(Tours.PATH + id)
 		for e: String in ["", "hard"]:
 			main.set_effort(e)
 			_look("the tour " + id, ui.route_info)
+	main.patient = false
+	main.world.finish_loading(0.0)
+	main.loading = false
+	ui.show_loading(false)
 	_check(main.route.name.ends_with(" km") and not "Hügel" in main.route.name, "a route keeps its English name for the logbook")
 	var today := Logbook.day_of(int(Time.get_unix_time_from_system()))
 	for on in [false, true]:
@@ -107,6 +112,7 @@ func _run() -> void:
 	ui.progress_button.pressed.emit()
 	_look("the progress page", ui.progress_page)
 	_check(quiet_wrong.is_empty(), "hints and advice are all German: %s" % [quiet_wrong.keys().slice(0, 6)])
+	await _numbers(ui)
 	main.set_language("en")
 	_check(ui.route_info.text.contains("climbing") and Lang.t("%.1f km", 4.5) == "4.5 km", "and back to English")
 	print("OK" if failed == 0 else "%d FAILED" % failed)
@@ -115,3 +121,24 @@ func _run() -> void:
 var quiet_wrong := {}
 func _quiet(t: String) -> void:
 	if english.search(t.replace("Sweet Spot", "")): quiet_wrong[t] = true
+
+
+## Halves in the fields of own workouts, and a free part of one, which has no target.
+func _numbers(ui: UI) -> void:
+	ui.workout_page.open("", 200)
+	ui.workout_page.add_row("steady", [7.5, 70, 0])
+	var field: SpinBox = ui.workout_page.rows.get_child(-1).get_meta("fields")[0]
+	var line := field.get_line_edit()
+	for i in 3: await process_frame
+	var shown := line.text
+	line.grab_focus()
+	for i in 2: await process_frame
+	line.text = "8,5"
+	line.text_changed.emit("8,5")
+	ui.workout_page.title.grab_focus()
+	for i in 3: await process_frame
+	_check(shown == "7,5 min" and field.value == 8.5 and line.text == "8,5 min", "halves are shown and typed with a comma: %s, then %s" % [shown, line.text])
+	ui.workout_page.close()
+	var w := Workout.new("sweetspot", 200)
+	w.steps = [["As you like", 60.0, 0.0, 0.0, "", {}], ["As you like", 60.0, 0.0, 0.0, "", {}]]
+	_check(not "weniger" in w.note(180.0) and "180 W" in w.note(180.0) and not " 0 W" in w.note(180.0), "a free part asks for nothing: %s" % w.note(180.0))

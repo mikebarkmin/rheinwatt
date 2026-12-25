@@ -87,7 +87,7 @@ func _menu() -> void:
 ## Without starting the search: a picture must not wake anybody's sensors.
 func _sensors() -> void:
 	var menu: Node = main.ui.sensor_menu
-	var spec := Sensors.spec_for("ble", ["gr7"], "Test", "Horizon GR7 with a rather long name")
+	var spec := Sensors.spec_for("ble", ["gr7"], "Test", "ASSIOMA DUO 41234L with a long name of its own · E4:9F:80:12:34:56")
 	main.sensors.devices["test"] = spec
 	main.sensors.status["test"] = "Searching (Bluetooth)"
 	menu.notice.text = "Wake your sensors, then scan or enter a device manually."

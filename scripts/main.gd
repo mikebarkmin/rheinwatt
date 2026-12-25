@@ -84,6 +84,7 @@ var patient := false               # routes load bit by bit behind a curtain, so
 var loading := false
 var busy := false                  # about to load
 var eager := false                 # the ride begins as soon as the route is there
+var _picturing := false
 var fresh_route := false           # nobody has ridden on it yet
 var last := {}                     # the rider's last ride, to do it once more
 var efforts := {}                 # window -> [best before this ride, best of this ride, second of it, told]
@@ -108,6 +109,7 @@ func _ready() -> void:
 		tell(Lang.t("The picture was jerky   graphics are now: %s", Graphics.LEVELS[to].to_lower() if Lang.current() == "en" else Lang.t(Graphics.LEVELS[to])), 5.0)
 		_save_settings())
 	ui.graphics_pick.item_selected.connect(func(i: int) -> void: graphics.set_mode(ui.graphics_pick.get_item_metadata(i)))
+	ui.rate_pick.item_selected.connect(func(i: int) -> void: graphics.rate = ui.rate_pick.get_item_metadata(i))
 	ui.route_picked.connect(choose_route)
 	ui.place_entered.connect(choose_place)
 	ui.suggest = func(text: String) -> PackedStringArray:
@@ -776,6 +778,8 @@ func _keep_picture() -> void:
 
 ## A picture of what is seen now, without the display.
 func take_picture() -> void:
+	if _picturing: return                 # pressed twice: the second would remember a hidden display
+	_picturing = true
 	var shown := ui.visible
 	ui.visible = false
 	fly.show_display(false)
@@ -783,6 +787,7 @@ func take_picture() -> void:
 	var picture := get_viewport().get_texture().get_image()
 	ui.visible = shown
 	fly.show_display(state == State.FLY)
+	_picturing = false
 	if picture == null or picture.is_empty(): return
 	album.save(picture, "picture " + Time.get_datetime_string_from_system().replace(":", "-"))
 	sound.play("beep", 0.4)
@@ -1099,6 +1104,14 @@ func _process(dt: float) -> void:
 	if state == State.RIDE and tile_wait <= 0.0:
 		tile_wait = 0.1
 		_update_display()
+	if by_hand: graphics.pace(dt, _scene())
+
+
+## What there is to see, for the number of pictures. Loading goes on with every picture, so it gets all of them.
+func _scene() -> String:
+	if ui.hidden_world() and not loading and not busy: return "page"
+	if state in [State.RIDE, State.FLY] or loading or busy or ui.curtain.visible or ui.wardrobe.visible: return "ride"
+	return "still" if state in [State.PAUSE, State.FINISH] and not ui.radio.visible else "menu"
 
 
 func _train(dt: float) -> void:
@@ -1651,7 +1664,7 @@ func _hill_watts(grade: float) -> int:
 
 
 func _add_profile() -> void:
-	var title := ui.rider_name.text.strip_edges()
+	var title := ui.rider_name.text.replace("[", "(").replace("]", ")").strip_edges()      # settings files put names in brackets
 	if title.is_empty():
 		ui.rider_name.grab_focus()
 		return
@@ -1684,7 +1697,7 @@ func _apply_profile(index: int) -> void:
 	var data: Dictionary = profiles[index]
 	for k: String in ["ftp", "weight", "pulse_limit", "sim_power"]: if data.has(k) and data[k] is not float and data[k] is not int: data.erase(k)
 	for k: String in ["devices", "sources", "zones", "outfit", "last"]: if data.has(k) and data[k] is not Dictionary: data.erase(k)
-	if data.has("zones") and not data.zones.has_all(UI.DEFAULT_ZONES.keys()): data.erase("zones")
+	if data.has("zones") and not _good_zones(data.zones): data.erase("zones")
 	if data.has("sources"): data.sources = Sensors.DEFAULTS.merged(data.sources, true)
 	sensors.load_profile(data)
 	ui.sensor_menu.refresh()
@@ -1697,8 +1710,20 @@ func _apply_profile(index: int) -> void:
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
 	last = data.get("last", {})
-	if not last.has_all(["route", "from", "km", "effort", "workout"]) or not Tours.EFFORTS.has(last.effort) and last.effort != "": last = {}
+	for k: String in ["route", "from", "effort", "workout"]: if last.get(k) is not String: last = {}
+	if last.get("km") is not int or not Tours.EFFORTS.has(last.effort) and last.effort != "": last = {}
 	_offer_again()
+
+
+## Four rising numbers for power and for pulse.
+static func _good_zones(zones: Dictionary) -> bool:
+	for k: String in UI.DEFAULT_ZONES:
+		if zones.get(k) is not Array or zones[k].size() != 4: return false
+		var before := 0.0
+		for v: Variant in zones[k]:
+			if v is not int and v is not float or not v > before: return false
+			before = v
+	return true
 
 
 func _store_profile() -> void:
@@ -1744,6 +1769,9 @@ func _load_settings() -> void:
 	ui.large.button_pressed = Keep.value(c, "ride", "large", false)
 	UI.select(ui.graphics_pick, Keep.value(c, "ride", "graphics", "auto"))
 	graphics.set_mode(ui.graphics_pick.get_selected_metadata(), Keep.value(c, "ride", "graphics_found", "high"))
+	graphics.rate = Keep.value(c, "ride", "rate", "60")
+	if not Graphics.RATES.has(graphics.rate): graphics.rate = "60"
+	UI.select(ui.rate_pick, graphics.rate)
 	if Keep.value(c, "ride", "full", false) and by_hand: set_full_screen(true)
 	ui.radio.loudness.value = Keep.value(c, "ride", "music_volume", 60.0)
 	ui.radio.host.button_pressed = Keep.value(c, "ride", "host", true)
@@ -1779,6 +1807,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "large", ui.large.button_pressed)
 	c.set_value("ride", "graphics", graphics.mode)
 	c.set_value("ride", "graphics_found", graphics.found)
+	c.set_value("ride", "rate", graphics.rate)
 	c.set_value("ride", "full", get_window().mode == Window.MODE_FULLSCREEN)
 	c.set_value("ride", "music", channel)
 	c.set_value("ride", "host", ui.radio.host.button_pressed)

@@ -259,7 +259,9 @@ func _receive() -> void:
 	if _pid > 0 and not OS.is_process_running(_pid):
 		_lose("Sensor bridge stopped" if _heard else "Could not start the bridge. Check uv.")
 	elif _pid > 0 and _heard and _now() - _last_heard > SILENT:
+		var asked := _pending
 		stop()                              # it hangs, and ends itself when it hears no more from here
+		_pending = asked                    # whoever waits for the end of a search is told
 		_lose("Sensor bridge stopped")
 	elif _pid > 0 and not _heard and _now() - _started > 4.0:
 		for key in devices:

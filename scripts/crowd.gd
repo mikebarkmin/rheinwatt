@@ -537,8 +537,36 @@ func _sit_down() -> void:
 			_taken[id] = true
 			_add(w)
 			made += 1
+	if c.distance_to(STAIRS) < SEEN + 20.0: _sit_on_stairs(c, when)
 	if when == 0 and still < STILL - 6: _lie_down(c)
 	if still < STILL - 6: _chat(c)
+
+
+const STAIRS := Vector2(1440.0, 1403.0)     # the great stairs at the Burgplatz
+
+## On the stairs one sits in twos and threes and looks at the Rhine.
+func _sit_on_stairs(c: Vector2, when: int) -> void:
+	var seats := Landmarks.stair_seats()
+	var often: float = [0.24, 0.13, 0.0, 0.02][when]
+	var made := 0
+	for i in seats.size():
+		if still >= STILL - 12 or made > 7: return
+		var id := (1 << 40) + i
+		if _taken.has(id) or (hash([i / 3, _luck, 5]) % 1000) / 1000.0 > often or hash([i, _luck]) % 5 == 0: continue
+		var p := seats[i]
+		if Vector2(p.x, p.z).distance_to(c) > SEEN or life._off_way(p) < 1.3: continue
+		var w := _dressed(_rng.randf_range(0.14, 0.8))
+		w.place = id
+		_busy_hands(w, "stairs", true)
+		if w.arms == Folk.Arms.LAP and _rng.randf() < 0.4: w.arms = Folk.Arms.TALK
+		w.pos = p - Vector3(0, 0.465 * w.look.tall, 0)
+		w.home = w.pos
+		w.turn = PI / 2.0
+		w.way = w.turn
+		w.glance = _rng.randf_range(-0.5, 0.5)
+		_taken[id] = true
+		_add(w)
+		made += 1
 
 
 func _busy_hands(w: Walker, what: String, sits: bool) -> void:

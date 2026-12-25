@@ -48,7 +48,7 @@ class Picture extends Control:
 		if not steps.is_empty():
 			var y := size.y * (1.0 - 1.0 / top)
 			draw_dashed_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.5), 1.0, 5.0)
-			draw_string(get_theme_default_font(), Vector2(4, y - 4.0), "FTP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SOFT)
+			draw_string(get_theme_default_font(), Vector2(4, y - 4.0), "FTP", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, SOFT)
 
 
 func _init() -> void:
@@ -196,6 +196,7 @@ func add_row(kind: String, values := []) -> void:
 		box.custom_minimum_size.x = 144 if f[0].length() > 3 else 108
 		box.value = values[i] if i < values.size() else f[4]
 		box.value_changed.connect(func(_v: float) -> void: refresh())
+		if f[3] < 1.0: UI.halves(box)
 		row.add_child(box)
 		fields.append(box)
 	row.set_meta("fields", fields)

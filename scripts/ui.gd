@@ -48,6 +48,7 @@ var tab_buttons: Array[Button] = []
 var again_button := Button.new()       # the last ride once more
 var fly_button: Button
 var graphics_pick := OptionButton.new()
+var rate_pick := OptionButton.new()
 var full := CheckButton.new()
 var large := CheckButton.new()
 var first_button := Button.new()
@@ -428,6 +429,30 @@ static func stepper(field: SpinBox, step: float) -> HBoxContainer:
 	return row
 
 
+## A field for halves: "7.5 min", in German "7,5 min", and it understands both when somebody types. A whole number stays one.
+static func halves(field: SpinBox) -> void:
+	var line := field.get_line_edit()
+	var show := func() -> void:
+		if not is_instance_valid(line) or line.is_editing(): return      # the page may be gone by now
+		var text := Lang.comma(line.text.replace(".0", ""))
+		if line.text != text: line.text = text
+	var typed := [""]
+	var take := func() -> void:
+		var number: String = typed[0].replace(field.suffix, "").replace(",", ".").strip_edges()
+		if typed[0] != "" and number.is_valid_float():
+			line.text = number                       # the field itself reads only up to a comma
+			field.value = number.to_float()
+		typed[0] = ""
+		show.call_deferred()
+	line.text_changed.connect(func(text: String) -> void: typed[0] = text)
+	line.text_submitted.connect(func(_t: String) -> void: take.call())
+	line.editing_toggled.connect(func(on: bool) -> void:
+		if on: typed[0] = line.text
+		else: take.call())
+	field.draw.connect(show)
+	field.value_changed.connect(func(_v: float) -> void: show.call_deferred())
+
+
 static func _note(text: String) -> Label:
 	var l := _label(text, 15, SOFT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -628,6 +653,11 @@ func _build_settings_tab(col: VBoxContainer) -> void:
 		graphics_pick.set_item_metadata(-1, id)
 	graphics_pick.tooltip_text = "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
 	_line(col, "Graphics", [graphics_pick])
+	for id: String in Graphics.RATES:
+		rate_pick.add_item(Graphics.RATES[id])
+		rate_pick.set_item_metadata(-1, id)
+	rate_pick.tooltip_text = "How many pictures a second are drawn while you ride. Fewer keep a laptop cooler and its fan quieter.\nIn the menu and in a pause there are always fewer."
+	_line(col, "Pictures", [rate_pick])
 	full.text = "Full screen  (F11)"
 	large.text = "Large numbers while riding"
 	large.tooltip_text = "Power, cadence and pulse half as large again, for a screen that stands further away"
@@ -704,6 +734,11 @@ func choose_workout(id: String) -> void:
 ## Nothing of the world can be seen.
 func covered() -> bool:
 	return [progress_page, ride_page, plan_page, workout_page].any(func(p: Node) -> bool: return p.visible)
+
+
+## The land behind need not be drawn. The explorer map covers it too, but shows the line about the map data.
+func hidden_world() -> bool:
+	return covered() or explorer_page.visible
 
 
 ## A page that covers everything is open.

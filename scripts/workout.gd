@@ -153,7 +153,7 @@ static func family(which: String) -> String:
 
 
 static func name_of(which: String) -> String:
-	if which.begins_with("tour-"): return Tours.EFFORTS[which.substr(5)][0] + " ride"
+	if which.begins_with("tour-"): return Tours.EFFORTS[which.substr(5)][0] + " ride" if Tours.EFFORTS.has(which.substr(5)) else ""
 	var e := entry(which)
 	return e[0].get_slice(" · ", 0) if not e.is_empty() else ""
 
@@ -330,9 +330,10 @@ func note(power: float) -> String:
 	var good := absf(off) <= maxf(0.06 * target(), 8.0)
 	var hint := Lang.t("on target") if good else Lang.t("%d W more", roundi(-off)) if off < 0.0 else Lang.t("%d W less", roundi(off))
 	var next := roundi(ftp * steps[index + 1][2] * _turned(index + 1) / 5.0) * 5 if index + 1 < steps.size() else 0
-	var after: String = Lang.t("then %s  %d W", [Lang.low(steps[index + 1][0]), next]) if index + 1 < steps.size() else Lang.t("last one")
+	var after: String = Lang.t("last one") if index + 1 >= steps.size() else Lang.t("then %s  %d W", [Lang.low(steps[index + 1][0]), next]) if next > 0 else Lang.t("then %s", Lang.low(steps[index + 1][0]))
+	if target() == 0: hint = Lang.t("%d W", roundi(power))            # a free part: nothing is too much or too little
 	if advice.is_valid():
-		var now: String = advice.call(target())
+		var now: String = advice.call(target()) if target() > 0 else ""
 		var then: String = advice.call(next) if next > 0 else ""
 		if now != "": hint += ", " + now
 		if then != "": after += ", " + then

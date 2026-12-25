@@ -89,14 +89,14 @@ class Lines extends Control:
 		var y := 0.0
 		for r: Array in _rows:
 			y += 14.0
-			draw_string(font, Vector2(LEFT, y - 1.0), Lang.t(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
+			draw_string(font, Vector2(LEFT, y - 1.0), Lang.t(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, SOFT)
 			var top := y + 6.0
 			var tall := each - 12.0
 			for g in 2:
 				var v: float = lerpf(r[4], r[5], g)
 				var gy := top + tall * (1.0 - g)
 				draw_line(Vector2(LEFT, gy), Vector2(LEFT + wide, gy), Color(1, 1, 1, 0.12), 1.0)
-				draw_string(font, Vector2(0, gy + 4.0), str(roundi(v)), HORIZONTAL_ALIGNMENT_RIGHT, LEFT - 8.0, 12, Color(SOFT, 0.8))
+				draw_string(font, Vector2(0, gy + 4.0), str(roundi(v)), HORIZONTAL_ALIGNMENT_RIGHT, LEFT - 8.0, 14, Color(SOFT, 0.9))
 			var n: int = r[3].size()
 			var line := PackedVector2Array()
 			for i in n:
@@ -116,7 +116,7 @@ class Lines extends Control:
 			if r[0] == "Power" and ftp > r[4] and ftp < r[5]:
 				var fy: float = top + tall * (1.0 - (ftp - r[4]) / (r[5] - r[4]))
 				draw_dashed_line(Vector2(LEFT, fy), Vector2(LEFT + wide, fy), Color(1, 1, 1, 0.45), 1.0, 5.0)
-				draw_string(font, Vector2(LEFT + wide + 6.0, fy + 4.0), "FTP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SOFT)
+				draw_string(font, Vector2(LEFT + wide + 6.0, fy + 4.0), "FTP", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, SOFT)
 			if over >= 0.0:
 				var i := roundi(over * (n - 1))
 				var v: float = r[3][i]
@@ -132,7 +132,7 @@ class Lines extends Control:
 			step = s
 			if long / s <= 8: break
 		for t in range(0, long, step):
-			draw_string(font, Vector2(LEFT + wide * t / long - 30.0, size.y - 4.0), Lang.t("%d min", (t / 60)), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 12, SOFT)
+			draw_string(font, Vector2(LEFT + wide * t / long - 30.0, size.y - 4.0), Lang.t("%d min", (t / 60)), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 14, SOFT)
 		if over >= 0.0:
 			var t := int(over * (long - 1))
 			draw_string(font, Vector2(LEFT + wide - 200.0, 13.0), Lang.t("%s   %.1f km", [UI.clock(t), points[t][1] / 1000.0]), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 14, Color.WHITE)
@@ -179,21 +179,21 @@ class Zones extends Control:
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
-		draw_string(font, Vector2(0, 12), Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SOFT)
+		draw_string(font, Vector2(0, 12), Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, SOFT)
 		var most := 1
 		for s in seconds: most = maxi(most, s)
 		for i in 5:
 			var y := 20.0 + i * 19.0
-			draw_string(font, Vector2(0, y + 12.0), "Z%d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-			draw_string(font, Vector2(24, y + 12.0), Lang.t("from %d", limits[i - 1]) if i > 0 else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(SOFT, 0.8))
-			var long := (size.x - 150.0) * seconds[i] / most
+			draw_string(font, Vector2(0, y + 12.0), "Z%d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+			draw_string(font, Vector2(24, y + 12.0), Lang.t("from %d", limits[i - 1]) if i > 0 else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(SOFT, 0.9))
+			var long := (size.x - 162.0) * seconds[i] / most
 			if seconds[i] > 0:
 				var b := StyleBoxFlat.new()
 				b.bg_color = UI.ZONE_COLORS[i]
 				b.corner_radius_top_right = 4
 				b.corner_radius_bottom_right = 4
-				draw_style_box(b, Rect2(78, y + 1.0, maxf(long, 2.0), 13.0))
-			draw_string(font, Vector2(78 + maxf(long, 0.0) + 8.0, y + 12.0), UI.clock(seconds[i]) if seconds[i] > 0 else "–", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+				draw_style_box(b, Rect2(90, y + 1.0, maxf(long, 2.0), 13.0))
+			draw_string(font, Vector2(90 + maxf(long, 0.0) + 8.0, y + 12.0), UI.clock(seconds[i]) if seconds[i] > 0 else "–", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
 func _init() -> void:
@@ -266,7 +266,7 @@ func open(from: Logbook, with_zones: Dictionary, when := 0) -> void:
 	var at := 0
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		var t := Time.get_datetime_dict_from_unix_time(int(r.when) + int(Time.get_time_zone_from_system().bias) * 60)
+		var t := Logbook.wall_clock(r)
 		list.add_item("%d.%d.   %s   %s" % [t.day, t.month, UI.clock(r.seconds), _title(r)])
 		if r.when == when: at = i
 	show()
@@ -291,7 +291,7 @@ static func _title(r: Dictionary) -> String:
 
 
 func _show(r: Dictionary) -> void:
-	var t := Time.get_datetime_dict_from_unix_time(int(r.when) + int(Time.get_time_zone_from_system().bias) * 60)
+	var t := Logbook.wall_clock(r)
 	head.text = "%d.%d.%d  %d:%02d   %s" % [t.day, t.month, t.year, t.hour, t.minute, Lang.route(r.route) if r.has("route") else _title(r)]
 	var file := Logbook.file_for(r)
 	var points := Logbook.read(file) if file != "" else []
