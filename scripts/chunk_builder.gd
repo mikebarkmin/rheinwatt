@@ -1336,6 +1336,46 @@ func _beside_pavement(w: Array) -> Array:
 	return out
 
 
+## True on the roadway, the parking strip or the pavement of a street.
+static func on_a_street(streets: Streets, p: Vector2) -> bool:
+	for s in streets.inside(Rect2(p, Vector2.ZERO).grow(9.0)):
+		var way := streets.sway[s]
+		if streets.sride[s] == 0 or streets.kind[way] > 13 or streets.has_flag(s, Streets.TUNNEL | Streets.BRIDGE):
+			continue
+		var a := streets.flat(streets.sa[s])
+		var b := streets.flat(streets.sb[s])
+		var o := p - Geometry2D.get_closest_point_to_segment(p, a, b)
+		var left := (b - a).orthogonal().dot(o) > 0.0
+		if o.length() < streets.width[way] / 20.0 + ((streets.park_l[way] + streets.walk_l[way]) if left else (streets.park_r[way] + streets.walk_r[way])) / 10.0 - 0.05:
+			return true
+	return false
+
+
+## What is left of a hedge or fence, [something, from, to, ...]: one along the pavement moves to its outer edge, one across it ends there.
+static func clear_of_streets(streets: Streets, f: Array) -> Array:
+	var ends := [_pavement(streets, f[1]), _pavement(streets, f[2])]
+	var g := f.duplicate()
+	if not ends[0].is_empty() and not ends[1].is_empty() and (ends[0][0] as Vector2).dot(ends[1][0]) > 0.8:
+		for k in 2: g[k + 1] = (f[k + 1] as Vector2) + (ends[k][0] as Vector2) * (ends[k][2] - ends[k][1] + 0.3)
+	var a: Vector2 = g[1]
+	var b: Vector2 = g[2]
+	var parts := maxi(1, ceili(a.distance_to(b) / 0.5))
+	var out := []
+	var from := -1
+	for i in parts + 1:
+		var good := i < parts and not on_a_street(streets, a.lerp(b, (i + 0.5) / parts))
+		if good and from < 0: from = i
+		elif not good and from >= 0:
+			if from == 0 and i == parts: return [g]
+			if i - from > 1:
+				var h := g.duplicate()
+				h[1] = a.lerp(b, from / float(parts))
+				h[2] = a.lerp(b, i / float(parts))
+				out.append(h)
+			from = -1
+	return out
+
+
 func _blocks_box(p: Vector2, x: Vector2, z: Vector2) -> bool:
 	return not route is Roam and _blocks_track(PackedVector2Array([p + x + z, p + x - z, p - x - z, p - x + z]))
 
@@ -1559,6 +1599,10 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			for h: Dictionary in homes:
 				if h.code in WALLS and not h.has("lifted"):
 					_off_the_pavement(net, h)
+			for list: String in ["hedges", "fences"]:
+				var left := []
+				for f: Array in found[list]: left.append_array(clear_of_streets(net, f))
+				found[list] = left
 			found.walls = found.walls.map(_beside_pavement).filter(func(w: Array) -> bool: return not w.is_empty())
 		if net:
 			homes = homes.filter(func(h: Dictionary) -> bool: return make_way(net, h) and not _is_shelter(h))

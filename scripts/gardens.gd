@@ -18,6 +18,7 @@ const PLAY := ["swing", "slide", "sandbox", "net_tower", "rocker", "climber", "s
 const HEDGES := ["4c9a48", "5da644", "3f8a4c", "6bab45", "7f9a3f"]
 const STONES := ["cbbba4", "b9745c", "e8e2d6", "a9a7a2", "d9c9a8"]
 const PLANKS := ["f3f1ea", "a87f55", "8f9a86", "c69a6a"]
+const CALM := 7                    # living streets in Streets.kind
 const CLEAR := 0.4                 # metres kept free beside every way
 
 static var _meshes := {}
@@ -140,8 +141,8 @@ func _fronts(homes: Array) -> void:
 			continue
 		for left: bool in [true, false]:
 			var walk := net.walk_l[way] if left else net.walk_r[way]
-			if walk > 0:
-				_front(s, left, net.width[way] / 20.0 + (walk + (net.park_l[way] if left else net.park_r[way])) / 10.0 + 0.3, homes, about)
+			if walk > 0 or net.kind[way] == CALM:      # where children play the gardens begin at the roadway
+				_front(s, left, net.width[way] / 20.0 + (walk + (net.park_l[way] if left else net.park_r[way])) / 10.0 + (0.3 if walk > 0 else 0.6), homes, about)
 
 
 ## One side of a piece of street. Every metre looks across the pavement for the house behind it.
@@ -202,7 +203,7 @@ func _front(s: int, left: bool, off: float, homes: Array, about: Array[Rect2]) -
 		var good := false
 		if k < count and who[k] >= 0 and (k == from or who[k] == who[from]) and deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0:
 			var p := a + t * (k + 0.5) + n * off
-			good = box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR
+			good = box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR and not ChunkBuilder.on_a_street(net, p)
 			for f in near:
 				for i in range(1, f.size()):
 					good = good and Geometry2D.get_closest_point_to_segment(p, f[i - 1], f[i]).distance_to(p) > 0.9
@@ -213,7 +214,7 @@ func _front(s: int, left: bool, off: float, homes: Array, about: Array[Rect2]) -
 		from = k + (1 if k < count and (who[k] < 0 or who[k] == who[from]) else 0)
 		if from == k and k < count:        # the next house begins here: this metre is looked at again
 			var p := a + t * (k + 0.5) + n * off
-			if not (deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0 and box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR):
+			if not (deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0 and box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR and not ChunkBuilder.on_a_street(net, p)):
 				from = k + 1
 
 
@@ -241,18 +242,19 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 	var has_path := door > k0 - 0.5 and door < k1 + 0.5 and k1 - k0 > 3 and Things.inside_house(a + t * door + n * (deep[clampi(int(door), 0, deep.size() - 1)] + 0.6), walls) >= 0
 	var paved := not _green(a + t * ((k0 + k1) / 2.0) + n * (off + 0.7))
 	if paved and style >= 88: style = 20
+	var lawn := paved and luck / 41 % 100 < 70      # the whole yard is a garden and not only its edge
 	var parts := [[float(k0), float(k1)]]
 	if has_path:
 		door = clampf(door, k0 + 0.7, k1 - 0.7)
 		parts = [[float(k0), door - 0.65], [door + 0.65, float(k1)]]
 		var to := deep[clampi(int(door), 0, deep.size() - 1)]
 		var steps := maxi(1, ceili((to - off) / 2.0))
-		for i in steps if not paved else 0:
+		for i in steps if lawn or not paved else 0:
 			var p := a + t * door + n * lerpf(off - 0.32, to, i / float(steps))
 			var q := a + t * door + n * lerpf(off - 0.32, to, (i + 1.0) / steps)
 			var side := t * 0.55
-			var yp := _y(p) + 0.05
-			var yq := _y(q) + 0.05
+			var yp := _y(p) + (0.08 if lawn else 0.05)
+			var yq := _y(q) + (0.08 if lawn else 0.05)
 			stone.quad(_v(p - side, yp), _v(p + side, yp), _v(q + side, yq), _v(q - side, yq), Vector3.UP, Color("c9c3b8") if luck % 3 else Color("bfa594"))
 	for part: Array in parts:
 		if part[1] - part[0] > 0.4:
@@ -263,6 +265,9 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 			for i in bits:
 				var u := p.lerp(q, i / float(bits))
 				var v := p.lerp(q, (i + 1.0) / bits)
+				if lawn:
+					_lawn(u, v, n, minf(deep[clampi(int((u - a).dot(t)), 0, deep.size() - 1)], deep[clampi(int((v - a).dot(t) - 0.01), 0, deep.size() - 1)]) - off)
+					continue
 				stone.quad(_v(u, _y(u) + 0.05), _v(v, _y(v) + 0.05), _v(v + n * 1.05, _y(v + n) + 0.05), _v(u + n * 1.05, _y(u + n) + 0.05), Vector3.UP, Color("6f9f4c") if luck % 2 else Color("8a6f55"))
 	var gap := 0.9 + luck / 11 % 3 * 0.35
 	if not flats and luck / 13 % 100 < 62:      # flowers along the inside
@@ -278,6 +283,15 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 		for side: float in [-0.95, 0.95]:
 			var p := a + t * (door + side) + n * (deep[clampi(int(door), 0, deep.size() - 1)] - 0.6)
 			if Things.inside_house(p, walls) < 0 and _room(p, ways) > 0.6: _stand("ball", p, 0.0, luck)
+
+
+## Grass on slabs from u to v, `deep` metres towards the house.
+func _lawn(u: Vector2, v: Vector2, n: Vector2, deep: float) -> void:
+	var rows := maxi(1, ceili(deep / 2.0))
+	for r in rows:
+		var o := n * (deep * r / rows)
+		var e := n * (deep * (r + 1) / rows)
+		stone.quad(_v(u + o, _y(u + o) + 0.05), _v(v + o, _y(v + o) + 0.05), _v(v + e, _y(v + e) + 0.05), _v(u + e, _y(u + e) + 0.05), Vector3.UP, Color("7cc653"))
 
 
 func _v(p: Vector2, y: float) -> Vector3:
