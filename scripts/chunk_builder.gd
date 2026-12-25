@@ -1722,7 +1722,9 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			if l[1] > y and Geometry2D.is_point_in_polygon(base + Vector2(x, z), l[0]): y = l[1]
 		return y
 	var roofed := func(p: Vector2) -> bool: return things != null and things.roofed(p)
-	var wet := net != null and Flora.by_the_rhine(base + Vector2.ONE * SIZE / 2.0)
+	var near_rhine := net != null and Flora.by_the_rhine(base + Vector2.ONE * SIZE / 2.0)
+	var damp := func(q: Vector2) -> bool:               # meadows by the river; willows grow neither on squares nor between houses
+		return near_rhine and int(kind.call(clampf(q.x, 0.0, SIZE - 0.1), clampf(q.y, 0.0, SIZE - 0.1))) not in [OsmLand.Kind.HARD, OsmLand.Kind.TOWN]
 	for i in known.size():
 		var t: Array = known[i]
 		if places[i].is_empty():
@@ -1730,7 +1732,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		if Things.inside_house(places[i][0], walls) >= 0 or roofed.call(places[i][0]):
 			continue
 		var q: Vector2 = places[i][0] - base
-		var sort := Flora.of_city(t[3], t[1], t[2], t[0], wet)
+		var sort := Flora.of_city(t[3], t[1], t[2], t[0], damp.call(q))
 		Flora.put(out.trees, sort, Vector3(q.x, height.call(q.x, q.y) - 0.1, q.y), t[1], t[2], rng, Flora.tint(sort, Color("6a3440")) if t[3] == 5 else Color.WHITE)
 	for tree: Vector2 in found.trees + found.slender:
 		if known.any(func(t): return t[0].distance_squared_to(tree) < 36.0):
@@ -1744,7 +1746,9 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 			Flora.put(out.trees, Flora.BEECH, at, rng.randf_range(22.0, 26.0), 7.0, rng)
 			continue
 		var tall := rng.randf_range(6.0, 9.5)
-		Flora.put(out.trees, Flora.of_city(0, tall, tall * 0.75, p, wet), at, tall, tall * 0.75, rng)
+		var on_square: bool = int(kind.call(clampf(q.x, 0.0, SIZE - 0.1), clampf(q.y, 0.0, SIZE - 0.1))) == OsmLand.Kind.HARD
+		var sort: int = Flora.PLANE if on_square and absi(hash(Vector2i((p / 170.0).floor()))) % 100 < 50 else Flora.of_city(0, tall, tall * 0.75, p, damp.call(q))
+		Flora.put(out.trees, sort, at, tall, tall * 0.75, rng)
 	var blocked := Callable() if route is Roam else _blocks_box
 	if things:
 		out.things = things.build(net, base, SIZE, upon, blocked, walls)
@@ -1795,13 +1799,13 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 					Shore._put(out.shore.items.get_or_add("shrub", PackedFloat32Array()), "shrub", Vector3(q.x, g.x - 0.15, q.y), leaves.randf() * TAU, leaves.randi() % 105)
 					continue
 				var high := leaves.randf_range(9.0, 15.0) if sort == 6 else leaves.randf_range(4.5, 10.0)
-				Flora.put(out.trees, [Flora.LIME, Flora.BIRCH, Flora.BEECH, Flora.WILLOW if wet else Flora.LIME][leaves.randi() % 4], Vector3(q.x, g.x - 0.12, q.y), high, leaves.randf_range(6.4, 9.2) * (1.0 if sort == 6 else 0.7), leaves)
+				Flora.put(out.trees, [Flora.LIME, Flora.BIRCH, Flora.BEECH, Flora.WILLOW if damp.call(q) else Flora.LIME][leaves.randi() % 4], Vector3(q.x, g.x - 0.12, q.y), high, leaves.randf_range(6.4, 9.2) * (1.0 if sort == 6 else 0.7), leaves)
 				continue
 			var tall := 7.6 * leaves.randf_range(0.9, 1.55) * ([1.0, 1.0, 1.35, 1.35, 2.3, 1.0, 1.0, 1.0, 1.1][sort] as float)
 			var what := Flora.of_garden(leaves.randf())
 			if sort == 4: what = Flora.WILLOW
 			elif sort == 5: what = Flora.LIME          # rows set by hand
-			elif sort in [2, 3]: what = Flora.of_city(0, tall, tall * 0.7, p, wet)
+			elif sort in [2, 3]: what = Flora.of_city(0, tall, tall * 0.7, p, damp.call(q))
 			elif what in [Flora.FRUIT, Flora.BALL]: tall *= 0.6
 			Flora.put(out.trees, what, Vector3(q.x, g.x - 0.12, q.y), tall, tall * leaves.randf_range(0.62, 0.86), leaves)
 	for i in 140:                  # woods, and here and there a garden tree
