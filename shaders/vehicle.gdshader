@@ -21,6 +21,7 @@ varying vec3 eye;
 varying flat vec3 coat;
 varying vec3 side;
 varying flat int stuff;
+varying flat float dyed;        // 1: a boat with a coloured hull
 
 float hash(vec2 p) { p = mod(p, 1024.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float vn(vec2 p) {
@@ -31,6 +32,7 @@ vec3 linear(vec3 c) { return pow(c, vec3(1.55)); }      // a little lighter than
 void vertex() {
 	stuff = int(UV.x + 0.5);
 	coat = linear(INSTANCE_CUSTOM.rgb + paint);
+	dyed = step(0.25, fract(INSTANCE_CUSTOM.a));
 	if (UV2.x != 0.0 && roll != 0.0) {
 		vec2 q = VERTEX.yz - UV2;
 		vec2 t = vec2(cos(roll), sin(roll));
@@ -55,12 +57,13 @@ void fragment() {
 	float dark = smoothstep(0.1, 0.6, lamps);
 	bool clean = false;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	if (stuff >= 14) c *= dyed == (stuff == 14 ? 1.0 : 0.0) ? coat : vec3(1.0);
 	if (stuff == 0) {          // three tones on the paint: what leans over the road, the sides, what looks at the sky
 		c *= coat;
 		c *= 0.80 + 0.13 * smoothstep(-0.03, 0.0, up) + 0.07 * smoothstep(0.30, 0.33, up);
 		c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
 	}
-	else if (stuff == 1) c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
+	else if (stuff == 1 || stuff >= 14) c = mix(c, haze_paint.rgb, 0.12 * smoothstep(0.80, 0.83, up));
 	else if (stuff == 2 || stuff == 6 || stuff == 13) {      // glass: two slanting bands of sky that glide along as one passes
 		vec3 to = normalize(eye - local);
 		float s = local.z * 0.55 + local.y * 0.75 + local.x * 0.35 + to.z * 0.9;

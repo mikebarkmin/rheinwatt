@@ -803,7 +803,7 @@ static func show(node: Node3D, data: Dictionary) -> void:
 			Vehicles.show(node, shore.items.car)
 			continue
 		if what in SHIPS:
-			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 90.0, KINDS[what][0])
+			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 70.0, KINDS[what][0])
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
