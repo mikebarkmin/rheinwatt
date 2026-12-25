@@ -472,6 +472,7 @@ const SIGHTS := {
 	osterath_mill = ["Osterather Windmühle"], lauvenburg = ["Lauvenburg"],
 	auferstehung = ["Auferstehungskirche"], eko_haus = ["EKO-Haus", "Haus der Japanischen Kultur"], brueckenschloss = ["Brückenschlösschen"],
 	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"],
+	boehler_tower = ["Wasserturm Böhler", "Böhler-Stahlwerk"], myriameterstein = ["Myriameterstein"],
 }
 
 

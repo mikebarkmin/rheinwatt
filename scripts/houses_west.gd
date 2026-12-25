@@ -6,6 +6,9 @@ const K := Houses.Trait.KNOWN
 const BRICK := Houses.Trait.KNOWN | Houses.Trait.BRICK
 const L := Houses.Look
 
+## The halls of the former steelworks of Böhler: red brick, high windows of steel, bands of pale concrete, after photographs.
+const STEELWORKS := [50378050570939, 214118622773853, 112094192103347, 227607952270034, 101549772086017, 279337600722752, 248752775362801, 100503099666129, 255955326439014, 244543780468067, 254957830278909, 159276818378707, 76929356222940, 164194183310564, 254293657060621, 14179983995502]
+
 const BY_HAND := {
 	# vicarage and parish rooms of the Auferstehungskirche: the church's clinker and green tiles
 	87732488623876: [L.GRAND, "62494a", "d9ccb2", BRICK | Houses.Trait.DORMERS, "5b9b72", 2],

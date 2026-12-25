@@ -205,6 +205,8 @@ static func facts() -> Dictionary:
 			for id: int in table:
 				var f: Array = table[id]
 				_facts[id] = [f[0], Color(f[1]), Color(f[2]), f[3], Color(f[4]), f[5] if f.size() > 5 else 0, 0, 0.0, 0.0]
+		for id: int in HousesWest.STEELWORKS:
+			_facts[id] = [Look.WORKS, Color("9d5240").darkened(pick(id, 9, 5) * 0.03), Color("d8d2c4"), Trait.KNOWN | Trait.BRICK | Trait.ARCHED, Color("b9bcbf"), 0, 0, 0.0, 0.0]
 		if FileAccess.file_exists(LOOKS):
 			var b := FileAccess.get_file_as_bytes(LOOKS)
 			var n := b.decode_u32(4) if b.size() > 8 and b.slice(0, 4).get_string_from_ascii() == "LOOK" else 0
@@ -212,6 +214,9 @@ static func facts() -> Dictionary:
 				_look_ids = b.slice(8, 8 + n * 8).to_int64_array()
 				_look_hosts = b.slice(8 + n * 8, 8 + n * 12).to_int32_array()
 				_looks = b.slice(8 + n * 12)
+				for id: int in HousesWest.STEELWORKS:
+					var i := _look_ids.bsearch(id)
+					if i < n and _look_ids[i] == id: _looks[i] = 0
 		_read = true
 	var out := _facts
 	_lock.unlock()

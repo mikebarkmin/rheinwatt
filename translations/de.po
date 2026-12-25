@@ -882,6 +882,18 @@ msgstr "Philippuskirche"
 msgid "Heerdt water tower"
 msgstr "Heerdter Wasserturm"
 
+msgid "Areal Böhler"
+msgstr "Areal Böhler"
+
+msgid "Water tower of the Böhler works, where steel was made from 1915. Fairs and concerts fill the halls today."
+msgstr "Wasserturm der Böhler-Werke, in denen ab 1915 Stahl entstand. Heute füllen Messen und Konzerte die Hallen."
+
+msgid "One of the stones that stood along the Rhine every ten kilometres. This one tells: 580 km from Basel."
+msgstr "Einer der Steine, die alle zehn Kilometer am Rhein standen. Dieser sagt: 580 km ab Basel."
+
+msgid "Myriameter stone"
+msgstr "Myriameterstein"
+
 msgid "Harbour pavilion"
 msgstr "Hafenpavillon"
 

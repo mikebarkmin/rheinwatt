@@ -11,6 +11,8 @@ class_name LandmarksWest extends RefCounted
 ##   brueckenschloss   mesh and photos. Sides away from the river plainer than they are.
 ##   philippus         mesh and a photo.     maria_hilfe   mesh with its photo textures.
 ##   heerdt_water_tower   mesh and photos.
+##   boehler_tower, boehler_bunker, boehler_chimney   plans and heights from the survey, looks from photos; height of the storeys estimated.
+##   myriameterstein   photos, size estimated.
 ##   prinzenpark       places and size of the two basins from the aerial photo, flags and ball of water after descriptions, their size estimated.
 
 const SITES := {
@@ -20,6 +22,10 @@ const SITES := {
 	philippus = {at = [51.24075, 6.72855], base = 34.3, far = true, reach = 38.0, tall = 41.2},
 	maria_hilfe = {at = [51.24538, 6.72303], base = 34.95, far = false, reach = 27.0, tall = 20.4},
 	heerdt_water_tower = {at = [51.225654, 6.708989], base = 36.1, far = true, reach = 8.0, tall = 28.6},
+	boehler_tower = {at = [51.245242, 6.713172], base = 34.15, far = true, reach = 7.5, tall = 37.6},
+	boehler_bunker = {at = [51.245561, 6.714142], base = 34.15, far = true, reach = 33.0, tall = 27.0},
+	boehler_chimney = {at = [51.244514, 6.714568], base = 34.2, far = true, reach = 3.4, tall = 81.6},
+	myriameterstein = {bare = true, at = [51.252306, 6.751535], base = 34.5, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
 	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
 }
 
@@ -29,6 +35,10 @@ const PLAN := {
 		bell = [-33.8, 13.0, -25.6, 13.0, -25.6, 22.5, -33.8, 22.5], school = [21.0, 21.4, 39.4, 21.4, 39.4, 54.0, 21.0, 54.0], gate = [6.4, 41.3, 11.4, 41.3, 11.4, 46.8, 6.4, 46.8]},
 	philippus = {tent = [1.8, 1.3, 22.3, 0.6, 32.8, 18.4, 12.5, 19.1], tower = [12.7, -15.2, 14.9, -19.5, 19.1, -17.4, 16.9, -13.1]},
 	maria_hilfe = {church = [-22.5, -12.4, -15.6, -11.6, 15.2, -6.7, 21.8, -0.4, 22.9, 4.0, 21.4, 10.4, 12.8, 15.9, -18.2, 14.1, -25.4, 13.6]},
+	boehler_tower = {tower = [5.7, -0.35, 0.3, 5.65, -5.7, 0.35, -0.3, -5.65], porch = [5.0, 0.4, 6.8, 2.0, 2.7, 6.7, 0.9, 5.1]},
+	boehler_bunker = {wing = [-32.1, -22.1, -23.0, -31.8, 1.3, -11.0, -8.8, -0.6], porch = [1.3, -11.0, 5.0, -7.9, 8.7, 0.8, 10.6, 4.1, 5.3, 10.1, 1.4, 6.6, -4.0, 5.0, -8.8, -0.6],
+		cone = [6.8, 0.0, 4.8, 4.8, 0.0, 6.8, -4.8, 4.8, -6.8, 0.0, -4.8, -4.8, 0.0, -6.8, 4.8, -4.8]},
+	boehler_chimney = {shaft = [3.1, 0.0, 0.0, 3.1, -3.1, 0.0, 0.0, -3.1]},
 	heerdt_water_tower = {tower = [-0.7, -7.1, 5.5, -4.6, 1.5, 7.1, -5.0, 4.6]},
 }
 
@@ -660,3 +670,113 @@ static func _prinzenpark(k: Landmarks.Kit) -> void:
 		k.bar(m + d * 0.2, m + d * 1.35, 0.025, 0.025, foam, false, 0.02, 0.02)
 		k.bar(m + d * 1.31, m + d * 1.41, 0.13, 0.13, Color.WHITE, false, 0.09, 0.09)
 	k.turned(c, [[2.1, 0.345], [1.7, 0.39, foam], [0.4, 0.4, foam]], 14)
+
+
+# ---------------------------------------------------------------- the former steelworks of Böhler
+
+## The water tower between the halls: red brick, white steps on its shoulders, an eight-sided top with four clocks.
+static func _boehler_tower(k: Landmarks.Kit) -> void:
+	var brick := Color("9b4f3e")
+	var pale := Color("efebe1")
+	var grey := Color("8f9298")
+	var d := Vector2(-0.669, 0.743)       # along the front
+	var o := Vector2(0.743, 0.669)        # towards the door
+	k.box(Vector2.ZERO, d, 3.85, 3.85, -0.6, 27.2, brick)
+	k.box(Vector2.ZERO, d, 4.0, 4.0, -0.6, 2.4, grey)
+	for e: Vector2 in Landmarks._rect(Vector2.ZERO, d, 3.35, 3.35):      # broad edges that stand forward, white steps on top
+		k.box(e, d, 0.72, 0.72, 2.0, 25.6, brick)
+		k.box(e, d, 0.76, 0.76, 25.6, 28.4, pale)
+		k.box(e * 0.93, d, 0.7, 0.7, 28.4, 29.4, pale)
+		k.box(e * 0.85, d, 0.62, 0.62, 29.4, 30.3, pale)
+	k.box(Vector2.ZERO, d, 3.9, 3.9, 27.0, 28.0, pale)
+	var turn := d.angle() + PI / 8
+	k.turned(Vector2.ZERO, [[3.95, 28.0], [3.95, 30.3, brick], [4.02, 30.3, pale], [4.02, 31.0, pale], [3.85, 31.0, pale], [3.85, 35.4, brick],
+		[4.0, 35.4, pale], [4.0, 35.7, pale], [3.7, 35.7, pale], [3.7, 36.3, PANE], [4.2, 36.35, SLATE], [4.2, 36.6, SLATE], [0.05, 37.6, SLATE]], 8, Callable(), turn)
+	for i in 4:
+		var f := o.rotated(i * PI / 2)
+		var x := Vector2(-f.y, f.x)
+		k.clock(_v(f * 3.52, 33.2), f, 1.25)
+		if not k.fine: continue
+		for y: float in [13.2, 17.6, 22.0]:
+			for n in 3: _win(k, _v(f * 3.85 + x * (n - 1) * 1.15, y), f, 0.85, 2.6 if y < 20.0 else 1.6, 2, pale)
+			k.box(f * 3.9, x, 1.8, 0.12, y - 0.25, y, pale, false)
+	var c := o * 4.9                       # the house before it, with a gable
+	k.box(c, d, 3.1, 1.75, -0.6, 7.2, brick)
+	k.box(c, d, 3.2, 1.85, -0.6, 1.9, grey)
+	k.box(c, d, 3.3, 1.95, 7.2, 7.6, pale)
+	var tip := _v(o * 6.95, 9.4)
+	var back := _v(o * 3.6, 9.4)
+	for e: float in [-1.0, 1.0]:
+		var low := _v(o * 6.95 + d * e * 3.5, 7.55)
+		var far := _v(o * 3.6 + d * e * 3.5, 7.55)
+		_face(k, low, tip, back, far, _v(d * e, 1.0), Color("b5573c"))
+	var l := _v(o * 6.8 + d * 3.3, 7.6)
+	var r := _v(o * 6.8 - d * 3.3, 7.6)
+	k.tri(l, r, tip - _v(o * 0.15, 0.1), pale)
+	for n in 3: _win(k, _v(o * 6.65 + d * (n - 1) * 1.75, 4.1), o, 1.2, 2.3, 2, pale)
+	k.sign_(_v(o * 6.75, 0.0), o, 1.2, 2.7, pale, false, 0.12)
+	k.sign_(_v(o * 6.75, 0.15), o, 0.9, 2.3, PANE, false, 0.2, false)
+
+
+## The air-raid shelter of the works from the war: a pointed cone of concrete with room for hundreds on winding ramps. A listed building.
+static func _boehler_bunker(k: Landmarks.Kit) -> void:
+	var stone := Color("e4e3df")
+	var dark := Color("585d68")
+	var steps := [[7.2, -0.5], [7.2, 0.5, stone.darkened(0.1)], [6.75, 1.5, stone], [6.65, 1.5, dark], [6.65, 2.0, dark], [6.7, 2.0, stone], [6.55, 2.8, stone]]
+	var ring := [[6.45, 5.0], [6.3, 7.5], [6.1, 10.0], [5.8, 12.4], [5.4, 14.8], [4.9, 17.1], [4.35, 19.0], [3.75, 20.6]]
+	for e: Array in ring:                  # poured in rings, whose joints show
+		steps.append([e[0], e[1], stone])
+		steps.append([e[0] - 0.05, e[1] + 0.09, stone.darkened(0.16)])
+	steps.append_array([[3.75, 20.72, stone.darkened(0.2)], [2.35, 23.4, stone.lightened(0.2)], [1.05, 25.6, stone.lightened(0.2)], [0.02, 27.0, stone.lightened(0.2)]])
+	k.turned(Vector2.ZERO, steps, 32 if k.fine else 8)
+	var brick := Color("9b4f3e")           # the brick house behind, with high windows, and a low one around the foot
+	var pale := Color("d8d2c4")
+	var wing := Landmarks._points(PLAN.boehler_bunker.wing)
+	var low := Landmarks._points(PLAN.boehler_bunker.porch)
+	k.prism(wing, -0.6, 15.2, {wall = brick, glass = Color("53688a"), h = 12.2, foot = 1.8, top = 1.2, bay = 4.2, gap = 0.34, up = 0.04, base = brick.darkened(0.15)}, Color("b4b6b8"))
+	k.prism(wing, 15.2, 15.9, {wall = pale}, Color("b4b6b8"))
+	k.prism(low, -0.6, 3.3, {wall = brick, glass = PANE, h = 2.0, foot = 1.6, top = 0.3, bay = 1.5, gap = 0.16, up = 0.02, base = brick.darkened(0.1)}, Color("a9acae"))
+	k.prism(low, 3.3, 3.7, {wall = pale}, Color("a9acae"))
+	if not k.fine: return
+	for y: float in [5.6, 9.2]:            # floors behind the high windows
+		for e: Array in [[0, 1], [1, 2], [3, 0]]:
+			var a := wing[e[0]]
+			var b := wing[e[1]]
+			var t := (b - a).normalized()
+			k.box((a + b) / 2.0, t, a.distance_to(b) / 2.0, 0.07, y, y + 0.35, brick.darkened(0.1), false)
+	for i in 4:                            # slots for air, one above the other
+		var y: float = [6.0, 10.8, 15.6, 18.0][i]
+		for a: float in [0.9, 3.6]:
+			var f := Vector2.from_angle(a)
+			k.sign_(_v(f * [6.33, 5.97, 5.17, 4.55][i], y), f, 0.45, 0.6, dark, false, 0.12)
+	var f := Vector2(0.75, 0.66)
+	k.sign_(_v(f * 9.55, 0.0), f, 1.6, 2.4, dark, false, 0.12)
+
+
+## The chimney of the boiler house, the tallest thing for miles.
+static func _boehler_chimney(k: Landmarks.Kit) -> void:
+	var brick := Color("8e4a3b")
+	var steps := [[3.3, -0.5], [3.3, 3.0, brick.darkened(0.15)], [3.05, 3.2, brick.darkened(0.15)]]
+	for i in 12:                           # iron hoops
+		var y := 3.2 + (i + 1) * 6.1
+		var r := lerpf(3.05, 1.95, (y - 3.2) / 78.0)
+		steps.append_array([[r, y, brick], [r + 0.07, y, Color("4d4a50")], [r + 0.07, y + 0.25, Color("4d4a50")], [r, y + 0.25, brick]])
+	steps.append_array([[2.0, 79.4, brick], [2.35, 79.9, brick.darkened(0.2)], [2.35, 81.2, brick.darkened(0.2)], [2.1, 81.6, brick.darkened(0.3)], [1.5, 81.6, brick.darkened(0.3)], [1.4, 80.6, Color("2a2a30")], [0.02, 80.6, Color("2a2a30")]])
+	k.turned(Vector2.ZERO, steps, 18)
+
+
+# ---------------------------------------------------------------- by the Rhine
+
+## Myriameter stone 58: one of the stones that stood every ten kilometres from Basel to Rotterdam.
+static func _myriameterstein(k: Landmarks.Kit) -> void:
+	var stone := Color("a9a596")
+	var moss := Color("8b9270")
+	var d := Vector2.from_angle(0.75)
+	k.skin(Landmarks._rect(Vector2.ZERO, d, 0.47, 0.47), -0.4, Landmarks._rect(Vector2.ZERO, d, 0.45, 0.45), 0.22, stone.darkened(0.12))
+	k.skin(Landmarks._rect(Vector2.ZERO, d, 0.45, 0.45), 0.22, Landmarks._rect(Vector2.ZERO, d, 0.36, 0.36), 0.32, stone)
+	k.skin(Landmarks._rect(Vector2.ZERO, d, 0.36, 0.36), 0.32, Landmarks._rect(Vector2.ZERO, d, 0.37, 0.37), 1.05, stone)
+	k.peak(Landmarks._rect(Vector2.ZERO, d, 0.37, 0.37), 1.05, Vector3(0, 1.25, 0), moss)
+	for i in 4:                            # lines of writing cut into every side
+		var f := d.rotated(i * PI / 2)
+		for n in 4:
+			k.sign_(_v(f * 0.365, 0.88 - n * 0.13), f, [0.34, 0.5, 0.42, 0.56][(n + i) % 4], 0.028, stone.darkened(0.4), false, 0.012, false)

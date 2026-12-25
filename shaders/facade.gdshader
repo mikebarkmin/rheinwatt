@@ -215,6 +215,7 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 	else if (style == 23) { pitch = 4.4; hw = 1.2; lo = 0.9; hi = sh - 0.7; arch = 1; bars = 0.6; frame = trim; rim = 0.16; curtains = 0.0; }
 	else if (style == 24) { pitch = 3.2; hw = 0.85; lo = 0.5; hi = sh - 0.7; bars = 0.85; frame = vec3(0.32, 0.31, 0.30); curtains = 0.0; }
 
+	if (style == 17 && brick && has(traits, 8)) { hw = 1.75; lo = clamp(wall.y * 0.3, 1.5, 3.6); hi = max(lo + 1.0, wall.y - 1.7); bars = 0.58; rim = 0.12; frame = vec3(0.36, 0.40, 0.44); }     // old works: high windows of steel
 	float n = count.x > 0.5 ? count.x : max(1.0, floor((wall.x - 0.6) / pitch));
 	pitch = wall.x / n;
 	if (count.y > 0.5 && style != 18) {                  // measured
@@ -243,6 +244,10 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 	vec3 tint = vec3(0.36, 0.48, 0.66);
 
 	// bands and joints
+	if (style == 17 && brick && has(traits, 8)) {        // concrete under the eaves and over the windows
+		float down = wall.y - uv.y;
+		c = mix(c, trim, 0.9 * max(line(down - 0.35, 0.35, w.y), line(uv.y - hi - 0.22, 0.16, w.y)));
+	}
 	if (style == 11) {
 		bool ashlar = has(traits, 128) || tone == 1 || tone == 2;
 		if (ground_floor && !brick || ashlar && !timber) {

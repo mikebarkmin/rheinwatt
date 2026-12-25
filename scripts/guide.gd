@@ -11,6 +11,8 @@ const FACTS := {
 	"lambertus": "The spire is twisted: after the fire of 1815, it is said, the new timber was too wet.",
 	"rathaus": "Elector Jan Wellem has been riding in front of it since 1711.",
 	"tonhalle": "Built in 1926 as a planetarium, a concert hall since 1978.",
+	"boehler_tower": "Water tower of the Böhler works, where steel was made from 1915. Fairs and concerts fill the halls today.",
+	"myriameterstein": "One of the stones that stood along the Rhine every ten kilometres. This one tells: 580 km from Basel.",
 	"dreischeibenhaus": "Three thin slabs side by side, 94 m tall, finished in 1960.",
 	"schauspielhaus": "The theatre with the curved white walls opened in 1970.",
 	"koe_bogen": "Daniel Libeskind cut gardens into the white fronts of these two houses.",
