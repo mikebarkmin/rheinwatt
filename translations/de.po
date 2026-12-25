@@ -3189,6 +3189,12 @@ msgstr "Rheinterrasse"
 msgid "Built by the Rhine for the great exhibition of 1926, like the Tonhalle."
 msgstr "Für die große Ausstellung von 1926 am Rhein gebaut, wie die Tonhalle."
 
+msgid "Aquazoo"
+msgstr "Aquazoo"
+
+msgid "Aquarium, zoo and natural history museum in one, under pyramids of glass since 1987."
+msgstr "Aquarium, Zoo und Naturkundemuseum in einem, seit 1987 unter Pyramiden aus Glas."
+
 msgid "Built in 1926 as a planetarium, a concert hall since 1978."
 msgstr "1926 als Planetarium gebaut, seit 1978 ein Konzerthaus."
 

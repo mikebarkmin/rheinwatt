@@ -8,7 +8,7 @@ const LEVELS := [5, 10, 25, 50, 75, 100]
 ## landmark in scripts/landmarks.gd -> its name
 const STAMPS := {
 	"rheinturm": "Rheinturm", "zollhof": "Gehry buildings", "stadttor": "Stadttor", "landtag": "Landtag", "schlossturm": "Schlossturm", "lambertus": "St. Lambertus",
-	"rathaus": "Rathaus", "tonhalle": "Tonhalle", "rheinterrasse": "Rheinterrasse", "dreischeibenhaus": "Dreischeibenhaus", "schauspielhaus": "Schauspielhaus", "koe_bogen": "Kö-Bogen",
+	"rathaus": "Rathaus", "tonhalle": "Tonhalle", "rheinterrasse": "Rheinterrasse", "aquazoo": "Aquazoo", "dreischeibenhaus": "Dreischeibenhaus", "schauspielhaus": "Schauspielhaus", "koe_bogen": "Kö-Bogen",
 	"johanneskirche": "Johanneskirche", "marx_haus": "Wilhelm-Marx-Haus", "hauptbahnhof": "Hauptbahnhof", "arena": "Arena", "airport_tower": "Airport tower",
 	"antonius": "St. Antonius", "mauritius": "St. Mauritius", "buederich_tower": "Old tower of Büderich", "haus_meer": "Haus Meer", "teloy_muehle": "Teloy-Mühle",
 	"quirinus": "St. Quirin, Neuss", "victoria": "Victoria-Turm", "arag": "ARAG tower", "sky_office": "Sky Office", "mannesmann": "Mannesmann tower",
