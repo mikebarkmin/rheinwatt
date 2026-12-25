@@ -153,7 +153,7 @@ static func family(which: String) -> String:
 
 
 static func name_of(which: String) -> String:
-	if which.begins_with("tour-"): return Tours.EFFORTS[which.substr(5)][0] + " ride"
+	if which.begins_with("tour-"): return Tours.EFFORTS[which.substr(5)][0] + " ride" if Tours.EFFORTS.has(which.substr(5)) else ""
 	var e := entry(which)
 	return e[0].get_slice(" · ", 0) if not e.is_empty() else ""
 

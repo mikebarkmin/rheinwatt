@@ -16,8 +16,10 @@ func _run() -> void:
 	_files()
 	_logbook()
 	_recorder()
+	_summer()
 	_gpx()
 	_sensors()
+	_long()
 	await _game()
 	print("OK" if failed == 0 else "%d FAILED" % failed)
 	quit(1 if failed else 0)
@@ -81,7 +83,31 @@ func _recorder() -> void:
 	for text: String in ["", "{", "[1, 2]", "{\"began\": 3}"]:
 		_spoil(Recorder.UNFINISHED + "/about.txt", text.to_utf8_buffer())
 		_check(Recorder.left_over() == {}, "a damaged unfinished ride is left alone: “%s”" % text)
+	var about := {began = 1, name = "x", rider = "Eva", route = "r", km = 5, effort = "", distance = 1.0, place = "", metres = 1.0, seconds = 90.0, plan = "", index = 0, gone = 0.0, elapsed = 0.0, hit = 0.0, ease = 1.0, turned = 0, drinks = 0}
+	_spoil(Recorder.UNFINISHED + "/about.txt", var_to_str(about).to_utf8_buffer())
+	var whole := Recorder.left_over() == about
+	about.seconds = "long"
+	_spoil(Recorder.UNFINISHED + "/about.txt", var_to_str(about).to_utf8_buffer())
+	_check(whole and Recorder.left_over() == {}, "and one with a word for a number")
 	Recorder.forget()
+
+
+## The clocks change twice a year; a file only knows the time on the wall.
+func _summer() -> void:
+	DirAccess.make_dir_recursive_absolute("user://rides")
+	var file := "2026-07-01T18-30-05.csv"
+	_spoil("user://rides/" + file, "x".to_utf8_buffer())
+	var here := Logbook.when_of(file)
+	for off: int in [3600, -3600]:
+		var b := Logbook.new()
+		b.open("Summer")
+		b.rides = [{when = here + off, seconds = 100}]
+		b.save()
+		_check(not file in Logbook.nameless() and Logbook.file_for(b.rides[0]) == file, "a ride from the other half of the year is not offered a second time (%+d h)" % (off / 3600))
+	var t := Logbook.wall_clock({when = here + 3600, file = file})
+	_check(t.hour == 18 and t.minute == 30 and t.day == 1, "and keeps its time of day")
+	DirAccess.remove_absolute("user://rides/" + file)
+	DirAccess.remove_absolute(Logbook.file_of("Summer"))
 
 
 func _gpx() -> void:
@@ -119,7 +145,30 @@ func _sensors() -> void:
 	var second := s._again_at - s._now()
 	for i in 10: s._lose("gone")
 	_check(first > 2.0 and second > first * 1.8 and s._again_at - s._now() <= 60.5 and s.status.b == "gone", "a bridge that ends is started again, less and less often")
+	s._pending = true
+	var told := []
+	s.scan_complete.connect(func(_found: Array, why: String) -> void: told.append(why))
+	s._pid = OS.get_process_id()
+	s._heard = true
+	s._last_heard = -100.0
+	s._udp.bind(0, "127.0.0.1")
+	s._receive()
+	_check(told.size() == 1 and not s._pending, "a search ends when the bridge hangs: %s" % [told])
 	s.free()
+
+
+## Ten hours through the city: planning the way must not get slower and slower.
+func _long() -> void:
+	var net := Streets.shared()
+	if net == null: return
+	var r := Roam.new(net, net.start_near(Streets.project(51.2383, 6.7322)))
+	var most := 0
+	var d := 0.0
+	while d < 300000.0:
+		d += 40.0
+		r.plan(d)
+		most = maxi(most, r.junctions.size())
+	_check(most < 60 and r.length > d + 500.0 and r.at(d).is_finite() and not r.next_junction(d - 100.0).is_empty(), "300 km without an end: at most %d junctions are kept" % most)
 
 
 func _game() -> void:
@@ -166,6 +215,22 @@ func _game() -> void:
 	_check(main.last.route == "res://routes/rolling_hills.gpx" and not main.ui.again_button.visible, "the last ride is known")
 	main.set_effort("steady")
 	_check(main.ui.again_button.visible, "with another choice it is offered: " + main.ui.again_button.text.replace("\n", " | "))
+	main.take_picture()
+	RenderingServer.frame_post_draw.emit()    # nothing is drawn here
+	main.take_picture()
+	for i in 2: RenderingServer.frame_post_draw.emit()
+	_check(main.ui.visible and not main._picturing, "two pictures at once do not lose the display")
+	main.ui.rider_name.text = " Tom [2] "
+	main._add_profile()
+	_check(main.profiles[-1].name == "Tom (2)", "brackets in a name do not end up in the settings files")
+	var good := {name = "Ida", zones = {power = [1, 2, 3, 4], heart = [5, 6, 7, 8]}, last = {route = "roam", from = "", km = 0, effort = "", workout = ""}}
+	main.profiles.append(good)
+	main.ui.riders.add_item("Ida")
+	main._switch_profile(main.profiles.size() - 1)
+	var kept: bool = main.ui.zones.power == [1, 2, 3, 4] and main.last.route == "roam"
+	main.profiles[-1] = {name = "Ida", zones = {power = 7, heart = [5, 6, 7, 8]}, last = {route = 4, from = "", km = "x", effort = "", workout = ""}}
+	main._apply_profile(main.profiles.size() - 1)
+	_check(kept and main.ui.zones.power == UI.DEFAULT_ZONES.power and main.last.is_empty(), "zones and a last ride that make no sense are left out")
 	main.queue_free()
 	await process_frame
 

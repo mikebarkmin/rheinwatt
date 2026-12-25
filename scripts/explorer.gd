@@ -76,11 +76,11 @@ func open(rider: String) -> void:
 	var data: Variant = f.get_var() if f else null
 	if f and data is not Dictionary: data = Keep.data(file_of(rider))      # damaged: the version before
 	if data is Dictionary:
-		var list: PackedInt32Array = data.get("ridden", PackedInt32Array())
-		for i in range(0, list.size(), 2): ridden[Vector2i(list[i], list[i + 1])] = true
-		metres = data.get("metres", {})
-		stamps = data.get("stamps", {})
-		secrets = data.get("secrets", {})
+		var list: PackedInt32Array = Keep.fit(data.get("ridden"), PackedInt32Array())
+		for i in range(0, list.size() - 1, 2): ridden[Vector2i(list[i], list[i + 1])] = true
+		metres = Keep.fit(data.get("metres"), {})
+		stamps = Keep.fit(data.get("stamps"), {})
+		secrets = Keep.fit(data.get("secrets"), {})
 	reset()
 
 

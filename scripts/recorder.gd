@@ -88,7 +88,12 @@ static func forget() -> void:
 static func left_over() -> Dictionary:
 	if not FileAccess.file_exists(UNFINISHED + "/about.txt") or not FileAccess.file_exists(UNFINISHED + "/ride.csv"): return {}
 	var about: Variant = str_to_var(FileAccess.get_file_as_string(UNFINISHED + "/about.txt"))
-	return about if about is Dictionary and about.has_all(["began", "name", "rider", "route", "km", "effort", "distance", "place", "metres", "seconds", "plan", "index"]) else {}
+	if about is not Dictionary: return {}
+	const NEEDED := {began = 0, name = "", rider = "", route = "", km = 0, effort = "", distance = 0.0, place = "", metres = 0.0, seconds = 0.0, plan = "", index = 0, gone = 0.0, elapsed = 0.0, hit = 0.0, ease = 1.0, turned = 0, drinks = 0}
+	for k: String in NEEDED:
+		if (about.get(k) is not String) if NEEDED[k] is String else (about.get(k) is not int and about.get(k) is not float): return {}
+		about[k] = Keep.fit(about[k], NEEDED[k])
+	return about
 
 
 ## The recorder of that ride, ready to go on.

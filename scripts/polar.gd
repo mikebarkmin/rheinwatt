@@ -37,12 +37,12 @@ func open(rider: String) -> void:
 	_door.stop()
 	who = rider
 	_file.load(FILE)
-	client = _file.get_value(who, "client", "")
-	_secret = _file.get_value(who, "secret", "")
-	_token = _file.get_value(who, "token", "")
-	_user = _file.get_value(who, "user", "")
-	night = _file.get_value(who, "night", {})
-	synced = _file.get_value(who, "synced", 0)
+	client = Keep.value(_file, who, "client", "")
+	_secret = Keep.value(_file, who, "secret", "")
+	_token = Keep.value(_file, who, "token", "")
+	_user = Keep.value(_file, who, "user", "")
+	night = Keep.value(_file, who, "night", {})
+	synced = Keep.value(_file, who, "synced", 0)
 	_say("Connected" if connected() else "Not connected")
 
 

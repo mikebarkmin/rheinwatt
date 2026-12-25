@@ -271,13 +271,23 @@ static func file_for(ride: Dictionary) -> String:
 	if ride.has("sport"): return ""
 	if ride.has("file") and FileAccess.file_exists("user://rides/" + ride.file): return ride.file
 	if DirAccess.dir_exists_absolute("user://rides"):
-		for f in DirAccess.get_files_at("user://rides"): if f.get_extension() == "csv" and absi(when_of(f) - int(ride.when)) <= 2: return f
+		for off: int in [0, 3600]:          # first the exact time; an hour off is a ride from the other half of the year, see when_of()
+			for f in DirAccess.get_files_at("user://rides"): if f.get_extension() == "csv" and absi(absi(when_of(f) - int(ride.when)) - off) <= 2: return f
 	return ""
+
+
+## When a ride began on the clock on the wall. Its file knows; otherwise as if summer or winter time had been the same as now.
+static func wall_clock(ride: Dictionary) -> Dictionary:
+	var file: String = str(ride.get("file", "")).get_basename()
+	if file.match("????-??-??T??-??-??*"):
+		var t := Time.get_datetime_dict_from_datetime_string(file.left(10) + "T" + file.substr(11, 8).replace("-", ":"), false)
+		if not t.is_empty() and t.year > 2000: return t
+	return Time.get_datetime_dict_from_unix_time(int(ride.when) + int(Time.get_time_zone_from_system().bias) * 60)
 
 
 # --- rides from before there was a logbook
 
-## The CSV files that nobody's logbook knows yet.
+## The CSV files that nobody's logbook knows yet. A file only tells the time on the wall, which is an hour off in the other half of the year.
 static func nameless() -> PackedStringArray:
 	var known := {}
 	for f in DirAccess.get_files_at(FOLDER) if DirAccess.dir_exists_absolute(FOLDER) else PackedStringArray():
@@ -285,10 +295,11 @@ static func nameless() -> PackedStringArray:
 		var book: Variant = Keep.data(FOLDER + "/" + f).get("rides")
 		if book is Array:
 			for r: Dictionary in book.filter(_whole):
-				for k in range(-2, 3): known[int(r.when) + k] = true
+				known[str(r.get("file", ""))] = true
+				for off: int in [-3600, 0, 3600]: for k in range(-2, 3): known[int(r.when) + off + k] = true
 	var out := PackedStringArray()
 	for f in DirAccess.get_files_at("user://rides") if DirAccess.dir_exists_absolute("user://rides") else PackedStringArray():
-		if f.get_extension() == "csv" and not known.has(when_of(f)): out.append(f)
+		if f.get_extension() == "csv" and not known.has(f) and not known.has(when_of(f)): out.append(f)
 	return out
 
 

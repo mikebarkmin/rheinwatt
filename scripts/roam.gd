@@ -62,6 +62,7 @@ func plan(d: float) -> void:
 	if _raw.size() * STEP >= d + AHEAD - 100.0:
 		return
 	var had := _raw.size()
+	while not junctions.is_empty() and junctions[0].arc < d - 200.0: junctions.pop_front()      # hours of them would be looked through again and again
 	while _sure() < d + AHEAD:
 		_extend()
 	_sample(had)

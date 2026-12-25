@@ -84,6 +84,7 @@ var patient := false               # routes load bit by bit behind a curtain, so
 var loading := false
 var busy := false                  # about to load
 var eager := false                 # the ride begins as soon as the route is there
+var _picturing := false
 var fresh_route := false           # nobody has ridden on it yet
 var last := {}                     # the rider's last ride, to do it once more
 var efforts := {}                 # window -> [best before this ride, best of this ride, second of it, told]
@@ -776,6 +777,8 @@ func _keep_picture() -> void:
 
 ## A picture of what is seen now, without the display.
 func take_picture() -> void:
+	if _picturing: return                 # pressed twice: the second would remember a hidden display
+	_picturing = true
 	var shown := ui.visible
 	ui.visible = false
 	fly.show_display(false)
@@ -783,6 +786,7 @@ func take_picture() -> void:
 	var picture := get_viewport().get_texture().get_image()
 	ui.visible = shown
 	fly.show_display(state == State.FLY)
+	_picturing = false
 	if picture == null or picture.is_empty(): return
 	album.save(picture, "picture " + Time.get_datetime_string_from_system().replace(":", "-"))
 	sound.play("beep", 0.4)
@@ -1651,7 +1655,7 @@ func _hill_watts(grade: float) -> int:
 
 
 func _add_profile() -> void:
-	var title := ui.rider_name.text.strip_edges()
+	var title := ui.rider_name.text.replace("[", "(").replace("]", ")").strip_edges()      # settings files put names in brackets
 	if title.is_empty():
 		ui.rider_name.grab_focus()
 		return
@@ -1684,7 +1688,7 @@ func _apply_profile(index: int) -> void:
 	var data: Dictionary = profiles[index]
 	for k: String in ["ftp", "weight", "pulse_limit", "sim_power"]: if data.has(k) and data[k] is not float and data[k] is not int: data.erase(k)
 	for k: String in ["devices", "sources", "zones", "outfit", "last"]: if data.has(k) and data[k] is not Dictionary: data.erase(k)
-	if data.has("zones") and not data.zones.has_all(UI.DEFAULT_ZONES.keys()): data.erase("zones")
+	if data.has("zones") and not _good_zones(data.zones): data.erase("zones")
 	if data.has("sources"): data.sources = Sensors.DEFAULTS.merged(data.sources, true)
 	sensors.load_profile(data)
 	ui.sensor_menu.refresh()
@@ -1697,8 +1701,20 @@ func _apply_profile(index: int) -> void:
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
 	last = data.get("last", {})
-	if not last.has_all(["route", "from", "km", "effort", "workout"]) or not Tours.EFFORTS.has(last.effort) and last.effort != "": last = {}
+	for k: String in ["route", "from", "effort", "workout"]: if last.get(k) is not String: last = {}
+	if last.get("km") is not int or not Tours.EFFORTS.has(last.effort) and last.effort != "": last = {}
 	_offer_again()
+
+
+## Four rising numbers for power and for pulse.
+static func _good_zones(zones: Dictionary) -> bool:
+	for k: String in UI.DEFAULT_ZONES:
+		if zones.get(k) is not Array or zones[k].size() != 4: return false
+		var before := 0.0
+		for v: Variant in zones[k]:
+			if v is not int and v is not float or not v > before: return false
+			before = v
+	return true
 
 
 func _store_profile() -> void:
