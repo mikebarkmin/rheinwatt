@@ -12,6 +12,7 @@ const EVERY := 8                    # seconds between two writes
 
 var base := 0.0                     # metres from before, when a ride goes on after a crash at another starting point
 var file := ""                      # name of the saved CSV
+var failed := false                 # it could not be written: the disk is full, or no longer there
 var _written := 0                   # rows that are in the unfinished file
 var _heart_sum := 0.0
 var _heart_time := 0.0
@@ -65,8 +66,11 @@ func keep_safe(about: Dictionary) -> void:
 	if _written == 0: f.store_line(HEADER)
 	else: f.seek_end()
 	for i in range(_written, rows.size()): f.store_line(rows[i])
+	f.flush()
+	var well := f.get_error() == OK
 	f.close()
-	_written = rows.size()
+	_written = rows.size() if well else 0          # all of it again next time
+	if not well: return
 	about.merge({began = began, name = _started, seconds = seconds, work = work, real = real, base = base})
 	var note := FileAccess.open(UNFINISHED + "/about.new", FileAccess.WRITE)
 	if note == null: return
@@ -84,7 +88,7 @@ static func forget() -> void:
 static func left_over() -> Dictionary:
 	if not FileAccess.file_exists(UNFINISHED + "/about.txt") or not FileAccess.file_exists(UNFINISHED + "/ride.csv"): return {}
 	var about: Variant = str_to_var(FileAccess.get_file_as_string(UNFINISHED + "/about.txt"))
-	return about if about is Dictionary and about.has("began") else {}
+	return about if about is Dictionary and about.has_all(["began", "name", "rider", "route", "km", "effort", "distance", "place", "metres", "seconds", "plan", "index"]) else {}
 
 
 ## The recorder of that ride, ready to go on.
@@ -113,14 +117,11 @@ func save() -> String:
 	DirAccess.make_dir_recursive_absolute("user://rides")
 	file = _started + ".csv"
 	var path := "user://rides/" + file
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	failed = not Keep.fill(path, (HEADER + "\n" + "\n".join(rows) + "\n").to_utf8_buffer())
+	if failed:
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 		return ""
-	f.store_string(HEADER + "\n" + "\n".join(rows) + "\n")
-	f.close()
 	DirAccess.make_dir_recursive_absolute("user://rides/fit")
-	var fit := FileAccess.open("user://rides/fit/%s.fit" % _started, FileAccess.WRITE)
-	if fit:
-		fit.store_buffer(Fit.pack(points, began, {seconds = seconds, metres = track[-1], joules = work}))
+	Keep.fill("user://rides/fit/%s.fit" % _started, Fit.pack(points, began, {seconds = seconds, metres = track[-1], joules = work}))
 	forget()
 	return ProjectSettings.globalize_path(path)

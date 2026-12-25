@@ -89,6 +89,8 @@ class MultipleDevices(unittest.TestCase):
 
 
 class TrainerTests(unittest.IsolatedAsyncioTestCase):
+    is_connected = True
+
     def setUp(self):
         self.services = SimpleNamespace(get_characteristic=lambda c: True)
         self.writes = []

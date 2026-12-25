@@ -5,6 +5,20 @@ class_name Keep extends RefCounted
 static var trouble := ""             # the file that could not be written last, "" once writing works again
 
 
+## A value from a settings file, or the usual one if it is missing or of another kind.
+static func value(c: ConfigFile, section: String, key: String, usual: Variant) -> Variant:
+	return fit(c.get_value(section, key, usual), usual)
+
+
+static func fit(v: Variant, usual: Variant) -> Variant:
+	var a := typeof(v)
+	var b := typeof(usual)
+	if a == b: return usual if v is float and not is_finite(v) else v
+	if a == TYPE_INT and b == TYPE_FLOAT or a == TYPE_STRING_NAME and b == TYPE_STRING: return type_convert(v, b)
+	if a == TYPE_FLOAT and b == TYPE_INT and is_finite(v): return int(v)
+	return usual
+
+
 ## True if every byte has arrived.
 static func store(path: String, bytes: PackedByteArray) -> bool:
 	trouble = path
@@ -39,6 +53,12 @@ static func config(path: String) -> ConfigFile:
 		if c.load(p) == OK and not c.get_sections().is_empty(): return c
 		if p == path: DirAccess.copy_absolute(path, path + ".damaged")
 	return ConfigFile.new()
+
+
+## Puts the present version aside, if it can be read, before something else writes the file.
+static func back_up(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f and f.get_length() >= 8 and f.get_32() == f.get_length() - 4: DirAccess.copy_absolute(path, path + ".bak")
 
 
 static func store_config(c: ConfigFile, path: String) -> bool:

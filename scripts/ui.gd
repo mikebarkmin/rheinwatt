@@ -1167,6 +1167,7 @@ func show_page(page: String) -> void:
 	resume_button.visible = page == "pause"
 	end_button.visible = page == "pause"
 	look_button.visible = page == "finish"
+	if page != "finish": save_button.visible = false
 	if page == "menu":
 		start_button.grab_focus()
 	elif page == "pause":

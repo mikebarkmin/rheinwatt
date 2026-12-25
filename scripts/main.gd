@@ -76,6 +76,7 @@ var graphics := Graphics.new()
 var album := Album.new()
 var by_hand := patient_window()
 var album_seen := 0
+var wall := Time.get_unix_time_from_system()
 var saved_ride := {}               # the last one, in short
 var patient := false               # routes load bit by bit behind a curtain, so that the window stays alive
 var loading := false
@@ -130,6 +131,7 @@ func _ready() -> void:
 	ui.resume_pressed.connect(resume)
 	ui.pause_pressed.connect(toggle_pause)
 	ui.end_pressed.connect(end_ride)
+	ui.save_wanted.connect(_save_again)
 	ui.pictures_button.pressed.connect(func() -> void:
 		DirAccess.make_dir_recursive_absolute(Album.FOLDER)
 		OS.shell_open(ProjectSettings.globalize_path(Album.FOLDER)))
@@ -801,8 +803,15 @@ func _save_ride() -> String:
 		logbook.add(ride)
 		saved_ride = ride
 		explorer.save()
+	ui.save_button.visible = recorder.failed
 	recorder = Recorder.new() if path != "" and state != State.FINISH else recorder
 	return path
+
+
+func _save_again() -> void:
+	var path := _save_ride()
+	if path != "": _keep_picture()
+	_show_result(ui.dialog_title.text, path)
 
 
 func _show_result(title: String, saved: String) -> void:
@@ -842,6 +851,8 @@ func _show_result(title: String, saved: String) -> void:
 	if not recorder.real: lines.append(Lang.t("Simulated power: it counts as time and distance only."))
 	if saved != "":
 		lines.append(Lang.t("Saved, also as FIT for Strava and others"))
+	elif recorder.failed:
+		special.push_front(Lang.t("The ride could not be saved. Is the disk full? Make room and try again."))
 	ui.dialog_text.text = "\n".join(lines)
 	var seen := album.best if state == State.FINISH else null
 	ui.show_facts(facts, special, ImageTexture.create_from_image(seen) if seen else null, album.caption)
@@ -1013,8 +1024,20 @@ func _ahead() -> void:
 		finish()
 
 
+## A closed lid in the middle of a ride: the clock on the wall has gone on, the ride has not.
+func _watch_sleep() -> void:
+	var now := Time.get_unix_time_from_system()
+	var gone := now - wall
+	wall = now
+	if gone < 20.0 or gone > 1e8 or loading or state != State.RIDE: return
+	toggle_pause()
+	ui.dialog_text.text = Lang.t("The computer was asleep; the ride has waited for you.") + "\n" + ui.dialog_text.text
+
+
 func _process(dt: float) -> void:
+	dt = minf(dt, 0.25)
 	clock += dt
+	_watch_sleep()
 	if state == State.RIDE:
 		shown_distance = engine.distance + engine.speed * (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second
 		crank = fmod(crank + sensors.cadence / 60.0 * TAU * dt, TAU)
@@ -1569,7 +1592,7 @@ func _go_on() -> void:
 func _update_cue() -> void:
 	var d := engine.distance
 	if resting:
-		ui.set_cue("Paused   pedal to go on")
+		ui.set_cue("Paused   pedal to go on" if not sensors.is_lost("power") else "No signal from the power meter   the ride waits")
 		return
 	var closed: float = route.closed_ahead(d) if route is Roam else INF
 	if closed < INF:
@@ -1627,17 +1650,22 @@ func _apply_profile(index: int) -> void:
 	polar.open(profiles[index].name)
 	ui.riders.select(index)
 	var data: Dictionary = profiles[index]
+	for k: String in ["ftp", "weight", "pulse_limit", "sim_power"]: if data.has(k) and data[k] is not float and data[k] is not int: data.erase(k)
+	for k: String in ["devices", "sources", "zones", "outfit", "last"]: if data.has(k) and data[k] is not Dictionary: data.erase(k)
+	if data.has("zones") and not data.zones.has_all(UI.DEFAULT_ZONES.keys()): data.erase("zones")
+	if data.has("sources"): data.sources = Sensors.DEFAULTS.merged(data.sources, true)
 	sensors.load_profile(data)
 	ui.sensor_menu.refresh()
 	ui.zones = data.get("zones", UI.DEFAULT_ZONES).duplicate(true)
 	ui.ftp.value = data.get("ftp", 200)
 	ui.weight.value = data.get("weight", 75.0)
 	ui.pulse_limit.value = data.get("pulse_limit", 0)
-	var bike: String = data.get("bike", "road")
-	var figure: String = data.get("figure", "woman")
+	var bike: String = str(data.get("bike", "road"))
+	var figure: String = str(data.get("figure", "woman"))
 	set_rider(bike if BikeKit.BIKES.has(bike) else rider.bike, figure if RiderKit.RIDERS.has(figure) else rider.who, RiderKit.outfit(data.get("outfit")))
 	sensors.sim_power = data.get("sim_power", 180.0)
 	last = data.get("last", {})
+	if not last.has_all(["route", "from", "km", "effort", "workout"]) or not Tours.EFFORTS.has(last.effort) and last.effort != "": last = {}
 	_offer_again()
 
 
@@ -1651,47 +1679,47 @@ func _store_profile() -> void:
 
 
 func _load_settings() -> void:
-	var c := ConfigFile.new()
-	c.load(SETTINGS)
-	Lang.use(c.get_value("ride", "language", OS.get_locale_language()))
+	var c := Keep.config(SETTINGS)
+	Lang.use(Keep.value(c, "ride", "language", OS.get_locale_language()))
 	UI.select(ui.language, Lang.current())
-	profiles = c.get_value("profiles", "riders", [])
+	profiles = Keep.value(c, "profiles", "riders", []).filter(func(p: Variant) -> bool: return p is Dictionary and p.get("name") is String and p.name != "")
 	if profiles.is_empty():
-		var source: String = c.get_value("sensors", "power", "sim")
+		var source: String = Keep.value(c, "sensors", "power", "sim")
 		profiles.append({
-			"name": "Default", "power": source, "meters": {source: c.get_value("sensors", "power_id", "")},
-			"hr": c.get_value("sensors", "hr", "sim"), "hr_id": c.get_value("sensors", "hr_id", ""),
-			"weight": c.get_value("rider", "weight", 75.0), "bike": c.get_value("rider", "bike", "road"),
-			"figure": c.get_value("rider", "figure", "woman"), "sim_power": c.get_value("sensors", "sim_power", 180.0),
+			"name": "Default", "power": source, "meters": {source: Keep.value(c, "sensors", "power_id", "")},
+			"hr": Keep.value(c, "sensors", "hr", "sim"), "hr_id": Keep.value(c, "sensors", "hr_id", ""),
+			"weight": Keep.value(c, "rider", "weight", 75.0), "bike": Keep.value(c, "rider", "bike", "road"),
+			"figure": Keep.value(c, "rider", "figure", "woman"), "sim_power": Keep.value(c, "sensors", "sim_power", 180.0),
 		})
 	for data in profiles:
 		ui.riders.add_item(data.name)
-	_apply_profile(clampi(c.get_value("profiles", "active", 0), 0, profiles.size() - 1))
-	ui.real.set_pressed_no_signal(c.get_value("ride", "real", false))
-	ui.choose_workout(c.get_value("ride", "workout", ""))
-	tour_km = c.get_value("ride", "tour_km", 20)
-	effort = c.get_value("ride", "effort", "")
+	_apply_profile(clampi(Keep.value(c, "profiles", "active", 0), 0, profiles.size() - 1))
+	ui.real.set_pressed_no_signal(Keep.value(c, "ride", "real", false))
+	ui.choose_workout(Keep.value(c, "ride", "workout", ""))
+	tour_km = Keep.value(c, "ride", "tour_km", 20)
+	effort = Keep.value(c, "ride", "effort", "")
+	if not Tours.EFFORTS.has(effort): effort = ""
 	UI.select(ui.efforts, effort)
-	ui.auto_rest.button_pressed = c.get_value("ride", "auto_rest", true)
-	ui.spoken.button_pressed = c.get_value("ride", "spoken", true)
-	voice.language = c.get_value("ride", "voice", Lang.current())
+	ui.auto_rest.button_pressed = Keep.value(c, "ride", "auto_rest", true)
+	ui.spoken.button_pressed = Keep.value(c, "ride", "spoken", true)
+	voice.language = Keep.value(c, "ride", "voice", Lang.current())
 	UI.select(ui.tongue, voice.language)
-	ui.drink.button_pressed = c.get_value("ride", "drink", true)
-	set_time(c.get_value("ride", "time", "day"))
-	set_season(c.get_value("ride", "season", "clock"))
-	ui.volume.value = c.get_value("ride", "volume", 70.0)
-	ui.shaking.button_pressed = c.get_value("ride", "shaking", true)
-	ui.large.button_pressed = c.get_value("ride", "large", false)
-	UI.select(ui.graphics_pick, c.get_value("ride", "graphics", "auto"))
-	graphics.set_mode(ui.graphics_pick.get_selected_metadata(), c.get_value("ride", "graphics_found", "high"))
-	if c.get_value("ride", "full", false) and by_hand: set_full_screen(true)
-	ui.radio.loudness.value = c.get_value("ride", "music_volume", 60.0)
-	ui.radio.host.button_pressed = c.get_value("ride", "host", true)
-	set_music(c.get_value("ride", "music", "rock"))
+	ui.drink.button_pressed = Keep.value(c, "ride", "drink", true)
+	set_time(Keep.value(c, "ride", "time", "day"))
+	set_season(Keep.value(c, "ride", "season", "clock"))
+	ui.volume.value = Keep.value(c, "ride", "volume", 70.0)
+	ui.shaking.button_pressed = Keep.value(c, "ride", "shaking", true)
+	ui.large.button_pressed = Keep.value(c, "ride", "large", false)
+	UI.select(ui.graphics_pick, Keep.value(c, "ride", "graphics", "auto"))
+	graphics.set_mode(ui.graphics_pick.get_selected_metadata(), Keep.value(c, "ride", "graphics_found", "high"))
+	if Keep.value(c, "ride", "full", false) and by_hand: set_full_screen(true)
+	ui.radio.loudness.value = Keep.value(c, "ride", "music_volume", 60.0)
+	ui.radio.host.button_pressed = Keep.value(c, "ride", "host", true)
+	set_music(Keep.value(c, "ride", "music", "rock"))
 	tasting = 0.0
 	world.set_real(ui.real.button_pressed)
-	var before: String = c.get_value("ride", "route", "")
-	roam_from = c.get_value("ride", "roam_from", "")
+	var before: String = Keep.value(c, "ride", "route", "")
+	roam_from = Keep.value(c, "ride", "roam_from", "")
 	if before == ROAM and Streets.shared() or before.begins_with(Tours.PATH) and Streets.shared() and Tours.all().has(before.trim_prefix(Tours.PATH)) or before != "" and FileAccess.file_exists(before):
 		load_route(before)
 
@@ -1723,7 +1751,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "music", channel)
 	c.set_value("ride", "host", ui.radio.host.button_pressed)
 	c.set_value("ride", "music_volume", ui.radio.loudness.value)
-	c.save(SETTINGS)
+	Keep.store_config(c, SETTINGS)
 
 
 func _notification(what: int) -> void:

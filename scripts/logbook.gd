@@ -21,18 +21,23 @@ func open(rider: String) -> void:
 	who = rider
 	rides = []
 	asked_old = false
-	var f := FileAccess.open(file_of(rider), FileAccess.READ)
-	if f:
-		var data: Variant = f.get_var()
-		if data is Dictionary and data.get("rides") is Array:
-			rides = data.rides
-			asked_old = data.get("asked_old", false)
+	var data := Keep.data(file_of(rider))
+	if data.get("rides") is Array:
+		rides = data.rides.filter(_whole)
+		asked_old = Keep.fit(data.get("asked_old"), false)
+
+
+## Everything that the pages count on is there; what an older version did not know yet is added.
+static func _whole(r: Variant) -> bool:
+	if r is not Dictionary or r.get("when") is not int and r.get("when") is not float: return false
+	const USUAL := {seconds = 0, metres = 0.0, climb = 0.0, even = 0.0, ftp = 200.0, real = false, plan = "", load = 0.0, best = {}, beat = 0.0, drift = 0.0}
+	for k: String in USUAL:
+		if not r.has(k) or typeof(r[k]) != typeof(USUAL[k]): r[k] = Keep.fit(r.get(k), USUAL[k])
+	return true
 
 
 func save() -> void:
-	DirAccess.make_dir_recursive_absolute(FOLDER)
-	var f := FileAccess.open(file_of(who), FileAccess.WRITE)
-	if f: f.store_var({rides = rides, asked_old = asked_old})
+	Keep.store_data(file_of(who), {rides = rides, asked_old = asked_old})
 
 
 ## Best mean power over each window that the ride was long enough for.
@@ -276,10 +281,10 @@ static func file_for(ride: Dictionary) -> String:
 static func nameless() -> PackedStringArray:
 	var known := {}
 	for f in DirAccess.get_files_at(FOLDER) if DirAccess.dir_exists_absolute(FOLDER) else PackedStringArray():
-		var file := FileAccess.open(FOLDER + "/" + f, FileAccess.READ)
-		var data: Variant = file.get_var() if file else null
-		if data is Dictionary:
-			for r: Dictionary in data.get("rides", []): 
+		if f.get_extension() != "dat": continue
+		var book: Variant = Keep.data(FOLDER + "/" + f).get("rides")
+		if book is Array:
+			for r: Dictionary in book.filter(_whole):
 				for k in range(-2, 3): known[int(r.when) + k] = true
 	var out := PackedStringArray()
 	for f in DirAccess.get_files_at("user://rides") if DirAccess.dir_exists_absolute("user://rides") else PackedStringArray():
@@ -289,6 +294,7 @@ static func nameless() -> PackedStringArray:
 
 static func when_of(file: String) -> int:
 	var t := file.get_basename()                         # 2026-12-01T18-30-05, local time
+	if not t.match("????-??-??T??-??-??*"): return 0
 	return int(Time.get_unix_time_from_datetime_string(t.get_slice("T", 0) + "T" + t.get_slice("T", 1).replace("-", ":"))) - int(Time.get_time_zone_from_system().bias) * 60
 
 

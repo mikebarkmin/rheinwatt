@@ -42,14 +42,14 @@ func load_gpx(path: String) -> String:
 					var lon := xml.get_named_attribute_value_safe("lon")
 					if not lat.is_valid_float() or not lon.is_valid_float():
 						continue
-					if absf(lat.to_float()) > 90.0 or absf(lon.to_float()) > 180.0:
+					if not absf(lat.to_float()) <= 85.0 or not absf(lon.to_float()) <= 180.0:      # also what is no number
 						continue
 					tracks[tag].append([lat.to_float(), lon.to_float(), NAN])
 					kind = "" if xml.is_empty() else tag
 				in_ele = tag == "ele" and kind != ""
 			XMLParser.NODE_TEXT:
 				var text := xml.get_node_data().strip_edges()
-				if in_ele and text.is_valid_float():
+				if in_ele and text.is_valid_float() and absf(text.to_float()) < 9000.0:
 					tracks[kind][-1][2] = text.to_float()
 			XMLParser.NODE_ELEMENT_END:
 				in_ele = false
@@ -60,9 +60,11 @@ func load_gpx(path: String) -> String:
 
 ## Builds the road from [lat, lon, elevation or NAN] triples.
 func build(track: Array) -> String:
+	track = _without_strays(track)
 	if track.size() < 2:
 		return "This file has no track with at least two points."
 	var cut := _part_in_city(track)
+	if track.size() < 2: return "This track is too short to ride (under 30 m)."
 	_lat0 = track[0][0]
 	_lon0 = track[0][1]
 	var net: Streets = null
@@ -102,6 +104,8 @@ func build(track: Array) -> String:
 		return "This track is too short to ride (under 30 m)."
 	pts = _smooth_points(_smooth_points(pts, 3), 2)
 	_resample(pts, ele)              # smoothing shortens corners, so space evenly again
+	if pts.size() < 8:
+		return "This track is too short to ride (under 30 m)."
 	if net:
 		_drape(net)
 	else:
@@ -115,6 +119,16 @@ func build(track: Array) -> String:
 	_limit_grade()
 	_measure()
 	return ""
+
+
+## A damaged number puts a point on the other side of the world: without the points that lie far away from both neighbours.
+static func _without_strays(track: Array) -> Array:
+	var far := func(a: Array, b: Array) -> bool: return maxf(absf(a[0] - b[0]), absf(a[1] - b[1]) * cos(deg_to_rad(a[0]))) > 0.5      # degrees, 55 km
+	var out := []
+	for i in track.size():
+		if (i == 0 or far.call(track[i - 1], track[i])) and (i == track.size() - 1 or far.call(track[i], track[i + 1])): continue
+		out.append(track[i])
+	return out
 
 
 ## A ride that leaves the city map keeps its longest part inside, if that is most of the ride: the city is worth more

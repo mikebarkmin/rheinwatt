@@ -38,7 +38,7 @@ func _init() -> void:
 	for l: Array in LIST:
 		_ends.append(Streets.project(l[1], l[2]))
 		_ends.append(Streets.project(l[3], l[4]))
-	_times.load(FILE)
+	_times = Keep.config(FILE)
 
 
 func reset(rider: String) -> void:
@@ -50,7 +50,7 @@ func reset(rider: String) -> void:
 
 
 func best(key: int) -> float:
-	return _times.get_value(who, _name(key), 0.0)
+	return Keep.value(_times, who, _name(key), 0.0)
 
 
 func _name(key: int) -> String:
@@ -87,7 +87,7 @@ func _passed(e: int, distance: float, seconds: float) -> void:
 			var before := best(arrived)
 			if before == 0.0 or took < before:
 				_times.set_value(who, _name(arrived), took)
-				_times.save(FILE)
+				Keep.store_config(_times, FILE)
 			news.append(["end", LIST[i][0], took, before, LIST[i][5]])
 			done += 1
 		running.erase(arrived)

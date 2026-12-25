@@ -3224,3 +3224,12 @@ msgstr "FTP ist die Leistung, die du etwa eine Stunde halten kannst. Wenn du sie
 
 msgid "Without sensors you can ride with simulated power: the arrow keys up and down change it. On a bike with a lever or a knob you set the resistance yourself; the game only says when."
 msgstr "Ohne Sensoren kannst du mit simulierter Leistung fahren: Die Pfeiltasten hoch und runter ändern sie. An einem Rad mit Hebel oder Knopf stellst du den Widerstand selbst ein; das Spiel sagt nur, wann."
+
+msgid "The computer was asleep; the ride has waited for you."
+msgstr "Der Computer hat geschlafen; die Fahrt hat auf dich gewartet."
+
+msgid "The ride could not be saved. Is the disk full? Make room and try again."
+msgstr "Die Fahrt konnte nicht gespeichert werden. Ist die Festplatte voll? Schaffe Platz und versuche es noch einmal."
+
+msgid "No signal from the power meter   the ride waits"
+msgstr "Kein Signal vom Leistungsmesser   die Fahrt wartet"
