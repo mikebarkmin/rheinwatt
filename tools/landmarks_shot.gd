@@ -13,6 +13,7 @@ const VIEW := {
 	belsenplatz = [35, 0.5, 1.0], benediktus = [150, 0.4, 0.95], sakrament = [-10, 0.5, 0.9], barbarossaplatz = [15, 4.0, 0.8], alltours = [140, 0.9, 0.8], hafenpavillon = [55, 0.8, 1.2],
 	burg_linn = [-140, 1.3, 0.9], dicker_turm = [30, 0.5, 1.4],
 	margareta = [-20, 0.3, 0.95], hoehlenblick = [30, 0.4, 1.3], zeitfeld = [15, 0.4, 0.8], triton = [160, 0.9, 0.8], osterath_mill = [40, 0.4, 1.3], training_plane = [-15, 0.8, 0.45], lauvenburg = [-115, 0.4, 0.9],
+	weisser_turm = [30, 0.3, 1.0], friedhof_heerdt = [-70, 0.9, 1.0], moschee = [-28, 0.4, 1.0],
 	durchdringung = [-127, 0.6, 1.0], anker = [5, 0.9, 1.0], handweiser = [-12, 0.6, 1.0], goldstapel = [-20, 0.4, 1.0], schutzsegel = [20, 0.4, 1.0], amboss = [-37, 0.8, 1.2], radschlaeger = [-26, 0.5, 1.0], radschlaeger_2 = [-72, 0.5, 1.0], figuren = [0, 0.7, 1.0]}
 
 var cam := Camera3D.new()
