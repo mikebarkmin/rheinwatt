@@ -56,6 +56,12 @@ class_name Landmarks extends RefCounted
 ##   quirinus          (Neuss, seen across the Rhine) OSM parts, DOM: west tower 47/54, dome 48.6 + statue.
 
 const PLAN := {
+	aquazoo = {
+		a = [23.0, -9.2, 25.3, -9.7, 26.9, -8.6, 26.1, -5.5, 23.6, -5.1, 23.8, -4.1, 29.3, -5.1, 31.9, -3.4, 34.5, 10.4, 27.0, 21.7, 10.4, 25.0, 10.0, 22.9, 5.2, 23.8, 6.4, 29.3, 4.0, 32.7, -10.4, 35.6, -21.2, 28.4, -24.6, 11.0, -22.4, 10.6, -23.4, 5.8, -27.9, 6.8, -31.1, 4.6, -33.9, -9.4, -26.9, -20.0, -10.2, -23.3, -9.8, -21.1, -5.0, -22.0, -6.8, -30.7, -5.1, -33.2, 10.9, -36.4, 23.0, -28.4, 25.2, -17.3, 23.7, -15.0],
+		b = [31.9, -17.9, 31.9, -8.6, 21.9, -8.6, 21.9, -17.9]},
+	rheinterrasse = {
+		a = [-35.1, -7.3, -35.1, -12.8, -30.6, -12.8, -30.6, -72.7, 3.6, -72.7, 3.6, -34.9, 6.5, -34.9, 6.5, -17.8, 11.0, -17.8, 11.0, -12.8, 11.7, 0.7, 11.0, 13.8, 11.0, 18.8, 6.7, 18.8, 6.7, 36.0, -14.3, 36.0, -14.3, 22.3, -30.4, 22.3, -30.4, 14.3, -35.0, 14.3, -34.9, 8.9, -31.2, 0.7],
+		b = [-54.7, -2.6, -48.5, -2.6, -48.5, 4.4, -54.7, 4.4]},
 	k20 = {
 		a = [-47.8, -14.2, 10.4, -13.1, 10.2, -6.2, 9.5, -6.2, 9.2, 12.4, 7.7, 12.4, 7.8, 6.7, -41.8, 5.8],
 		b = [-47.5, -14.2, -47.6, -14.6, -19.7, -23.9, -30.3, -69.2, -6.1, -74.9, 1.1, -44.2, 4.7, -45.1, 10.7, -19.8, 7.1, -18.9, 8.5, -13.1],
@@ -219,8 +225,8 @@ const PLAN := {
 }
 
 ## Places. reach = half the size (m), tall = highest point above base, clear = extra circles free of normal houses [x, z, r].
-## Those of the left bank stand in LandmarksWest.
-static var SITES: Dictionary = OWN.merged(LandmarksWest.SITES)
+## Those of the left bank stand in LandmarksWest, those around the city in LandmarksOuter.
+static var SITES: Dictionary = OWN.merged(LandmarksWest.SITES).merged(LandmarksOuter.SITES)
 const OWN := {
 	cinestar = {at = [51.24236609, 6.71987944], base = 34.14, reach = 66.0, tall = 16.6, far = false},
 	uerdingen = {bridge = true, far = true, tall = 47.0}, drehbruecke = {bridge = true, far = false, tall = 16.0}, hafenbruecke = {bridge = true, far = true, tall = 30.5},
@@ -293,7 +299,10 @@ const OWN := {
 	ratinger_tor = {center = true, bare = true, at = [51.229774, 6.777509], base = 37.6, far = false, reach = 26.0, tall = 9.4, clear = [[-1.5, -15.9, 2.0], [4.9, 13.1, 2.0], [6.0, 18.2, 2.0]]},
 	jaegerhof = {center = true, bare = true, at = [51.230935, 6.787693], base = 37.4, far = false, reach = 20.0, tall = 19.9, clear = [[0.0, 0.0, 3.0]]},
 	hafen = {center = true, bare = true, at = [51.215709, 6.755243], base = 35.6, far = false, reach = 245.0, tall = 19.2},
-	nordpark = {center = true, bare = true, at = [51.255963, 6.745432], base = 32.5, far = false, reach = 122.0, tall = 6.0},
+	rheinterrasse = {center = true, at = [51.236010, 6.771185], far = false, reach = 73.0, tall = 13.4},
+	nordpark_platz = {center = true, bare = true, at = [51.257467, 6.750211], base = 34.2, far = false, reach = 86.0, tall = 10.4, clear = [[-37.7, -35.8, 11.0], [-20.7, 47.2, 11.0], [21.3, -47.8, 11.0], [37.3, 36.2, 11.0], [0.0, 0.0, 11.0], [-14.7, -75.8, 11.0]]},
+	aquazoo = {center = true, at = [51.256409, 6.749634], base = 35.7, far = false, reach = 38.0, tall = 15.3},
+	nordpark = {center = true, bare = true, at = [51.255963, 6.745432], base = 32.5, far = false, reach = 140.0, tall = 7.0},
 	rosse = {center = true, bare = true, at = [51.257055, 6.754608], base = 35.6, far = false, reach = 15.0, tall = 5.4, clear = [[2.1, 11.7, 3.0], [-2.0, -11.8, 3.0]]},
 	pillars_west = {center = true, bare = true, at = [51.225431, 6.771260], base = 35.4, far = false, reach = 336.7, tall = 12.7},
 	pillars_station = {center = true, bare = true, at = [51.222418, 6.789676], base = 40.0, far = false, reach = 201.0, tall = 2.0},
@@ -426,7 +435,7 @@ static func make(id: String) -> Node3D:
 	var node := Node3D.new()
 	node.name = id
 	if id == "cinestar": Cinema.lettering(node)
-	if WORDS.has(id): _lettering(node, id)
+	if WORDS.has(id) or id == "rheinterrasse": _lettering(node, id)
 	if id == "rheinturm": node.add_child(LightClock.new())
 	elif id in ["boehler_chimney", "boehler_boilers"]: node.add_child(LandmarksWest.glow(id))
 	elif id == "wheel": node.add_child(Wheel.new())
@@ -456,6 +465,7 @@ static func meshes(id: String) -> Array:
 			kit.fine = k == 0
 			if SITES[id].has("bridge"): _bridge(kit, id)
 			elif SITES[id].has("center"): Callable(LandmarksCenter, "_" + id).call(kit)
+			elif LandmarksOuter.SITES.has(id): Callable(LandmarksOuter, "_" + id).call(kit)
 			else: Callable(LandmarksWest if LandmarksWest.SITES.has(id) else Landmarks, "_" + id).call(kit)
 			out[k] = kit.mesh()
 		_made[id] = out
@@ -517,6 +527,7 @@ static func _plans(id: String) -> Array:
 	if id == "cinestar":
 		return [Cinema.halls(), _rect(Cinema.at(25, 8), Cinema.FRONT, 30.5, 12.5)]
 	if LandmarksWest.SITES.has(id): return LandmarksWest.plans(id)
+	if LandmarksOuter.SITES.has(id): return LandmarksOuter.plans(id)
 	if not PLAN.has(id): return []
 	if PLAN[id] is Array: return PLAN[id].map(func(a): return _points(a, 1))
 	return PLAN[id].values().map(func(a): return _points(a))
@@ -570,6 +581,7 @@ static func _rect(c: Vector2, d: Vector2, along: float, across: float) -> Packed
 
 class Kit:
 	var fine := true
+	var outlined := true             # off: for water and other things without an ink line
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -587,7 +599,7 @@ class Kit:
 			v.append([a, b, d][k])
 			n.append(normals[k] if normals else f)
 			c.append(col)
-		if ink:
+		if ink and outlined:
 			for p: Vector3 in [a, d, b]:
 				var key := Vector3i((p * 20.0).round())
 				if not weld.has(key):
@@ -3189,7 +3201,7 @@ static func _rheinufer(k: Kit) -> void:
 			var land := [a[part][2] - RIVER, b[part][2] - RIVER]        # where the paving meets the ground behind
 			var low := [a[1][2] - RIVER, b[1][2] - RIVER] if a[1] != null and b[1] != null else [2.5, 2.5]
 			if part == 2 and absf((a[0] + b[0]) / 2.0 - stairs.y) < 18.0:
-				_steps(k, p, q, z0, z1, low[0], low[1], maxf(a[2][4], b[2][4]) - o.x, cope)
+				_steps(k, p, q, z0, z1, low[0], low[1], a[2][4] - o.x, b[2][4] - o.x, cope)
 				continue
 			if part == 2 and minf(a[2][0] - a[2][4], b[2][0] - b[2][4]) > 1.0:       # the quay is paved up to the wall
 				k.quad(Vector3(a[2][4] - o.x, low[0] + 0.02, z0), Vector3(b[2][4] - o.x, low[1] + 0.02, z1), Vector3(q.x + 0.1, low[1] + 0.02, z1), Vector3(p.x + 0.1, low[0] + 0.02, z0), paving, false)
@@ -3234,19 +3246,44 @@ static func _rheinufer(k: Kit) -> void:
 				k.bar(at.call(p, p.z + 0.4, z0, 0.15), at.call(p, p.z + 1.2, z0, 0.15), 0.09, 0.09, steel, false)
 
 
+static var _seats := PackedVector3Array()
+
+## Where one can sit on the great stairs with the feet on the step below: city metres and height, 0.8 m apart, row after row.
+static func stair_seats() -> PackedVector3Array:
+	if not _seats.is_empty() or Streets.terrain() == null: return _seats
+	var bank := _bank()
+	var stairs := to_city(51.227390, 6.770665)
+	for step in range(1, 6):
+		for i in range(1, bank.size()):
+			var a: Array = bank[i - 1]
+			var b: Array = bank[i]
+			if a[2] == null or b[2] == null or absf(a[2][0] - b[2][0]) > 7.0 or absf((a[0] + b[0]) / 2.0 - stairs.y) >= 18.0: continue
+			var n := int(absf(b[0] - a[0]) / 0.8)
+			for j in n:
+				var t := (j + 0.5) / n
+				var low: float = lerpf(a[1][2], b[1][2], t) if a[1] != null and b[1] != null else 2.5 + RIVER
+				var y := lerpf(low, lerpf(a[2][3], b[2][3], t), (step + 1.0) / 6.0) + (0.35 if step < 5 else 0.05)
+				var x := lerpf(a[2][1] - minf(9.0, a[2][1] - a[2][4]) * (1.0 - step / 6.0), b[2][1] - minf(9.0, b[2][1] - b[2][4]) * (1.0 - step / 6.0), t)
+				_seats.append(Vector3(x + 0.16, y, lerpf(a[0], b[0], t)))
+	return _seats
+
+
 ## A stretch of the great stairs, from the lower quay up to the square.
-static func _steps(k: Kit, p: Vector3, q: Vector3, z0: float, z1: float, low0: float, low1: float, free: float, col: Color) -> void:
-	var n := 9 if k.fine else 4
-	var deep := (p.y + q.y) / 2.0 - maxf((p.y + q.y) / 2.0 - 9.0, free)       # a little before the slope, so that it stays under them
+static func _steps(k: Kit, p: Vector3, q: Vector3, z0: float, z1: float, low0: float, low1: float, free0: float, free1: float, col: Color) -> void:
+	var n := 6 if k.fine else 4        # high enough to sit on, see stair_seats()
+	var deep0 := p.y - maxf(p.y - 9.0, free0)       # a little before the slope, so that it stays under them
+	var deep1 := q.y - maxf(q.y - 9.0, free1)
 	for i in n:
-		var x0 := (p.y + q.y) / 2.0 - deep + deep * i / n
-		var x1 := x0 + deep / n
+		var x0 := p.y - deep0 * (1.0 - i / float(n))
+		var x1 := x0 + deep0 / n
+		var v0 := q.y - deep1 * (1.0 - i / float(n))
+		var v1 := v0 + deep1 / n
 		var y0 := lerpf(low0, p.z, i / float(n)) + (0.35 if i else 0.0)
 		var y1 := lerpf(low0, p.z, (i + 1.0) / n) + (0.35 if i < n - 1 else 0.05)
 		var w0 := lerpf(low1, q.z, i / float(n)) + (0.35 if i else 0.0)
 		var w1 := lerpf(low1, q.z, (i + 1.0) / n) + (0.35 if i < n - 1 else 0.05)
-		k.quad(Vector3(x0, y0, z0), Vector3(x0, w0, z1), Vector3(x0, w1, z1), Vector3(x0, y1, z0), col.darkened(0.2), i == 0)
-		k.quad(Vector3(x0, y1, z0), Vector3(x0, w1, z1), Vector3(x1, w1, z1), Vector3(x1, y1, z0), col, false)
+		k.quad(Vector3(x0, y0, z0), Vector3(v0, w0, z1), Vector3(v0, w1, z1), Vector3(x0, y1, z0), col.darkened(0.2), i == 0)
+		k.quad(Vector3(x0, y1, z0), Vector3(v0, w1, z1), Vector3(v1, w1, z1), Vector3(x1, y1, z0), col, false)
 
 
 ## CineStar, Hansaallee. Survey metres along the plaza and back towards the halls.
@@ -3479,17 +3516,18 @@ static func _cinestar(k: Kit) -> void:
 const WORDS := {
 	hauptbahnhof = [["Düsseldorf Hauptbahnhof", Vector3(4.91, 5.8, -41.56), Vector2(-0.793, -0.609), 15.0, Color("1f2f55"), Color("fbfaf4")],
 		["DB", Vector3(17.2, 14.0, -49.65), Vector2(-0.793, -0.609), 1.9, Color("d8262c"), Color("fbfaf4")]],
+	aquazoo = [["Aquazoo", Vector3(24.6, 6.9, -22.9), Vector2(0.981, -0.195), 2.7, Color("2b3036"), Color("f4f5f2")]],
 	isenbuegel = [["Isenbügel", Vector3(-2.52, 2.57, 3.09), Vector2(-0.632, 0.775), 2.3, Color("23273a"), Color("fbfaf4")]],
 }
 
 
 static func _lettering(node: Node3D, id: String) -> void:
-	for w: Array in WORDS[id]:
+	for w: Array in WORDS[id] if WORDS.has(id) else LandmarksCenter.round_name():
 		var label := Label3D.new()
 		var out: Vector2 = w[2]
 		label.text = w[0]
 		label.font_size = 96
-		label.pixel_size = float(w[3]) / ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+		label.pixel_size = float(w[3]) / -70.0 if w[3] < 0.0 else float(w[3]) / ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
 		label.modulate = w[4]
 		label.outline_modulate = w[5]
 		label.outline_size = 10

@@ -11,6 +11,7 @@ global uniform vec3 sun_dim;
 global uniform float lamps;
 global uniform float snow;
 global uniform float wet;
+global uniform float bare;       // winter
 uniform vec3 shade = vec3(0.56, 0.58, 0.82);
 varying flat vec2 size;      // of the wall, in metres
 varying flat vec4 info;     // random 0..1, storey height, 1 door + 2 shop front, height of the gable
@@ -606,6 +607,7 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	vec2 w = fwidth(UV) * 0.75;
 	int style = int(look);
+	if (style == 0 && bits > 1.5) c = mix(c, vec3(0.105, 0.19, 0.10), bare);      // Houses._flowers
 	if (style == 7 || style == 8) {  // glazed roofs and greenhouse walls
 		vec2 q = style == 7 ? mat2(vec2(0.84, -0.54), vec2(0.54, 0.84)) * at.xz : UV;
 		vec2 fw = fwidth(q) * 0.75;
@@ -648,8 +650,8 @@ void fragment() {
 		}
 	}
 	if (face.y > 0.35 && style != 7 && style != 8) {
-		float bare = smoothstep(0.80, 0.84, hash(floor(at.xz * 0.35)) * 0.5 + 0.5 * hash(floor(at.xz * 0.8 + 5.0)));
-		c = mix(c, vec3(0.90, 0.94, 1.0), snow * (1.0 - 0.55 * bare));
+		float clear = smoothstep(0.80, 0.84, hash(floor(at.xz * 0.35)) * 0.5 + 0.5 * hash(floor(at.xz * 0.8 + 5.0)));
+		c = mix(c, vec3(0.90, 0.94, 1.0), snow * (1.0 - 0.55 * clear));
 		c *= 1.0 - 0.22 * wet;
 	}
 	if (lamps > 0.0) {

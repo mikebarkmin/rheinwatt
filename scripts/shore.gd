@@ -248,8 +248,6 @@ static func build(ground: Dictionary, sea: Dictionary, found: Dictionary, base: 
 	_undergrowth(out, base, height, kind)
 	var bars := {v = PackedVector3Array(), c = PackedColorArray(), uv = PackedVector2Array()}
 	for f: Array in found.fences:
-		if LandmarksCenter.replaces(f[1]) and LandmarksCenter.replaces(f[2]):
-			continue
 		_fence(s, bars, f, base, height, kind)
 	var names := KINDS.keys()
 	for c: Array in CRANES:
@@ -805,7 +803,7 @@ static func show(node: Node3D, data: Dictionary) -> void:
 			Vehicles.show(node, shore.items.car)
 			continue
 		if what in SHIPS:
-			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 90.0, KINDS[what][0])
+			Vehicles.show(node, shore.items[what], 260.0 if KINDS[what][0] > 500.0 else 70.0, KINDS[what][0])
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

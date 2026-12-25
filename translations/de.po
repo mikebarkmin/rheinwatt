@@ -882,6 +882,15 @@ msgstr "Philippuskirche"
 msgid "Heerdt water tower"
 msgstr "Heerdter Wasserturm"
 
+msgid "St. Stephanus, Lank"
+msgstr "St. Stephanus, Lank"
+
+msgid "St. Nikolaus, Osterath"
+msgstr "St. Nikolaus, Osterath"
+
+msgid "Lank water tower"
+msgstr "Lanker Wasserturm"
+
 msgid "Areal Böhler"
 msgstr "Areal Böhler"
 
@@ -3186,6 +3195,18 @@ msgstr "Der Helm ist verdreht: Nach dem Brand von 1815 war das neue Holz zu nass
 msgid "Elector Jan Wellem has been riding in front of it since 1711."
 msgstr "Davor reitet seit 1711 Kurfürst Jan Wellem."
 
+msgid "Rheinterrasse"
+msgstr "Rheinterrasse"
+
+msgid "Built by the Rhine for the great exhibition of 1926, like the Tonhalle."
+msgstr "Für die große Ausstellung von 1926 am Rhein gebaut, wie die Tonhalle."
+
+msgid "Aquazoo"
+msgstr "Aquazoo"
+
+msgid "Aquarium, zoo and natural history museum in one, under pyramids of glass since 1987."
+msgstr "Aquarium, Zoo und Naturkundemuseum in einem, seit 1987 unter Pyramiden aus Glas."
+
 msgid "Built in 1926 as a planetarium, a concert hall since 1978."
 msgstr "1926 als Planetarium gebaut, seit 1978 ein Konzerthaus."
 
@@ -3218,6 +3239,15 @@ msgstr "Das Eichentor und das Kreuz darin hat Joseph Beuys 1959 geschaffen."
 
 msgid "Countess Hildegunde founded a convent here in 1166. It gave Meerbusch its name."
 msgstr "Gräfin Hildegunde gründete hier 1166 ein Kloster. Nach ihm heißt Meerbusch."
+
+msgid "The tower is from the 12th century. The church behind it was built anew in 1844 and turned to face the south."
+msgstr "Der Turm stammt aus dem 12. Jahrhundert. Die Kirche dahinter wurde 1844 neu gebaut und nach Süden gedreht."
+
+msgid "In 1856 the new church was built on the other side of the old tower: there was more room."
+msgstr "1856 baute man die neue Kirche auf die andere Seite des alten Turms: Dort war mehr Platz."
+
+msgid "Built in 1912 for 100 cubic metres of water. It stood by a factory that made celluloid."
+msgstr "1912 für 100 Kubikmeter Wasser gebaut. Er stand bei einer Fabrik für Celluloid."
 
 msgid "Master Wolbero laid the first stone in 1209. The dome wears a Roman soldier: Quirinus."
 msgstr "Meister Wolbero legte 1209 den Grundstein. Auf der Kuppel steht Quirinus als römischer Soldat."
@@ -3433,6 +3463,21 @@ msgstr "BILD"
 
 msgid "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
 msgstr "Wie weit das Land gezeichnet wird und wie fein Schatten und Kanten sind. Automatisch geht eine Stufe herunter, wenn das Bild ruckelt."
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "60 a second"
+msgstr "60 pro Sekunde"
+
+msgid "30 a second: cool and quiet"
+msgstr "30 pro Sekunde: kühl und leise"
+
+msgid "As many as the screen shows"
+msgstr "So viele, wie der Bildschirm zeigt"
+
+msgid "How many pictures a second are drawn while you ride. Fewer keep a laptop cooler and its fan quieter.\nIn the menu and in a pause there are always fewer."
+msgstr "Wie viele Bilder pro Sekunde beim Fahren gezeichnet werden. Weniger halten einen Laptop kühler und den Lüfter leiser.\nIm Menü und in einer Pause sind es immer weniger."
 
 msgid "Graphics"
 msgstr "Grafik"

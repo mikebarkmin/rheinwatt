@@ -1447,7 +1447,9 @@ static func _attic(m: Mesher, h: House, w: Wall, d: Vector2) -> void:
 ## A box of geraniums on the rail of a balcony.
 static func _flowers(m: Mesher, at: Vector2, d: Vector2, wide: float, y: float, kind: int) -> void:
 	_box(m, at, d, wide, 0.2, y, y + 0.17, Color("8a5a44"))
+	var from := m.c.size()
 	_box(m, at + d * 0.03, d, wide - 0.06, 0.24, y + 0.17, y + 0.36, [Color("c8453f"), Color("d9678f"), Color("5f9a50")][kind])
+	for i in range(from, m.c.size()): m.c[i].a = _alpha(Look.PLAIN, Bit.BLANK)      # the shader makes them evergreen in winter
 
 
 ## A front of 1890 to 1914: cornices, bays, balconies and what stands on the eaves.

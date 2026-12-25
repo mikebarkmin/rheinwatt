@@ -8,7 +8,7 @@ enum Stuff {LAWN, MEADOW, WOOD, ASPHALT, SLABS, COBBLES, GRAVEL, SAND, COURT, PL
 const MADE := {"98ca58": Stuff.MEADOW, "74ad52": Stuff.MEADOW, "6fb64f": Stuff.MEADOW,
 	"838896": Stuff.ASPHALT, "9a9ba4": Stuff.ASPHALT, "8a90ab": Stuff.ASPHALT, "bab3ac": Stuff.COBBLES, "c39a84": Stuff.BRICKS,
 	"b4b3b2": Stuff.PLATES, "b9b9b8": Stuff.PLATES, "b3b2ae": Stuff.PLATES, "a9a8a8": Stuff.PLATES,
-	"b4aa9d": Stuff.GRAVEL, "cdbd9c": Stuff.GRAVEL, "c9bfae": Stuff.GRAVEL, "d2c4a4": Stuff.GRAVEL, "d3bd8d": Stuff.GRAVEL, "aaa598": Stuff.GRAVEL, "cbbc9d": Stuff.GRAVEL,
+	"b4aa9d": Stuff.GRAVEL, "cdbd9c": Stuff.GRAVEL, "c9bfae": Stuff.GRAVEL, "d2c4a4": Stuff.GRAVEL, "d3bd8d": Stuff.GRAVEL, "aaa598": Stuff.GRAVEL, "cbbc9d": Stuff.GRAVEL, "cfa283": Stuff.GRAVEL,
 	"dcc797": Stuff.SAND, "d9cdb2": Stuff.SAND, "9b7552": Stuff.SAND, "e3cf9d": Stuff.SAND, "bd9a6c": Stuff.SAND, "b98f63": Stuff.SAND,
 	"cd6a44": Stuff.COURT, "c4604c": Stuff.COURT, "4f86b8": Stuff.COURT, "58ab5c": Stuff.COURT, "5f9f46": Stuff.COURT, "74c95a": Stuff.LAWN}
 const PAVED := {"sett": "bab3ac", "cobblestone": "bab3ac", "unhewn_cobblestone": "bab3ac", "bricks": "c39a84", "asphalt": "9a9ba4", "concrete": "b3b2ae", "concrete:plates": "b3b2ae",
@@ -756,6 +756,7 @@ static func gather(lands: Array, key: Vector2i) -> Dictionary:
 			out[list].append_array(c[list])
 		for list in ["areas", "lines", "houses", "walls", "stops", "pois", "fences", "brooks"]:
 			for x in c[list]:
+				if list in ["walls", "fences"] and LandmarksCenter.replaces(x[1]) and LandmarksCenter.replaces(x[2]): continue
 				var id := "%s%.6f" % [list, x.id if x is Dictionary else x[0]]
 				if not seen.has(id):
 					seen[id] = true
@@ -780,6 +781,7 @@ static func paint(key: Vector2i, found: Dictionary) -> Array[Image]:
 			_sow(look, kinds, base, x)
 		else:
 			_fill(look, kinds, base, x[4], x[2], x[3])
+	LandmarksCenter.grit(key, look, kinds)
 	for w: Array in found.get("water", []):      # a sheet of its own, see Shore: here only so that nothing grows on it
 		_fill(null, kinds, base, w[3], Color.WHITE, Kind.WATER)
 	LandmarksCenter.pave(key, kinds)

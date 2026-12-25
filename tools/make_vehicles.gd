@@ -25,7 +25,7 @@ func _init() -> void:
 		for part: int in [1, 0, -1]:
 			all["%s_%s" % ["rail" if high else "tram", ["middle", "front", "back"][part]]] = func(k: Kit, fine: bool) -> void: Rail.tram(k, high, part, fine)
 	for load: String in ["container", "coal", "gravel", "hatch", "tanker"]: all["barge_" + load] = func(k: Kit, fine: bool) -> void: Ships.barge(k, load, fine)
-	all.merge({"convoy": Ships.convoy, "excursion": Ships.excursion, "hotel": Ships.hotel, "ferry": Ships.ferry, "sailboat": Ships.sailboat, "motorboat": Ships.motorboat})
+	all.merge({"convoy": Ships.convoy, "excursion": Ships.excursion, "hotel": Ships.hotel, "ferry": Ships.ferry})
 	for what: String in all:
 		if not only.is_empty() and not what in only: continue
 		var line := what

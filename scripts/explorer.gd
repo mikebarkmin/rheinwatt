@@ -8,7 +8,7 @@ const LEVELS := [5, 10, 25, 50, 75, 100]
 ## landmark in scripts/landmarks.gd -> its name
 const STAMPS := {
 	"rheinturm": "Rheinturm", "zollhof": "Gehry buildings", "stadttor": "Stadttor", "landtag": "Landtag", "schlossturm": "Schlossturm", "lambertus": "St. Lambertus",
-	"rathaus": "Rathaus", "tonhalle": "Tonhalle", "dreischeibenhaus": "Dreischeibenhaus", "schauspielhaus": "Schauspielhaus", "koe_bogen": "Kö-Bogen",
+	"rathaus": "Rathaus", "tonhalle": "Tonhalle", "rheinterrasse": "Rheinterrasse", "aquazoo": "Aquazoo", "dreischeibenhaus": "Dreischeibenhaus", "schauspielhaus": "Schauspielhaus", "koe_bogen": "Kö-Bogen",
 	"johanneskirche": "Johanneskirche", "marx_haus": "Wilhelm-Marx-Haus", "hauptbahnhof": "Hauptbahnhof", "arena": "Arena", "airport_tower": "Airport tower",
 	"antonius": "St. Antonius", "mauritius": "St. Mauritius", "buederich_tower": "Old tower of Büderich", "haus_meer": "Haus Meer", "teloy_muehle": "Teloy-Mühle",
 	"quirinus": "St. Quirin, Neuss", "victoria": "Victoria-Turm", "arag": "ARAG tower", "sky_office": "Sky Office", "mannesmann": "Mannesmann tower",
@@ -18,7 +18,7 @@ const STAMPS := {
 	"theodor_heuss": "Theodor-Heuss-Brücke", "oberkassel": "Oberkasseler Brücke", "rheinknie": "Rheinkniebrücke", "flughafen": "Flughafenbrücke",
 	"fleher": "Fleher Brücke", "hammer": "Hammer Brücke", "frings": "Josef-Kardinal-Frings-Brücke", "uerdingen": "Uerdinger Brücke",
 	"auferstehung": "Auferstehungskirche", "eko_haus": "EKO-Haus", "brueckenschloss": "Brückenschlösschen", "philippus": "Philippuskirche",
-	"heerdt_water_tower": "Heerdt water tower", "boehler_tower": "Areal Böhler", "myriameterstein": "Myriameter stone", "heiligenhaus": "Oberkassel wayside chapel", "maria_hilfe": "Maria, Hilfe der Christen", "koe": "Königsallee", "carlsplatz": "Carlsplatz", "k20": "K20",
+	"heerdt_water_tower": "Heerdt water tower", "stephanus": "St. Stephanus, Lank", "nikolaus": "St. Nikolaus, Osterath", "lank_water_tower": "Lank water tower", "boehler_tower": "Areal Böhler", "myriameterstein": "Myriameter stone", "heiligenhaus": "Oberkassel wayside chapel", "maria_hilfe": "Maria, Hilfe der Christen", "koe": "Königsallee", "carlsplatz": "Carlsplatz", "k20": "K20",
 	"andreas": "St. Andreas", "ratinger_tor": "Ratinger Tor", "jaegerhof": "Schloss Jägerhof", "rosse": "Horse tamers of the Nordpark"}
 
 static var _totals := {}

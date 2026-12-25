@@ -5,6 +5,11 @@ class_name Graphics extends Node
 signal stepped_down(level: String)
 
 const LEVELS := {"auto": "Automatic", "high": "High", "medium": "Medium", "low": "Low"}
+const RATES := {"60": "60 a second", "30": "30 a second: cool and quiet", "screen": "As many as the screen shows"}
+const MENU := 30                     # pictures a second while nobody rides,
+const STILL := 15                    # in a pause, when only the snow moves,
+const PAGE := 10                     # and behind a page that covers everything; there the land is not drawn at all
+const AWAKE := 1.0                   # seconds of full speed after a key or the mouse
 const ORDER := ["high", "medium", "low"]
 # sharp: 3D resolution as a share of the window; most: and at most so many lines; view: pieces of land in each direction;
 # houses: metres from which the simple houses of the horizon take over, they must lie inside the land; near: share of the distance at which trees and plants get simpler
@@ -19,7 +24,9 @@ const SLOW := 0.8                    # share of the pictures a second that the s
 
 var mode := "auto"
 var found := "high"                  # by "auto"
+var rate := "60"                     # of RATES
 var world: World
+var _touched := 0.0
 var _time := 0.0
 var _frames := 0
 var _bad := 0
@@ -65,6 +72,29 @@ func _fit() -> void:
 	v.scaling_3d_scale = clampf(minf(l.sharp, float(l.most) / maxf((v as Window).size.y if v is Window else 720.0, 1.0)), 0.4, 1.0)
 
 
+## Every frame: as many pictures as are of use, so that the computer stays cool. what: "ride", "menu", "still" or "page".
+func pace(dt: float, what: String) -> void:
+	_touched = maxf(_touched - dt, 0.0)
+	var most := limit(DisplayServer.screen_get_refresh_rate(get_window().current_screen), rate)
+	if what != "ride" and _touched <= 0.0:
+		most = {"menu": MENU, "still": STILL, "page": PAGE}[what] if DisplayServer.window_is_focused() or what == "page" else STILL
+	if Engine.max_fps != most: Engine.max_fps = most
+	if get_viewport().disable_3d != (what == "page"): get_viewport().disable_3d = what == "page"
+
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseMotion and event.relative == Vector2.ZERO): _touched = AWAKE
+
+
+## The limit for a screen: every picture, every second one ... so that all stay equally long. 0 where the screen sets it by itself.
+static func limit(screen: float, wish: String) -> int:
+	if wish == "screen": return 0
+	var target := 30.0 if wish == "30" else 60.0
+	if screen < 20.0: return int(target)
+	var each := maxi(int(screen / target + 0.4), 1)
+	return roundi(screen / each) if each > 1 else 0
+
+
 ## Every frame while somebody rides. The first moments after a start do not count, see rest().
 func watch(dt: float) -> void:
 	if mode != "auto" or found == "low" or DisplayServer.get_name() == "headless": return
@@ -76,7 +106,7 @@ func watch(dt: float) -> void:
 	_frames += 1
 	if _time < WINDOW: return
 	var screen := DisplayServer.screen_get_refresh_rate()
-	var wanted := minf(screen if screen > 20.0 else 60.0, 60.0)
+	var wanted := minf(screen if screen > 20.0 else 60.0, 30.0 if rate == "30" else 60.0)
 	_bad = _bad + 1 if _frames / _time < wanted * SLOW else 0
 	_time = 0.0
 	_frames = 0

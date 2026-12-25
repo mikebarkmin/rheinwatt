@@ -1,5 +1,5 @@
 extends RefCounted
-## Ships of the Rhine: motor barges with several loads, a push convoy, an excursion boat, a hotel ship, the ferry of Kaiserswerth, and small boats.
+## Ships of the Rhine: motor barges with several loads, a push convoy, an excursion boat, a hotel ship, the ferry of Kaiserswerth. Small boats: tools/import_boat.gd.
 ## y = 0 is the water line, port is +x.
 
 const Kit := preload("res://tools/vehicle_kit.gd")
@@ -471,48 +471,3 @@ static func ferry(k: Kit, fine: bool) -> void:
 	k.move = Transform3D()
 	k.coat = Color.TRANSPARENT
 	k.lift = 0.0
-
-
-static func sailboat(k: Kit, fine: bool) -> void:
-	var h := _boat(8.0, 2.6, 0.85, 4.6, 0.62)
-	hull(k, h, WHITE, Color("2f5f9a"), Color("cdb48c"), fine, Color("2f5f9a"))
-	k.pebble(Vector3(0, 1.05, 0.5), Vector3(1.5, 1.0, 3.4), WHITE, S.FIXED, 10, 4, 0.5)
-	windows(k, 0.74, 1.05, -0.4, 1.4, 0.5, 0.2, 0.2)
-	k.box(Vector3(0, 0.88, -2.4), Vector3(1.5, 0.12, 1.9), Color("8a6a48"))
-	k.bar(Vector3(0, 0.8, 0.4), Vector3(0, 10.6, 0.2), 0.11, RAIL)
-	k.bar(Vector3(0, 1.95, 0.3), Vector3(0, 1.9, -3.1), 0.1, RAIL)
-	k.pebble(Vector3(0, 2.12, -1.4), Vector3(0.3, 0.34, 3.2), Color("3f68a5"), S.FIXED, 8, 4, 0.7)      # the sail, furled
-	for l: Array in [[Vector3(0, 10.4, 0.2), Vector3(0, 1.1, 3.9)], [Vector3(0, 10.4, 0.2), Vector3(0, 0.95, -3.8)], [Vector3(0, 9.6, 0.2), Vector3(1.2, 0.9, 0.1)], [Vector3(0, 9.6, 0.2), Vector3(-1.2, 0.9, 0.1)]]: k.bar(l[0], l[1], 0.012, STEEL)
-	k.bar(Vector3(-0.75, 6.6, 0.25), Vector3(0.75, 6.6, 0.25), 0.05, RAIL)
-
-
-static func motorboat(k: Kit, fine: bool) -> void:
-	var h := _boat(8.0, 2.9, 1.0, 5.0, 0.6)
-	hull(k, h, WHITE, Color("28466f"), Color("d8d2c4"), fine, Color("28466f"))
-	k.pebble(Vector3(0, 1.15, 1.6), Vector3(2.0, 0.8, 3.0), WHITE, S.FIXED, 10, 4, 0.5)
-	k.box(Vector3(0, 1.35, -0.7), Vector3(2.1, 0.7, 2.6), WHITE)
-	var a := [Vector3(1.02, 1.7, 0.9), Vector3(-1.02, 1.7, 0.9), Vector3(-1.02, 1.7, -1.9), Vector3(1.02, 1.7, -1.9)]
-	var b := [Vector3(0.88, 2.35, 0.2), Vector3(-0.88, 2.35, 0.2), Vector3(-0.88, 2.35, -1.8), Vector3(0.88, 2.35, -1.8)]
-	for i in 4:
-		k.face([a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]], (a[i] + a[(i + 1) % 4]) / 2.0 - Vector3(0, 1.7, -0.5), PANE, S.GLASS)
-		k.bar(a[i], b[i], 0.08, WHITE)
-	k.box(Vector3(0, 2.4, -0.85), Vector3(1.95, 0.12, 2.4), WHITE)
-	k.box(Vector3(0, 1.15, -3.1), Vector3(1.9, 0.4, 0.6), Color("3f68a5"))
-	k.box(Vector3(0, 0.7, -4.2), Vector3(0.5, 1.0, 0.5), DARK)
-	if fine:
-		for s: float in [-1.0, 1.0]:
-			k.bar(Vector3(s * 1.25, 1.55, 0.9), Vector3(s * 0.2, 1.85, 3.6), 0.04, RAIL)
-			for t: float in [0.0, 0.5, 1.0]: k.bar(Vector3(s * lerpf(1.25, 0.2, t), 1.0 + t * 0.3, lerpf(0.9, 3.6, t)), Vector3(s * lerpf(1.25, 0.2, t), 1.55 + t * 0.3, lerpf(0.9, 3.6, t)), 0.04, RAIL)
-
-
-static func _boat(long: float, wide: float, free: float, bow: float, full: float) -> Hull:
-	var h := Hull.new()
-	h.long = long
-	h.wide = wide
-	h.free = free
-	h.bow = bow
-	h.stern = 1.2
-	h.sheer = 0.35
-	h.lean = 0.9
-	h.full = full
-	return h

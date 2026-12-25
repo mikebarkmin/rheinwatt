@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every check side by side, in about 20 seconds. No sensors or window needed.
+# Runs every check side by side, in a few minutes. No sensors or window needed.
 cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -13,9 +13,10 @@ run strings python3 tools/strings.py &
 for t in run ride bridge_link; do run $t godot --headless --path . -s tests/$t.gd & done
 run bikes env XDG_DATA_HOME="$tmp/bikes" godot --headless --path . -s tests/bikes.gd &
 run osm env XDG_DATA_HOME="$tmp/osm" godot --headless --path . -s tests/osm.gd &
-for t in music radio host plan german tours houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life secrets vehicles robust; do
+for t in music radio host plan german training houses landmarks horizon furniture things smooth signs paving feel goals progress rivals life secrets vehicles robust; do
 	[ -f tests/$t.gd ] && run $t env XDG_DATA_HOME="$tmp/$t" godot --headless --path . -s tests/$t.gd &
 done
+for n in 1 2 3; do run tours$n env XDG_DATA_HOME="$tmp/tours$n" godot --headless --path . -s tests/tours.gd -- $n/3 & done
 run city_ground godot --headless --path . -s tests/terrain.gd -- roam:Luegallee roam:Burgplatz roam:Dorfstraße roam:Gerresheim roam:Theodor-Heuss-Brücke roam:Rheinkniebrücke roam:Ehrenhof roam:Doppenbergweg &
 run terrain godot --headless --path . -s tests/terrain.gd -- routes/*.gpx "$@" &
 wait
