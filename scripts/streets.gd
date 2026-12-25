@@ -471,7 +471,7 @@ const SIGHTS := {
 	margareta = ["St. Margareta", "Basilika St. Margareta"], hoehlenblick = ["Höhlenblick", "Neanderthal-Turm"], zeitfeld = ["Zeitfeld"], triton = ["Tritonenbrunnen"],
 	osterath_mill = ["Osterather Windmühle"], lauvenburg = ["Lauvenburg"],
 	auferstehung = ["Auferstehungskirche"], eko_haus = ["EKO-Haus", "Haus der Japanischen Kultur"], brueckenschloss = ["Brückenschlösschen"],
-	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"],
+	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"], heiligenhaus = ["Heiligenhäuschen Oberkassel"],
 	boehler_tower = ["Wasserturm Böhler", "Böhler-Stahlwerk"], myriameterstein = ["Myriameterstein"],
 }
 

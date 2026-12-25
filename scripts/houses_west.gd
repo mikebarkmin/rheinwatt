@@ -18,4 +18,6 @@ const BY_HAND := {
 	# parish rooms of the Philippuskirche: brick under a white edge
 	33901000010121: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"], 65023456019509: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"],
 	190477357322631: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"], 171868567301288: [L.CULTURE, "a35a4a", "f0eee6", BRICK, "00000000"],
+	# substation on Drakeplatz, brick under a pale slab
+	227281495430493: [L.BOX, "8d6652", "ece5d6", BRICK, "00000000"],
 }

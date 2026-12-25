@@ -891,6 +891,9 @@ msgstr "Wasserturm der Böhler-Werke, in denen ab 1915 Stahl entstand. Heute fü
 msgid "One of the stones that stood along the Rhine every ten kilometres. This one tells: 580 km from Basel."
 msgstr "Einer der Steine, die alle zehn Kilometer am Rhein standen. Dieser sagt: 580 km ab Basel."
 
+msgid "Oberkassel wayside chapel"
+msgstr "Heiligenhäuschen Oberkassel"
+
 msgid "Myriameter stone"
 msgstr "Myriameterstein"
 

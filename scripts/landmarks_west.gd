@@ -13,6 +13,7 @@ class_name LandmarksWest extends RefCounted
 ##   heerdt_water_tower   mesh and photos.
 ##   boehler_tower, boehler_bunker, boehler_chimney   plans and heights from the survey, looks from photos; height of the storeys estimated.
 ##   myriameterstein   photos, size estimated; seven metres north of its place, on the level ground beside the path.
+##   heiligenhaus      plan from the survey, everything else after photos; steps down to the door left out.
 ##   prinzenpark       places and size of the two basins from the aerial photo, flags and ball of water after descriptions, their size estimated.
 
 const SITES := {
@@ -26,6 +27,7 @@ const SITES := {
 	boehler_bunker = {at = [51.245561, 6.714142], base = 34.15, far = true, reach = 33.0, tall = 27.0},
 	boehler_chimney = {at = [51.244514, 6.714568], base = 34.2, far = true, reach = 3.4, tall = 81.6},
 	myriameterstein = {bare = true, at = [51.252372, 6.751535], base = 34.46, far = false, reach = 0.7, tall = 1.25, clear = [[0.0, 0.0, 1.6]]},
+	heiligenhaus = {at = [51.227195, 6.752707], base = 34.85, far = false, reach = 5.2, tall = 4.55, clear = [[0.0, 0.0, 4.2]]},
 	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
 }
 
@@ -39,6 +41,7 @@ const PLAN := {
 	boehler_bunker = {wing = [-32.1, -22.1, -23.0, -31.8, 1.3, -11.0, -8.8, -0.6], porch = [1.3, -11.0, 5.0, -7.9, 8.7, 0.8, 10.6, 4.1, 5.3, 10.1, 1.4, 6.6, -4.0, 5.0, -8.8, -0.6],
 		cone = [6.8, 0.0, 4.8, 4.8, 0.0, 6.8, -4.8, 4.8, -6.8, 0.0, -4.8, -4.8, 0.0, -6.8, 4.8, -4.8]},
 	boehler_chimney = {shaft = [3.1, 0.0, 0.0, 3.1, -3.1, 0.0, 0.0, -3.1]},
+	heiligenhaus = {house = [-2.0, 0.9, -1.3, -2.1, 1.5, -1.5, 2.4, -0.5, 2.2, 1.0, 0.9, 1.6]},
 	heerdt_water_tower = {tower = [-0.7, -7.1, 5.5, -4.6, 1.5, 7.1, -5.0, 4.6]},
 }
 
@@ -780,3 +783,79 @@ static func _myriameterstein(k: Landmarks.Kit) -> void:
 		var f := d.rotated(i * PI / 2)
 		for n in 4:
 			k.sign_(_v(f * 0.365, 0.88 - n * 0.13), f, [0.34, 0.5, 0.42, 0.56][(n + i) % 4], 0.028, stone.darkened(0.4), false, 0.012, false)
+
+
+## The wayside chapel of Oberkassel: whitewashed brick, a steep slate roof, an arched door behind a railing on a low stone wall.
+static func _heiligenhaus(k: Landmarks.Kit) -> void:
+	var white := Color("f3f1ea")
+	var dark := Color("33383a")
+	var green := Color("2f4a3d")
+	var rock := Color("a08c6c")
+	var plan := Landmarks._points(PLAN.heiligenhaus.house)
+	var door := (plan[0] + plan[1]) / 2.0
+	var d := Vector2(plan[1].y - plan[0].y, plan[0].x - plan[1].x).normalized() * -1.0      # from the door to the altar
+	var s := Vector2(-d.y, d.x)                                                             # to the right when looking at the door
+	var at := func(u: float, w: float, y: float) -> Vector3: return _v(door + d * u + s * w, y)
+	k.prism(plan, -0.5, 2.1, {wall = white}, NONE)
+	k.prism(plan, -0.5, 0.18, {wall = Color("b9b7b0")}, NONE)
+	var out := Vector3(-d.x, 0, -d.y)
+	var gable: Array[Vector3] = [at.call(-0.01, -1.54, 2.1), at.call(-0.01, 1.54, 2.1), at.call(-0.01, 0.0, 3.72)]
+	if (gable[1] - gable[0]).cross(gable[2] - gable[0]).dot(out) > 0.0: k.tri(gable[0], gable[1], gable[2], white)
+	else: k.tri(gable[0], gable[2], gable[1], white)
+	# roof: two slopes that end in hips over the altar
+	var r0: Vector3 = at.call(-0.12, 0.0, 3.8)
+	var r1: Vector3 = at.call(2.5, 0.0, 3.8)
+	for m: float in [-1.0, 1.0]:
+		var e: Array[Vector3] = [at.call(-0.12, 1.72 * m, 1.98), at.call(3.0, 1.72 * m, 1.98), at.call(4.2, 0.9 * m, 1.98), at.call(4.2, 0.0, 1.98)]
+		var side := Vector3(s.x, 0.0, s.y) * m
+		var up := side + Vector3.UP
+		_face(k, e[0], e[1], r1, r0, up, SLATE)
+		for i: int in [1, 2]:
+			var n := (e[i + 1] - e[i]).cross(r1 - e[i])
+			if n.y > 0.0: k.tri(e[i], e[i + 1], r1, SLATE)
+			else: k.tri(e[i], r1, e[i + 1], SLATE)
+		for i in 3: k.bar(e[i], e[i + 1], 0.07, 0.1, Color("8d9196"), false)
+		k.bar(e[0], r0, 0.12, 0.09, Color("8d9196"), false)
+		if k.fine:
+			for t: float in [0.2, 0.4, 0.6, 0.8]:            # courses of slate
+				k.bar(e[0].lerp(r0, t) + up * 0.012, e[1].lerp(r1, t) + up * 0.012, 0.03, 0.02, SLATE.darkened(0.22), false)
+	k.box(door + d * 0.05, s, 0.26, 0.17, 3.72, 3.84, Color("9a9ea2"))
+	var wood := Color("6b4a3c")
+	k.box(door + d * 0.05, s, 0.035, 0.035, 3.84, 4.55, wood)
+	k.box(door + d * 0.05, s, 0.2, 0.035, 4.24, 4.31, wood)
+	if not k.fine: return
+	var f := -d
+	k.sign_(_v(door, 0.0), f, 0.98, 1.78, Color("dcd9cf"), true, 0.02, false)
+	k.sign_(_v(door, 0.0), f, 0.84, 1.68, Color("2c2f33"), true, 0.03, false)
+	for i in 5: k.sign_(_v(door + s * (i - 2) * 0.15, 0.0), f, 0.025, 1.15, green, false, 0.05, false)
+	k.sign_(_v(door, 1.12), f, 0.8, 0.04, green, false, 0.05, false)
+	k.sign_(_v(door - s * 0.98, 0.95), f, 0.56, 0.42, dark, false, 0.04, false)
+	k.sign_(_v(door, 2.62), f, 0.24, 0.42, dark, true, 0.03, false)
+	k.sign_(_v(door, 2.66), f, 0.035, 0.3, white, false, 0.04, false)
+	k.sign_(_v(door, 2.8), f, 0.16, 0.035, white, false, 0.04, false)
+	for i: int in [1, 5]:                                    # a slit window in each long side
+		var a := plan[i]
+		var b := plan[(i + 1) % 6]
+		var n := Vector2((b - a).y, -(b - a).x).normalized()
+		k.sign_(_v(a.lerp(b, 0.7 if i == 1 else 0.3), 0.85), n, 0.3, 0.85, dark, true, 0.03, false)
+	for i in 34:                                             # bricks that show through the whitewash
+		var j: int = [0, 1, 5][i % 3]
+		var a := plan[j]
+		var b := plan[(j + 1) % 6]
+		var n := Vector2((b - a).y, -(b - a).x).normalized()
+		var t := 0.08 + fmod(i * 0.618, 1.0) * 0.84
+		if j == 0 and t > 0.12 and t < 0.68: continue
+		k.sign_(_v(a.lerp(b, t), 0.3 + (i * 7 % 17) * 0.1), n, 0.2, 0.06, white.darkened(0.09), false, 0.012, false)
+	# the railing, open in front of the door
+	for run: Array in [[[-0.8, -0.6], [-0.95, -1.5], [-0.5, -2.2]], [[-0.8, 0.6], [-0.75, 1.6], [-0.1, 2.35], [1.4, 2.65], [3.2, 2.45]]]:
+		for i in run.size() - 1:
+			var a: Vector3 = at.call(run[i][0], run[i][1], 0.22)
+			var b: Vector3 = at.call(run[i + 1][0], run[i + 1][1], 0.22)
+			k.bar(a - Vector3.UP * 0.1, b - Vector3.UP * 0.1, 0.3, 0.8, rock.darkened(0.06 * (i % 2)))
+			k.bar(a + Vector3.UP * 1.1, b + Vector3.UP * 1.1, 0.05, 0.05, green)
+			k.bar(a + Vector3.UP * 0.42, b + Vector3.UP * 0.42, 0.03, 0.03, green, false)
+			var bars := maxi(2, roundi(a.distance_to(b) / 0.16))
+			for q in bars + 1:
+				var p := a.lerp(b, float(q) / bars)
+				var thick := 0.045 if q == 0 or q == bars else 0.02
+				k.bar(p + Vector3.UP * 0.28, p + Vector3.UP * 1.1, thick, thick, green, false)
