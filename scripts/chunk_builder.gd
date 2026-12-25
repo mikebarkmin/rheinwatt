@@ -133,6 +133,8 @@ func _city_ground(base: Vector2, w: int, paving: Paving) -> Array:
 	var bank := cap.duplicate()       # how high the land beside a cutting may stand
 	var box := Rect2(base, Vector2.ONE * SIZE).grow(Q + 14.0)
 	var tracks := []
+	var walls := _held(base)
+	var foot := cap.duplicate()       # how high the coarse ground may stand behind a retaining wall that a street runs along
 	for s in net.inside(box):
 		var a := net.node(net.sa[s])
 		var b := net.node(net.sb[s])
@@ -149,7 +151,7 @@ func _city_ground(base: Vector2, w: int, paving: Paving) -> Array:
 				if net.is_motorway(s):
 					_bank(bank, w, base, a, b, net.reach(net.sway[s]) + NEAR)
 			continue
-		_press(ds, road, cap, w, base, a, b, net.reach(net.sway[s]), net.has_flag(s, Streets.BRIDGE))
+		_press(ds, road, cap, w, base, a, b, net.reach(net.sway[s]), net.has_flag(s, Streets.BRIDGE), walls, foot)
 	if not route is Roam:             # a recorded track may leave the streets
 		for c in range(0, route.pts.size() - 1):
 			if route.track.seg[c] < 0 and box.has_point(route.pts[c]):
@@ -165,7 +167,7 @@ func _city_ground(base: Vector2, w: int, paving: Paving) -> Array:
 		hs[k] = minf(hs[k], cap[k] - Paving.GROUND)      # a lower street right beside must not be buried
 		cap[k] = hs[k] if ds[k] < Q * 1.5 else cap[k] - Paving.GROUND      # how high the banks of water may lift it
 		ds[k] = minf(maxf(ds[k], 0.0) + 3.0, 60.0)
-	return [hs, ds, cap]
+	return [hs, ds, cap, foot]
 
 
 ## Keeps the ground below the paving of a street that nobody rides on, without levelling the land beside it;
@@ -200,41 +202,62 @@ func _slabs_at(p: Vector2, far: float) -> Array:
 	return out
 
 
+## The retaining walls close to a chunk with higher land right behind them: [from, to, towards the higher land, foot, top].
+func _held(base: Vector2) -> Array:
+	var out := []
+	if not city:
+		return out
+	for l: Array in _slabs_at(base + Vector2.ONE * SIZE / 2.0, SIZE * 0.85):
+		var a: Vector2 = l[3]
+		var b: Vector2 = l[4]
+		var mid := (a + b) / 2.0
+		var side := (b - a).normalized().orthogonal()
+		if city.height(mid + side * 4.0) < city.height(mid - side * 4.0):
+			side = -side
+		if city.height(mid + side * 6.0) > l[0] + 1.85:
+			out.append([a, b, side, l[0], l[1]])
+	return out
+
+
 ## The grid of the ground is too coarse for a retaining wall: its slope would stick out of the wall like the teeth of a saw. So the land
 ## stays low right behind it as well, and a strip of ground closes the ditch: [corners as x, y, z, ...] to add to the land.
-func _terraces(key: Vector2i, w: int, hs: PackedFloat32Array, ds: PackedFloat32Array) -> Array:
+func _terraces(key: Vector2i, w: int, hs: PackedFloat32Array, ds: PackedFloat32Array, foot: PackedFloat32Array) -> Array:
 	var base := Vector2(key) * SIZE
-	var mid := base + Vector2.ONE * SIZE / 2.0
 	var was := hs.duplicate()
 	var at := func(p: Vector2) -> float:
+		if city and not Rect2(base, Vector2.ONE * SIZE).grow(Q).has_point(p):
+			return city.height(p) - Paving.GROUND
 		var u := ((p - base) / Q + Vector2.ONE).clamp(Vector2.ZERO, Vector2.ONE * (w - 1.001))
 		var k := int(u.y) * w + int(u.x)
 		return lerpf(lerpf(was[k], was[k + 1], fposmod(u.x, 1.0)), lerpf(was[k + w], was[k + w + 1], fposmod(u.x, 1.0)), fposmod(u.y, 1.0))
+	for k in w * w:
+		hs[k] = minf(hs[k], foot[k])
 	var out := []
-	for l: Array in _slabs_at(mid, SIZE * 0.75):
-		var a: Vector2 = l[3]
-		var b: Vector2 = l[4]
-		var low: float = l[0] + 0.55
-		var side := (b - a).normalized().orthogonal()
-		if at.call((a + b) / 2.0 + side * 4.0) < at.call((a + b) / 2.0 - side * 4.0):
-			side = -side
-		if at.call((a + b) / 2.0 + side * 6.0) < low + 1.3:
-			continue                   # no higher land behind it
-		var lo := ((a.min(b) - base - Vector2.ONE * 5.0) / Q).ceil() + Vector2.ONE
-		var hi := ((a.max(b) - base + Vector2.ONE * 5.0) / Q).floor() + Vector2.ONE
+	for l: Array in _held(base):
+		var a: Vector2 = l[0]
+		var b: Vector2 = l[1]
+		var side: Vector2 = l[2]
+		var low: float = l[3] + 0.55
+		var lo := ((a.min(b) - base - Vector2.ONE * 6.0) / Q).ceil() + Vector2.ONE
+		var hi := ((a.max(b) - base + Vector2.ONE * 6.0) / Q).floor() + Vector2.ONE
 		for j in range(maxi(int(lo.y), 0), mini(int(hi.y), w - 1) + 1):
 			for i in range(maxi(int(lo.x), 0), mini(int(hi.x), w - 1) + 1):
 				var k := j * w + i
 				var p := base + Vector2(i - 1, j - 1) * Q
-				if ds[k] > 3.6 and Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 4.6:
+				if ds[k] > 3.6 and Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 5.7:
 					hs[k] = minf(hs[k], low)
 		if Rect2(base, Vector2.ONE * SIZE).has_point((a + b) / 2.0):
 			var over := (b - a).normalized() * 0.4
-			var strip := []
-			for c: Vector2 in [a - over, b + over, b + over + side * 6.2, a - over + side * 6.2]:
-				var y: float = at.call(c + side * 6.0) if strip.size() < 2 else at.call(c)
-				strip.append(Vector3(c.x - base.x, minf(y, l[1] - 0.1) if strip.size() < 2 else y + 0.02, c.y - base.y))
-			out.append(strip)
+			var rows := []             # level behind the wall, then with the land as far as the ditch may reach
+			for c: Vector2 in [a - over, b + over]:
+				rows.append([minf(at.call(c + side * 6.0), l[4] - 0.1), at.call(c + side * 6.0) + 0.02, at.call(c + side * 11.4) + 0.02])
+			for n in 2:
+				var d0: Vector2 = side * [0.0, 6.0, 11.4][n]
+				var d1: Vector2 = side * [0.0, 6.0, 11.4][n + 1]
+				var strip := []
+				for c: Array in [[a - over + d0, rows[0][n]], [b + over + d0, rows[1][n]], [b + over + d1, rows[1][n + 1]], [a - over + d1, rows[0][n + 1]]]:
+					strip.append(Vector3(c[0].x - base.x, c[1], c[0].y - base.y))
+				out.append(strip)
 	return out
 
 
@@ -255,12 +278,13 @@ func _bank(top: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector
 				top[j * w + i] = minf(top[j * w + i], lerpf(a.y, b.y, t) + maxf(d - half, 0.0) * 1.7)
 
 
-func _press(ds: PackedFloat32Array, road: PackedFloat32Array, cap: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector3, half: float, bridge := false) -> void:
+func _press(ds: PackedFloat32Array, road: PackedFloat32Array, cap: PackedFloat32Array, w: int, base: Vector2, a: Vector3, b: Vector3, half: float, bridge := false, walls := [], foot := PackedFloat32Array()) -> void:
 	var p := Vector2(a.x, a.z) - base
 	var ab := Vector2(b.x, b.z) - base - p
 	var l2 := maxf(ab.length_squared(), 0.001)
 	var lo := ((p.min(p + ab) - Vector2.ONE * (half + 11.0)) / Q).ceil()
 	var hi := ((p.max(p + ab) + Vector2.ONE * (half + 11.0)) / Q).floor()
+	var near := walls.filter(func(l: Array) -> bool: return minf(a.y, b.y) < l[3] + 1.6 and Geometry2D.get_closest_point_to_segment((l[0] + l[1]) / 2.0 - base, p, p + ab).distance_to((l[0] + l[1]) / 2.0 - base) < half + 14.0)
 	for j in range(maxi(int(lo.y) + 1, 0), mini(int(hi.y) + 1, w - 1) + 1):
 		for i in range(maxi(int(lo.x) + 1, 0), mini(int(hi.x) + 1, w - 1) + 1):
 			var q := Vector2(i - 1, j - 1) * Q - p
@@ -268,6 +292,14 @@ func _press(ds: PackedFloat32Array, road: PackedFloat32Array, cap: PackedFloat32
 			var t := clampf(along, 0.0, 1.0)
 			var d := q.distance_to(ab * t) - half
 			var k := j * w + i
+			if d > 0.0 and d < 11.0 and not near.is_empty():     # the land above a retaining wall does not follow the street at its foot
+				var there := base + Vector2(i - 1, j - 1) * Q
+				if near.any(func(l: Array) -> bool:
+						var over := ((l[1] - l[0]) as Vector2).normalized() * 0.3
+						return (l[2] as Vector2).dot(there - l[0]) > 0.0 and Geometry2D.segment_intersects_segment(there, base + p + ab * t, l[0] - over, l[1] + over) != null):
+					if d < NEAR + 0.1:
+						foot[k] = minf(foot[k], lerpf(a.y, b.y, t) - Paving.GROUND)
+					continue
 			if absf(along - t) * sqrt(l2) < 2.5 and d < NEAR + 0.1:      # also round the outer side of a bend
 				cap[k] = minf(cap[k], lerpf(a.y, b.y, t))
 			if d < ds[k] and not bridge:        # the ground only has to stay below a bridge
@@ -844,6 +876,7 @@ func build(key: Vector2i) -> Dictionary:
 	var hs := PackedFloat32Array()
 	var ds := PackedFloat32Array()
 	var most := PackedFloat32Array()
+	var foot := PackedFloat32Array()
 	var paving: Paving
 	if net:
 		paving = Paving.new(net, base, SIZE)
@@ -851,9 +884,10 @@ func build(key: Vector2i) -> Dictionary:
 		hs = both[0]
 		ds = both[1]
 		most = both[2]
+		foot = both[3]
 	else:
 		_invent(base, w, hs, ds)
-	var lids := _terraces(key, w, hs, ds) if net else []
+	var lids := _terraces(key, w, hs, ds, foot) if net else []
 	var sea := Shore.flood(lands, key, hs, w, most) if net else {}
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
