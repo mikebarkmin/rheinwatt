@@ -11,6 +11,7 @@ class_name LandmarksWest extends RefCounted
 ##   brueckenschloss   mesh and photos. Sides away from the river plainer than they are.
 ##   philippus         mesh and a photo.     maria_hilfe   mesh with its photo textures.
 ##   heerdt_water_tower   mesh and photos.
+##   prinzenpark       places and size of the two basins from the aerial photo, flags and ball of water after descriptions, their size estimated.
 
 const SITES := {
 	auferstehung = {at = [51.23382, 6.7499], base = 33.98, far = true, reach = 29.0, tall = 45.8, clear = [[-11.3, -1.4, 1.5], [4.6, 7.0, 3.0], [6.3, 7.2, 3.0]]},
@@ -19,6 +20,7 @@ const SITES := {
 	philippus = {at = [51.24075, 6.72855], base = 34.3, far = true, reach = 38.0, tall = 41.2},
 	maria_hilfe = {at = [51.24538, 6.72303], base = 34.95, far = false, reach = 27.0, tall = 20.4},
 	heerdt_water_tower = {at = [51.225654, 6.708989], base = 36.1, far = true, reach = 8.0, tall = 28.6},
+	prinzenpark = {bare = true, at = [51.237321, 6.733247], base = 34.7, far = false, reach = 79.0, tall = 7.4, clear = [[0.0, 0.0, 9.0], [-72.9, 11.6, 5.6]]},
 }
 
 const PLAN := {
@@ -611,3 +613,50 @@ static func _heerdt_water_tower(k: Landmarks.Kit) -> void:
 	k.box(c, d, 5.6, 3.05, 23.6, 24.0, red.darkened(0.2))
 	k.skin(Landmarks._rect(c, d, 5.5, 2.95), 24.0, Landmarks._rect(c, d, 2.7, 0.1), 28.5, SLATE)
 	k.flat(Landmarks._rect(c, d, 2.7, 0.1), 28.5, SLATE)
+
+
+## A round basin with a kerb of pale stone, in a ring of paving. r: radius of the water.
+static func _basin(k: Landmarks.Kit, p: Vector2, r: float, paved: float) -> void:
+	var stone := Color("d9d3c6")
+	var n := 40 if k.fine else 16
+	k.turned(p, [[paved, -0.4], [paved, 0.05, Color("c7b3a8")], [r + 0.55, 0.12, Color("c7b3a8")]], n)
+	k.turned(p, [[r + 0.55, 0.1], [r + 0.55, 0.52, stone], [r, 0.52, stone], [r, 0.34, stone.darkened(0.2)], [r * 0.72, 0.341, Color("86cbdc")], [0.02, 0.342, Color("9fdbe6")]], n)
+
+
+## The two fountains in the park between the offices: masts with flags of steel in the great one, a ball of fine jets like a dandelion in the other.
+static func _prinzenpark(k: Landmarks.Kit) -> void:
+	var foam := Color("eefaff")
+	var steel := Color("8796a8")
+	_basin(k, Vector2.ZERO, 8.0, 10.5)
+	for i in 3:
+		var a := Vector2.from_angle(0.6 + i * TAU / 3)
+		var p := a * 1.5
+		var top := 7.4 - i * 0.9
+		k.turned(p, [[0.5, 0.3], [0.5, 0.5, steel.darkened(0.25)], [0.09, 0.55, steel.darkened(0.1)], [0.05, top, steel]], 8)
+		var out := a.rotated(0.9)
+		var last := _v(p, top - 0.15)
+		for j in 4:                       # a sheet of metal, bent as if the wind blew
+			var next := _v(p + out * 0.55 * (j + 1) + Vector2(-out.y, out.x) * sin(j * 1.5 + 0.6) * 0.16, top - 0.15 - 0.05 * j)
+			for side: float in [1.0, -1.0]:
+				_face(k, last, next, next - Vector3.UP * (1.25 - j * 0.12), last - Vector3.UP * (1.25 - maxi(j - 1, 0) * 0.12), Vector3(-out.y, 0, out.x) * side, steel.lightened(0.12 if j % 2 else 0.0), side > 0.0)
+			last = next
+	for i in 12:                          # low jets around, falling inwards
+		var a := Vector2.from_angle(i * TAU / 12)
+		var last := _v(a * 6.6, 0.3)
+		for j in 5:
+			var t := (j + 1) / 5.0
+			var next := _v(a * (6.6 - 2.9 * t), 0.3 + 5.6 * t * (1.0 - t))
+			k.bar(last, next, 0.09, 0.09, foam, false, 0.07, 0.07)
+			last = next
+		k.turned(a * 3.7, [[0.42, 0.34], [0.3, 0.4, foam], [0.02, 0.44, foam]], 6)
+	var c := Vector2(-72.9, 11.6)
+	_basin(k, c, 4.35, 6.2)
+	k.turned(c, [[0.4, 0.3], [0.3, 0.55, steel], [0.07, 0.6, steel], [0.07, 2.0, steel], [0.22, 2.05, steel], [0.22, 2.35, steel], [0.02, 2.4, steel]], 8)
+	var m := _v(c, 2.2)
+	var many := 70 if k.fine else 24
+	for i in many:
+		var y := 1.0 - 2.0 * (i + 0.5) / many
+		var d := Vector3(sqrt(1.0 - y * y) * cos(i * 2.39996), y, sqrt(1.0 - y * y) * sin(i * 2.39996))
+		k.bar(m + d * 0.2, m + d * 1.35, 0.025, 0.025, foam, false, 0.02, 0.02)
+		k.bar(m + d * 1.31, m + d * 1.41, 0.13, 0.13, Color.WHITE, false, 0.09, 0.09)
+	k.turned(c, [[2.1, 0.345], [1.7, 0.39, foam], [0.4, 0.4, foam]], 14)
