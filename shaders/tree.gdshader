@@ -80,7 +80,7 @@ void fragment() {
 	} else {
 		c = leaf * tone * (0.94 + 0.12 * own);
 		if (!evergreen) {
-			c = mix(c, mix(c, vec3(0.42, 0.66, 0.10), 0.42), spring);
+			c = mix(c, mix(c, vec3(0.42, 0.66, 0.10), 0.42), spring * step(c.r, c.g));      // blood plums stay red
 			vec3 bloom = luck < 0.45 ? vec3(0.92, 0.50, 0.60) : luck < 0.8 ? vec3(0.93, 0.86, 0.86) : vec3(0.85, 0.32, 0.46);
 			c = mix(c, bloom * (0.92 + 0.12 * own), petals * spring);
 			vec3 gold = mix(fall_a, fall_b, clamp(luck * 1.3 - 0.15 + (own - 0.5) * 0.5, 0.0, 1.0));

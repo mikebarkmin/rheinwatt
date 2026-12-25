@@ -212,7 +212,7 @@ func _plant(key: Vector2i, full: bool) -> PackedFloat32Array:
 	return buf
 
 
-## 31 triangles in the size of Props.oak().
+## 31 triangles in the size of a broad tree in Flora.
 static func _make_tree() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
