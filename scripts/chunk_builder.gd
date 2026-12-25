@@ -1721,7 +1721,12 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		Flora.put(out.trees, Flora.of_garden(rng.randf()), Vector3(x, g.x - 0.1, z), tall, tall * 0.75, rng)
 	if net:
 		for shape in Flora.COUNT: out.trees[shape] = _off_decks(out.trees[shape], base, shape)
-		out.gardens = Gardens.build(net, base, found, homes, walls, height, kind, func(p: Vector2) -> bool: return indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN))
+		var standing := PackedVector2Array()      # posts, benches and trees: no fence through them
+		for i: int in things.inside(Rect2(base, Vector2.ONE * SIZE).grow(3.0)) if things else PackedInt32Array():
+			standing.append(things.place(i))
+		for spot: Array in places:
+			if not spot.is_empty(): standing.append(spot[0])
+		out.gardens = Gardens.build(net, base, found, homes, walls, pictures[1], standing, height, kind, func(p: Vector2) -> bool: return indoors.call(p) or on_deck.call(p) or _blocks_box(p, Vector2.RIGHT, Vector2.DOWN))
 	var tall_grass := func(x: float, z: float) -> bool:
 		return roundi((pictures[1] as Image).get_pixel(mini(int(x * 2.0), OsmLand.PX - 1), mini(int(z * 2.0), OsmLand.PX - 1)).r * 255.0) >> 3 == OsmLand.Stuff.MEADOW
 	for i in 2600:

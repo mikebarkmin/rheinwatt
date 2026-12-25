@@ -85,6 +85,7 @@ func _init() -> void:
 	ok("Oberkassel has lamps and stops everywhere (%d of 25 chunks)" % tall, tall >= 20)
 	print("      %.1f ms for each chunk" % ((Time.get_ticks_usec() - start) / 25000.0))
 	_plants(net, town)
+	_gardens(net, town)
 	quit(mini(bad, 1))
 
 
@@ -121,3 +122,51 @@ func _plants(net: Streets, town: City) -> void:
 						in_house += int(Things.inside_house(p, walls) >= 0)
 	ok("plants of every kind %s" % seen, seen.size() == 4 and seen.values().min() > 20)
 	ok("none in a way (%d) or a house (%d)" % [in_way, in_house], in_way == 0 and in_house == 0)
+
+
+## Hedges, fences, swings and sheep: none reaches into a way, the things stand in no house and there is some of everything.
+func _gardens(net: Streets, town: City) -> void:
+	var map := CityMap.new()
+	var r := Roam.new(net, net.find("51.2352, 6.7520"), "")
+	var seen := {}
+	var in_way := 0
+	var in_house := 0
+	var corners := 0
+	var spent := 0
+	var chunks := 0
+	for spot: Vector2 in [Vector2(51.2364, 6.7421), Vector2(51.2411, 6.7519), Vector2(51.2329, 6.7088), Vector2(51.2286, 6.7507), Vector2(51.2406, 6.7617), Vector2(51.2434, 6.7545), Vector2(51.2454, 6.7327)]:
+		var middle := Streets.project(spot.x, spot.y)
+		var land := map._read(map._tile(middle))
+		if land == null or town == null:
+			print("ok    no city map installed")
+			return
+		var b := ChunkBuilder.new(r, true, [land] as Array[OsmLand])
+		for i in 9:
+			var key := Vector2i((middle / ChunkBuilder.SIZE).floor()) + Vector2i(i % 3 - 1, i / 3 - 1)
+			var base := Vector2(key) * ChunkBuilder.SIZE
+			var out: Dictionary = b.build(key)
+			chunks += 1
+			spent += out.gardens.usec
+			var walls: Array = ChunkBuilder.outlines(town, Rect2(base, Vector2.ONE * ChunkBuilder.SIZE))
+			for what: String in out.gardens.items:
+				var list: PackedFloat32Array = out.gardens.items[what]
+				var half: Vector2 = Gardens.THINGS[what][0]
+				for k in range(0, list.size(), 16):
+					seen[what] = int(seen.get(what, 0)) + 1
+					for e: Vector2 in [Vector2.ZERO, half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
+						var p := base + Vector2(list[k + 3] + list[k] * e.x + list[k + 2] * e.y, list[k + 11] + list[k + 8] * e.x + list[k + 10] * e.y)
+						if net.room(p) < 0.0:
+							in_way += 1
+							if OS.get_environment("WHERE") != "": print("  %s %.2f in a way at %s" % [what, net.room(p), Landmarks.to_map(p)])
+						in_house += int(e == Vector2.ZERO and Things.inside_house(p, walls) >= 0)
+			for part: String in ["stone", "leafy"]:
+				var a: Array = out.gardens[part]
+				if a.is_empty(): continue
+				for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+					corners += 1
+					if net.room(base + Vector2(v.x, v.z)) < 0.0:
+						in_way += 1
+						if OS.get_environment("WHERE") != "": print("  %s in a way at %s" % [part, Landmarks.to_map(base + Vector2(v.x, v.z))])
+	ok("gardens and playgrounds have something of most kinds %s" % seen, seen.size() > 15 and corners > 5000)
+	ok("none of it in a way (%d) or a house (%d)" % [in_way, in_house], in_way == 0 and in_house == 0)
+	print("      %.1f ms for each chunk" % (spent / 1000.0 / chunks))

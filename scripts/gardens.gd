@@ -32,6 +32,7 @@ var box: Rect2
 var height: Callable               # (x, z) in the chunk -> metres
 var kind: Callable                 # (x, z) in the chunk -> OsmLand.Kind
 var walls: Array                   # [box, ring] of the houses
+var paint: Image                   # the second picture of OsmLand.paint()
 var taken: Array[PackedVector2Array] = []      # fences, walls and hedges that are there already
 var stone := Shore.Solid.new()
 var leafy := Shore.Solid.new()
@@ -39,7 +40,8 @@ var items := {}
 var spots := PackedVector2Array()  # of everything put down, for tests
 
 
-static func build(streets: Streets, at: Vector2, found: Dictionary, homes: Array, outlines: Array, ground: Callable, land: Callable, free: Callable) -> Dictionary:
+static func build(streets: Streets, at: Vector2, found: Dictionary, homes: Array, outlines: Array, stuffs: Image, standing: PackedVector2Array, ground: Callable, land: Callable, free: Callable) -> Dictionary:
+	var start := Time.get_ticks_usec()
 	var g := Gardens.new()
 	g.net = streets
 	g.base = at
@@ -47,6 +49,9 @@ static func build(streets: Streets, at: Vector2, found: Dictionary, homes: Array
 	g.height = ground
 	g.kind = land
 	g.walls = outlines
+	g.paint = stuffs
+	for p in standing:
+		g.taken.append(PackedVector2Array([p, p + Vector2(0.01, 0.0)]))
 	for list: String in ["fences", "hedges", "walls"]:
 		for f: Array in found[list]:
 			g.taken.append(PackedVector2Array([f[1], f[2]]))
@@ -56,7 +61,7 @@ static func build(streets: Streets, at: Vector2, found: Dictionary, homes: Array
 		if a.size() > 5 and a[5] is String:
 			g._area(a, free)
 	g._flock(found)
-	return {stone = g.stone.arrays(), leafy = g.leafy.arrays(), items = g.items, spots = g.spots}
+	return {stone = g.stone.arrays(), leafy = g.leafy.arrays(), items = g.items, spots = g.spots, usec = Time.get_ticks_usec() - start}
 
 
 func _y(p: Vector2) -> float:
@@ -71,6 +76,12 @@ func _land(p: Vector2) -> int:
 
 func _green(p: Vector2) -> bool:
 	return _land(p) in [OsmLand.Kind.GRASS, OsmLand.Kind.TOWN, OsmLand.Kind.OPEN]
+
+
+## True on slabs: a paved front yard.
+func _slabs(p: Vector2) -> bool:
+	var q := ((p - base) * 2.0).clamp(Vector2.ZERO, Vector2.ONE * (OsmLand.PX - 1))
+	return roundi(paint.get_pixelv(Vector2i(q)).r * 255.0) == OsmLand.Kind.HARD + 8 * OsmLand.Stuff.SLABS
 
 
 ## Metres from p to the edge of the nearest of these ways, footpaths too.
@@ -191,7 +202,7 @@ func _front(s: int, left: bool, off: float, homes: Array, about: Array[Rect2]) -
 		var good := false
 		if k < count and who[k] >= 0 and (k == from or who[k] == who[from]) and deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0:
 			var p := a + t * (k + 0.5) + n * off
-			good = box.has_point(p) and homes[who[k]].use in [Houses.Use.HOME, Houses.Use.FLATS] and _green(p + n * 0.7) and _green(p + n * minf(2.0, deep[k] - off - 0.4)) and _room(p, ways) > CLEAR
+			good = box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR
 			for f in near:
 				for i in range(1, f.size()):
 					good = good and Geometry2D.get_closest_point_to_segment(p, f[i - 1], f[i]).distance_to(p) > 0.9
@@ -202,8 +213,17 @@ func _front(s: int, left: bool, off: float, homes: Array, about: Array[Rect2]) -
 		from = k + (1 if k < count and (who[k] < 0 or who[k] == who[from]) else 0)
 		if from == k and k < count:        # the next house begins here: this metre is looked at again
 			var p := a + t * (k + 0.5) + n * off
-			if not (deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0 and box.has_point(p) and homes[who[k]].use in [Houses.Use.HOME, Houses.Use.FLATS] and _green(p + n * 0.7) and _room(p, ways) > CLEAR):
+			if not (deep[k] - off > 1.7 and deep[k] - off < DEEP - 1.0 and box.has_point(p) and _plot(p, n, homes[who[k]], deep[k] - off) and _room(p, ways) > CLEAR):
 				from = k + 1
+
+
+## Whether the place at p, with a house that far behind it, can be a front garden: lawn, or on many plots a paved yard with a planted edge.
+func _plot(p: Vector2, n: Vector2, h: Dictionary, room: float) -> bool:
+	if h.use != Houses.Use.HOME and h.use != Houses.Use.FLATS:
+		return false
+	if _green(p + n * 0.7):
+		return _green(p + n * minf(2.0, room - 0.4))
+	return room > 2.2 and room < 8.0 and absi(hash(h.id)) / 3 % 100 < 64 and _slabs(p + n * 0.7) and _slabs(p + n * minf(1.6, room - 0.4))
 
 
 ## The garden before one house, from metre k0 to k1 of its street.
@@ -219,13 +239,15 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 	if flats:
 		style = 0 if style < 40 else 40 if style < 58 else 80 if style < 85 else 99
 	var has_path := door > k0 - 0.5 and door < k1 + 0.5 and k1 - k0 > 3 and Things.inside_house(a + t * door + n * (deep[clampi(int(door), 0, deep.size() - 1)] + 0.6), walls) >= 0
+	var paved := not _green(a + t * ((k0 + k1) / 2.0) + n * (off + 0.7))
+	if paved and style >= 88: style = 20
 	var parts := [[float(k0), float(k1)]]
 	if has_path:
 		door = clampf(door, k0 + 0.7, k1 - 0.7)
 		parts = [[float(k0), door - 0.65], [door + 0.65, float(k1)]]
 		var to := deep[clampi(int(door), 0, deep.size() - 1)]
 		var steps := maxi(1, ceili((to - off) / 2.0))
-		for i in steps:
+		for i in steps if not paved else 0:
 			var p := a + t * door + n * lerpf(off - 0.32, to, i / float(steps))
 			var q := a + t * door + n * lerpf(off - 0.32, to, (i + 1.0) / steps)
 			var side := t * 0.55
@@ -234,7 +256,14 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 			stone.quad(_v(p - side, yp), _v(p + side, yp), _v(q + side, yq), _v(q - side, yq), Vector3.UP, Color("c9c3b8") if luck % 3 else Color("bfa594"))
 	for part: Array in parts:
 		if part[1] - part[0] > 0.4:
-			_edging(a + t * float(part[0]) + n * off, a + t * float(part[1]) + n * off, style, luck, n)
+			var p := a + t * float(part[0]) + n * off
+			var q := a + t * float(part[1]) + n * off
+			_edging(p, q, style, luck, n)
+			var bits := ceili(p.distance_to(q) / 2.0) if paved else 0      # a bed on the paving
+			for i in bits:
+				var u := p.lerp(q, i / float(bits))
+				var v := p.lerp(q, (i + 1.0) / bits)
+				stone.quad(_v(u, _y(u) + 0.05), _v(v, _y(v) + 0.05), _v(v + n * 1.05, _y(v + n) + 0.05), _v(u + n * 1.05, _y(u + n) + 0.05), Vector3.UP, Color("6f9f4c") if luck % 2 else Color("8a6f55"))
 	var gap := 0.9 + luck / 11 % 3 * 0.35
 	if not flats and luck / 13 % 100 < 62:      # flowers along the inside
 		var what: String = ["flowers", "roses", "lavender", "flowers", "ball"][luck / 17 % 5]
@@ -242,13 +271,13 @@ func _garden(a: Vector2, t: Vector2, n: Vector2, off: float, k0: int, k1: int, d
 			var x: float = part[0] + 0.5
 			while x < float(part[1]) - 0.3:
 				var p := a + t * x + n * (off + 0.62)
-				if _green(p) and _room(p, ways) > 0.6:
+				if (paved or _green(p)) and _room(p, ways) > 0.6 and Things.inside_house(p, walls) < 0:
 					_stand(what, p, x * 2.4, luck / 19 + int(x) * (luck % 2), 0.85 + fposmod(x * 0.37 + luck % 10 * 0.1, 0.35))
 				x += gap
 	if has_path and luck / 23 % 3 == 0:         # two clipped balls at the door
 		for side: float in [-0.95, 0.95]:
 			var p := a + t * (door + side) + n * (deep[clampi(int(door), 0, deep.size() - 1)] - 0.6)
-			if _green(p) and Things.inside_house(p, walls) < 0 and _room(p, ways) > 0.6: _stand("ball", p, 0.0, luck)
+			if Things.inside_house(p, walls) < 0 and _room(p, ways) > 0.6: _stand("ball", p, 0.0, luck)
 
 
 func _v(p: Vector2, y: float) -> Vector3:
