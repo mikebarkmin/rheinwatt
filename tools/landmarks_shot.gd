@@ -13,6 +13,7 @@ const VIEW := {
 	belsenplatz = [35, 0.5, 1.0], benediktus = [150, 0.4, 0.95], sakrament = [-10, 0.5, 0.9], barbarossaplatz = [15, 4.0, 0.8], alltours = [140, 0.9, 0.8], hafenpavillon = [55, 0.8, 1.2],
 	burg_linn = [-140, 1.3, 0.9], dicker_turm = [30, 0.5, 1.4],
 	margareta = [-20, 0.3, 0.95], hoehlenblick = [30, 0.4, 1.3], zeitfeld = [15, 0.4, 0.8], triton = [160, 0.9, 0.8], osterath_mill = [40, 0.4, 1.3], training_plane = [-15, 0.8, 0.45], lauvenburg = [-115, 0.4, 0.9],
+	suitbertus = [-60, 0.3, 0.9], zollhaus = [-10, 0.3, 1.0],
 	stephanus = [135, 0.2, 0.9], nikolaus = [75, 0.15, 0.9], lank_water_tower = [60, 0.2, 1.0]}
 
 var cam := Camera3D.new()

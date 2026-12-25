@@ -8,17 +8,23 @@ class_name LandmarksOuter extends RefCounted
 ##
 ##   stephanus        plan and nave roof from the survey, tower and spire after photos (tip estimated). Aisles lower than in the survey, as on photos.
 ##   nikolaus         plan and ridge from the survey, tower after photos: its height estimated from its width.
+##   suitbertus       plan and ridges from the survey, looks and height of the aisles after photos. North side of the choir plainer than it is.
+##   zollhaus         plan and height from the survey, front measured on a photo; the back is plain.
 ##   lank_water_tower place and height from the survey, legs and tank after photos; number of legs estimated.
 
 const SITES := {
 	stephanus = {at = [51.30176, 6.68107], base = 33.97, far = true, reach = 29.0, tall = 41.2},
 	nikolaus = {at = [51.26931, 6.6198], base = 40.61, far = true, reach = 25.0, tall = 31.8},
 	lank_water_tower = {at = [51.304039, 6.682191], base = 33.6, far = true, reach = 4.2, tall = 32.6},
+	suitbertus = {at = [51.300514, 6.733078], base = 32.44, far = true, reach = 37.0, tall = 30.4},
+	zollhaus = {at = [51.3016, 6.7336], base = 31.66, far = false, reach = 13.0, tall = 16.1},
 }
 
 const PLAN := {
 	stephanus = {church = [-3.2, -21.6, -0.6, -22.2, -0.1, -27.6, 6.4, -27.0, 5.9, -21.6, 13.7, -19.9, 9.9, 17.6, 9.0, 22.6, 3.7, 23.2, 0.1, 26.1, -4.6, 25.7, -7.6, 22.1, -12.6, 20.4, -12.5, 15.4, -8.8, -22.1]},
 	nikolaus = {church = [-10.4, 11.2, -21.9, 10.2, -22.0, 5.2, -23.0, 2.6, -23.0, -2.2, -19.4, -5.0, -19.3, -10.3, 17.3, -11.4, 19.6, -9.0, 20.2, -3.4, 23.4, -3.5, 23.5, 2.2, 18.3, 4.2, 20.0, 7.9, 18.0, 10.5]},
+	suitbertus = {church = [-9.3, -18.1, -9.6, -12.2, 2.9, -11.6, 14.5, -10.7, 18.4, -7.6, 18.3, -4.9, 21.8, 0.9, 21.8, 3.7, 19.7, 6.8, 17.6, 9.0, 17.6, 12.3, 13.2, 14.7, -11.9, 13.5, -11.7, 10.3, -36.4, 9.2, -36.9, 4.5, -36.4, -5.5, -35.1, -10.4, -23.1, -9.8, -22.7, -18.7]},
+	zollhaus = {house = [-6.0, -9.6, -3.7, -9.3, -3.5, -10.6, -0.9, -12.9, 7.8, -11.8, 6.6, 0.7, -6.9, -1.1]},
 	lank_water_tower = {tower = [-2.5, 0.2, -1.8, -1.4, -0.1, -2.1, 1.5, -1.3, 2.1, 0.4, 1.4, 2.0, -0.4, 2.6, -1.9, 1.9]},
 }
 
@@ -359,3 +365,179 @@ static func _lank_water_tower(k: Landmarks.Kit) -> void:
 	var x := Vector2(-g.y, g.x)
 	for m: float in [-0.25, 0.25]: k.bar(_v(c + g * 0.8 + x * m, 0.0), _v(c + g * 0.8 + x * m, 22.8), 0.05, 0.05, steel, false)
 	for i in 36: k.bar(_v(c + g * 0.8 - x * 0.25, 0.4 + i * 0.62), _v(c + g * 0.8 + x * 0.25, 0.4 + i * 0.62), 0.04, 0.04, steel, false)
+
+
+# ---------------------------------------------------------------- Kaiserswerth
+
+## A round window with four leaves.
+static func _clover(k: Landmarks.Kit, p: Vector3, out: Vector2, r: float, frame: Color) -> void:
+	if not k.fine: return
+	var x := Vector3(out.y, 0, -out.x)
+	for layer in 2:
+		for i in 4: k.disc(p + (x * cos(i * PI / 2) + Vector3.UP * sin(i * PI / 2)) * r * 0.45, out, r * (0.58 - layer * 0.14), frame if layer == 0 else PANE, 0.07 + layer * 0.05)
+	k.disc(p, out, r * 0.4, PANE, 0.13)
+
+
+## A row of little round arches under the eaves, along a wall from a to b (outside on the right).
+static func _frieze(k: Landmarks.Kit, a: Vector2, b: Vector2, y: float, one: float, col: Color) -> void:
+	if not k.fine: return
+	var d := (b - a).normalized()
+	var o := Vector2(d.y, -d.x)
+	var n := maxi(1, roundi(a.distance_to(b) / one))
+	for i in n: k.sign_(_v(a.lerp(b, (i + 0.5) / n), y), o, one * 0.7, one * 0.8, col, true, 0.05, false)
+	k.bar(_v(a + o * 0.1, y + one), _v(b + o * 0.1, y + one), 0.3, 0.25, col.lightened(0.35), false)
+
+
+## St. Suitbertus: a basilica of tuff without a tower, a small turret over the crossing, choir with side chapels in the east.
+static func _suitbertus(k: Landmarks.Kit) -> void:
+	var tuff := Color("bdab8f")
+	var pale := Color("d8cbb2")
+	var deep := tuff.darkened(0.2)
+	var s := {wall = tuff}
+	var d := Vector2(0.999, 0.0445)                # eastwards
+	var q := Vector2(-0.0445, 0.999)               # southwards
+	var at := func(a: float, o: float) -> Vector2: return d * a + q * o
+	var c := 1.1
+	k.gable(at.call(-20.0, c), d, 16.6, 5.0, -1.0, 15.5, 21.8, s, SLATE, 0.0, 0.0, 0.25)
+	k.gable(at.call(-4.2, c), q, 12.9, 7.4, -1.0, 14.7, 21.9, s, SLATE, 0.0, 0.0, 0.25)
+	k.gable(at.call(8.5, c), d, 7.2, 5.4, -1.0, 13.4, 19.4, s, SLATE, 0.0, 2.0, 0.25)
+	for f: float in [-1.0, 1.0]:
+		var o := q * f
+		_aisle(k, at.call(-24.0, c), d, q, 12.4, 5.0 * f, 9.8 * f, 6.4, 10.2, tuff, SLATE)
+		_aisle(k, at.call(9.0, c), d, q, 5.6, 5.2 * f, 12.0 * f, 8.9, 11.8, tuff, SLATE)
+		for i in 7: _gothic_round(k, _v(at.call(-34.4 + i * 3.55, c + 5.0 * f), 10.9), o, 1.25, 3.3, pale)
+		if f > 0.0: _frieze(k, at.call(-11.6, c + 5.0), at.call(-36.6, c + 5.0), 14.5, 0.72, deep)
+		else: _frieze(k, at.call(-36.6, c - 5.0), at.call(-11.6, c - 5.0), 14.5, 0.72, deep)
+		for i in 5: _clover(k, _v(at.call(-33.0 + i * 3.6, c + 9.8 * f), 4.3), o, 0.95, pale)
+		for m: float in [-1.7, 1.7]: _gothic_round(k, _v(at.call(9.0 + m * 1.5, c + 12.0 * f), 3.4), o, 2.1, 3.4, pale)
+		k.sign_(_v(at.call(9.0, c + 12.0 * f), 0.0), o, 1.1, 2.2, Color("4c372e"), false, 0.08)
+		# the ends of the transept
+		var e: Vector2 = at.call(-4.2, c + 12.9 * f)
+		for m: float in [-3.4, 0.0, 3.4]: _gothic_round(k, _v(e + d * m, 9.4), o, 1.6, 4.0, pale)
+		k.sign_(_v(e, 16.4), o, 1.7, 2.6, deep, true, 0.32, false)
+		if k.fine: k.box(e, d, 7.4, 0.12, 14.5, 14.8, pale, false)
+		for m: float in [-1.0, 1.0] if f > 0.0 else [-1.0]:
+			for i in 2: _gothic_round(k, _v(at.call(-4.2 + m * 7.4, c + (7.4 + i * 3.2) * f), 9.4), d * m, 1.3, 3.2, pale)
+	# west front: three high windows, a niche in the gable, a pointed door a little to the left
+	var w: Vector2 = at.call(-36.6, c)
+	if k.fine:
+		for m: float in [-2.9, 0.0, 2.9]: _gothic_round(k, _v(w + q * m, 9.3), -d, 1.25, 4.1, pale)
+		k.box(w, q, 5.05, 0.14, 15.3, 15.6, pale, false)
+		k.sign_(_v(w, 16.5), -d, 1.5, 2.9, pale, true, 0.3, false)
+		k.sign_(_v(w, 16.6), -d, 1.05, 2.5, deep, true, 0.34, false)
+		var p := w - q * 0.7
+		Landmarks._board(k, _v(p - d * 0.3, 0.0), -d, PackedVector2Array([Vector2(-1.7, -0.5), Vector2(1.7, -0.5), Vector2(1.7, 3.6), Vector2(0.0, 5.4), Vector2(-1.7, 3.6)]), 0.5, pale)
+		_gothic(k, _v(p - d * 0.3, 0.0), -d, 2.3, 4.5, pale.darkened(0.15), 1, deep)
+		k.sign_(_v(p - d * 0.3, 0.0), -d, 1.7, 2.9, Color("6b3a2c"), false, 0.2, false)
+		for m: float in [-7.4, 7.4]: k.sign_(_v(w + q * m + d * 0.2, 4.4), -d, 0.6, 1.7, PANE, true, 0.08, false)
+		Landmarks._stones(k, Landmarks._rect(at.call(-20.0, c), d, 16.6, 5.0), 1.0, 14.0, tuff, 0.3, 3)
+		Landmarks._stones(k, Landmarks._rect(at.call(-24.0, c), d, 12.4, 9.8), 0.4, 6.0, tuff, 0.45, 5)
+		Landmarks._stones(k, Landmarks._rect(at.call(-4.2, c), q, 12.9, 7.4), 0.6, 14.0, tuff, 0.25, 8)
+		Landmarks._stones(k, Landmarks._rect(at.call(9.0, c), d, 5.6, 12.0), 0.6, 8.4, tuff, 0.3, 6)
+	# apse with seven sides and the small apses beside it
+	var ring := PackedVector2Array()
+	for i in 6: ring.append(at.call(15.4, c) + d.rotated(i * PI / 5 - PI / 2) * 5.4)
+	ring.append(at.call(13.0, c + 5.4))
+	ring.append(at.call(13.0, c - 5.4))
+	k.prism(ring, -1.0, 13.4, s, NONE)
+	k.peak(ring, 13.4, _v(at.call(13.6, c), 19.4), SLATE)
+	Landmarks._stones(k, ring, 0.6, 12.6, tuff, 0.25, 2)
+	for i in 5:
+		var a := ring[i]
+		var b := ring[i + 1]
+		var o := (a + b) / 2.0 - (at.call(15.4, c) as Vector2)
+		o = o.normalized()
+		_gothic(k, _v((a + b) / 2.0, 4.8), o, 1.5, 6.4, pale)
+		k.box(b + (b - (at.call(15.4, c) as Vector2)).normalized() * 0.3, o, 0.5, 0.4, -1.0, 11.5, tuff.darkened(0.08), false)
+	for f: float in [-1.0, 1.0]:
+		k.turned(at.call(14.4, c + 8.9 * f), [[2.5, -1.0], [2.5, 7.4, tuff], [2.75, 7.5, pale], [2.75, 7.8, pale], [0.05, 10.2, SLATE]], 14)
+		_gothic_round(k, _v(at.call(16.85, c + 8.9 * f), 3.4), d, 1.0, 2.8, pale)
+	# the porch with its arches on the north side
+	k.gable(at.call(-16.4, -14.9), d, 6.7, 3.0, -1.0, 5.4, 8.6, s, SLATE, 3.0, 3.0, 0.3)
+	for i in 5 if k.fine else 0:
+		k.sign_(_v(at.call(-21.6 + i * 2.6, -17.9), 0.0), -q, 1.9, 4.2, pale, true, 0.06, false)
+		k.sign_(_v(at.call(-21.6 + i * 2.6, -17.9), 0.0), -q, 1.4, 3.9, DARK, true, 0.1, false)
+	# turret over the crossing, a gold star on the west gable
+	var t: Vector2 = at.call(-4.2, c)
+	k.turned(t, [[1.35, 20.0], [1.35, 25.2, SLATE], [1.6, 25.3, SLATE], [0.1, 29.0, SLATE]], 6)
+	for i in 6: k.sign_(_v(t + Vector2.from_angle(PI / 6 + i * PI / 3) * 1.17, 23.0), Vector2.from_angle(PI / 6 + i * PI / 3), 0.6, 1.8, Color("7c3f38"), true, 0.04, false)
+	k.cross_(_v(t, 28.9), 1.5, q)
+	var g: Vector2 = at.call(-36.3, c)
+	k.bar(_v(g, 21.6), _v(g, 25.0), 0.09, 0.09, DARK, false)
+	for i in 4 if k.fine else 0:
+		var u := _v(q, 0) * cos(i * PI / 4) + Vector3.UP * sin(i * PI / 4)
+		k.bar(_v(g, 25.0) - u * 0.8, _v(g, 25.0) + u * 0.8, 0.2, 0.12, Color("e8b83c"), false)
+
+
+## A round-arched window with a stone frame and lead lines.
+static func _gothic_round(k: Landmarks.Kit, p: Vector3, out: Vector2, w: float, h: float, frame: Color) -> void:
+	if not k.fine: return
+	k.sign_(p - Vector3.UP * 0.12, out, w + 0.35, h + 0.3, frame, true, 0.05, false)
+	k.sign_(p, out, w, h, PANE, true, 0.1, false)
+	if w > 1.2: k.sign_(p, out, 0.08, h - w * 0.3, frame.darkened(0.3), false, 0.13, false)
+	for i in 2: k.sign_(p + Vector3.UP * h * (i + 1) * 0.28, out, w, 0.07, frame.darkened(0.3), false, 0.13, false)
+
+
+## The old customs house of 1635 by the ferry: dark brick, a big and a small gable with curved shoulders.
+static func _zollhaus(k: Landmarks.Kit) -> void:
+	var brick := Color("7b5c4a")
+	var stone := Color("a8a093")
+	var tile := Color("c8593f")
+	var x := Vector2(0.991, 0.132)                 # along the front, to the east
+	var o := Vector2(-0.132, 0.991)                # to the square
+	var f := Vector2(-6.9, -1.1)
+	var at := func(a: float, y: float, out := 0.0) -> Vector3: return _v(f + x * a + o * out, y)
+	var s := {wall = brick}
+	var big := f + x * 9.1
+	var small := f + x * 2.35
+	k.prism(Landmarks._rect(big - o * 6.2, x, 4.5, 6.2), -1.0, 10.0, s, NONE)
+	k.prism(Landmarks._rect(small - o * 4.6, x, 2.35, 4.6), -1.0, 10.0, s, NONE)
+	k.gable(big - o * 6.3, o, 6.1, 4.5, 9.9, 10.0, 15.2, s, tile, 3.0, 0.0, 0.15)
+	k.gable(small - o * 4.8, o, 4.6, 2.35, 9.9, 10.0, 12.9, s, tile, 1.5, 0.0, 0.1)
+	var gable := func(mid: Vector2, stages: Array, cap: Array) -> void:      # stages: [half width below, half width above, y0, y1], cap: [radius, y0, y1]
+		var half := PackedVector2Array()
+		for g: Array in stages:
+			half.append(Vector2(g[0], g[2]))
+			for i in range(1, 6):                    # a quarter of an ellipse, bulging outwards
+				var a := i * PI / 10.0
+				half.append(Vector2(lerpf(g[1], g[0], cos(a)), lerpf(g[2], g[3], sin(a))))
+		for i in 7:
+			var a := i * PI / 12.0
+			half.append(Vector2(cap[0] * cos(a), lerpf(cap[1], cap[2], sin(a))))
+		var r := half.duplicate()
+		for i in range(half.size() - 2, -1, -1): r.append(Vector2(-half[i].x, half[i].y))
+		Landmarks._board(k, _v(mid + o * 0.05, 0.0), o, r, 0.55, brick)
+		if not k.fine: return
+		for g: Array in stages + [[cap[0] + 0.15, 0.0, cap[1], 0.0]]: k.box(mid, x, float(g[0]) + 0.12, 0.22, float(g[2]) - 0.12, float(g[2]) + 0.12, stone.darkened(0.25), false)
+	gable.call(big, [[4.5, 3.25, 10.0, 12.3], [3.2, 1.65, 12.3, 14.7]], [1.3, 14.7, 16.0])
+	gable.call(small, [[2.35, 1.4, 10.0, 12.3]], [1.15, 12.3, 13.7])
+	if not k.fine: return
+	Landmarks._stones(k, Landmarks._rect(f + x * 6.8 - o * 4.0, x, 6.8, 4.0), 0.3, 9.5, brick, 0.7, 5)
+	k.box(f + x * 6.8, x, 6.85, 0.12, 6.5, 6.7, stone.darkened(0.25), false)
+	var win := func(a: float, y: float, w: float, h: float, n: int) -> void:
+		k.sign_(at.call(a, y - 0.2), o, w + 0.5, h + 0.4, stone, false, 0.1, false)
+		LandmarksWest._win(k, at.call(a, y, 0.06), o, w, h, n)
+	for a: float in [2.55, 6.2, 8.85, 11.6]:
+		win.call(a, 7.2, 1.15, 1.9, 2)
+		win.call(a, 4.5, 1.45, 1.15, 3)
+		for m: float in [-1.0, 1.0]: k.sign_(at.call(a + m * 1.05, 9.0), o, 0.1, 0.7, DARK, false, 0.12, false)      # iron anchors
+	for m: float in [-0.52, 0.52]: win.call(2.55 + m, 1.8, 0.75, 1.7, 1)
+	for a: float in [9.1, 11.6]: win.call(a, 1.8, 0.95, 1.6, 2)
+	win.call(9.1, 10.4, 1.05, 1.35, 2)
+	for a: float in [7.1, 11.1]:
+		for y: float in [10.4, 11.25]: win.call(a, y, 0.5, 0.6, 1)
+	win.call(9.1, 13.0, 0.55, 1.1, 1)
+	win.call(2.35, 10.4, 0.85, 1.25, 1)
+	# the door over its steps, the hatch of the cellar, two lamps, the figure at the corner
+	k.sign_(at.call(6.2, 0.9), o, 1.7, 2.4, stone, false, 0.1, false)
+	k.sign_(at.call(6.2, 0.9), o, 1.15, 2.0, Color("3f2f2a"), false, 0.16, false)
+	for i in 5: k.box(f + x * 6.2 + o * (0.25 + i * 0.28), x, 0.8, 0.14, -0.6, 0.85 - i * 0.18, stone.darkened(0.1), false)
+	k.sign_(at.call(11.6, 0.0), o, 1.3, 1.0, Color("5b3329"), false, 0.08, false)
+	k.bar(at.call(4.75, 0.2, 0.15), at.call(4.75, 10.0, 0.15), 0.12, 0.12, Color("8b9096"), false)
+	k.box(f + x * 13.3 + o * 0.2, x, 0.2, 0.15, 5.0, 5.2, stone, false)
+	k.box(f + x * 13.3 + o * 0.2, x, 0.16, 0.13, 5.2, 6.3, stone.darkened(0.15), false)
+	for i in 4: _win_side(k, f - o * (1.6 + i * 2.0), -x)
+
+
+static func _win_side(k: Landmarks.Kit, p: Vector2, out: Vector2) -> void:
+	for y: float in [1.8, 4.6, 7.3]: LandmarksWest._win(k, _v(p, y), out, 0.95, 1.5, 2)
