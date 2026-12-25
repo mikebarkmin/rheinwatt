@@ -240,6 +240,24 @@ static func tram(k: Kit, high: bool, part: int, fine: bool) -> void:
 		else: k.box(Vector3(0, roof + 0.08, x[0]), Vector3(1.45, 0.30, x[1]), PALE if high else GREY)
 
 
+## A cover on the roof: round corners, sides that lean in, a soft upper edge.
+static func hood(k: Kit, at: Vector3, size: Vector3, tone: Color, fine: bool) -> void:
+	var rows := []
+	for step: Array in ([[0.0, 0.0], [0.70, 0.05], [0.92, 0.10], [1.0, 0.20]] if fine else [[0.0, 0.0], [0.8, 0.06], [1.0, 0.18]]):
+		var row := PackedVector3Array()
+		for corner in 4:
+			for i in (4 if fine else 2):
+				var t := (corner + i / (3.0 if fine else 1.0)) * PI / 2.0
+				var r := 0.24 - float(step[1]) * 0.6
+				var mid := Vector2(size.x / 2.0 - float(step[1]) - r, size.z / 2.0 - float(step[1]) * 1.6 - r) * Vector2(1.0 if corner in [0, 3] else -1.0, 1.0 if corner < 2 else -1.0)
+				row.append(at + Vector3(mid.x + cos(t) * r, size.y * float(step[0]), mid.y + sin(t) * r))
+		rows.append(row)
+	k.grid(rows, at, tone, S.FIXED, true)
+	var top := []
+	for i in rows[-1].size(): top.append(rows[-1][i])
+	k.face(top, Vector3.UP, tone, S.FIXED)
+
+
 static func bus(k: Kit, fine: bool) -> void:
 	k.lift = 0.0 if fine else 0.012
 	var d := BUS
@@ -283,6 +301,12 @@ static func bus(k: Kit, fine: bool) -> void:
 			p.append(Vector3(side * (d.wide + 0.004), d.low, z - 0.62))
 			k.face(p, Vector3(side, 0, 0), BLACK, S.FIXED, false)
 		Cars.wheel(k, d.wide + 0.028, 0.48, z, 0.30, 0, fine)
-	k.box(Vector3(0, d.top + d.crown + 0.06, 0.6), Vector3(1.5, 0.26, 2.4), PALE)
-	k.box(Vector3(0, d.top + d.crown + 0.06, -3.6), Vector3(1.6, 0.30, 2.0), PALE)
+	var roof: float = d.top + d.crown
+	hood(k, Vector3(0, roof - 0.12, 1.1), Vector3(1.72, 0.36, 2.7), WHITE, fine)         # air conditioning
+	hood(k, Vector3(0, roof - 0.12, -3.7), Vector3(1.86, 0.42, 3.0), WHITE, fine)        # batteries
+	if fine:
+		for x: float in [-0.38, 0.38]:
+			k.lathe(Transform3D(Basis(), Vector3(x, roof + 0.235, 1.1)), [Vector2(0.27, 0.0), Vector2(0.27, 0.025), Vector2(0.21, 0.03), Vector2(0.0, 0.03)], 12, BLACK, S.FIXED, false)
+		for i in 5: k.box(Vector3(0, roof + 0.305, -4.6 + i * 0.45), Vector3(1.2, 0.02, 0.12), PALE, S.FIXED, Basis(), false)
+		for z: float in [3.6, -1.35]: k.box(Vector3(0, roof + 0.02, z), Vector3(0.74, 0.09, 0.74), PALE)      # hatches
 	k.lift = 0.0
