@@ -297,7 +297,8 @@ const OWN := {
 	jaegerhof = {center = true, bare = true, at = [51.230935, 6.787693], base = 37.4, far = false, reach = 20.0, tall = 19.9, clear = [[0.0, 0.0, 3.0]]},
 	hafen = {center = true, bare = true, at = [51.215709, 6.755243], base = 35.6, far = false, reach = 245.0, tall = 19.2},
 	rheinterrasse = {center = true, at = [51.236010, 6.771185], far = false, reach = 73.0, tall = 13.4},
-	nordpark = {center = true, bare = true, at = [51.255963, 6.745432], base = 32.5, far = false, reach = 122.0, tall = 6.0},
+	nordpark_platz = {center = true, bare = true, at = [51.257467, 6.750211], base = 34.2, far = false, reach = 86.0, tall = 10.4, clear = [[-37.7, -35.8, 11.0], [-20.7, 47.2, 11.0], [21.3, -47.8, 11.0], [37.3, 36.2, 11.0], [0.0, 0.0, 11.0], [-14.7, -75.8, 11.0]]},
+	nordpark = {center = true, bare = true, at = [51.255963, 6.745432], base = 32.5, far = false, reach = 140.0, tall = 7.0},
 	rosse = {center = true, bare = true, at = [51.257055, 6.754608], base = 35.6, far = false, reach = 15.0, tall = 5.4, clear = [[2.1, 11.7, 3.0], [-2.0, -11.8, 3.0]]},
 	pillars_west = {center = true, bare = true, at = [51.225431, 6.771260], base = 35.4, far = false, reach = 336.7, tall = 12.7},
 	pillars_station = {center = true, bare = true, at = [51.222418, 6.789676], base = 40.0, far = false, reach = 201.0, tall = 2.0},
@@ -572,6 +573,7 @@ static func _rect(c: Vector2, d: Vector2, along: float, across: float) -> Packed
 
 class Kit:
 	var fine := true
+	var outlined := true             # off: for water and other things without an ink line
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -589,7 +591,7 @@ class Kit:
 			v.append([a, b, d][k])
 			n.append(normals[k] if normals else f)
 			c.append(col)
-		if ink:
+		if ink and outlined:
 			for p: Vector3 in [a, d, b]:
 				var key := Vector3i((p * 20.0).round())
 				if not weld.has(key):
