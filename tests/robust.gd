@@ -155,7 +155,9 @@ func _game() -> void:
 	main.resume()
 	main._process(9000.0)
 	_check(main.state == main.State.RIDE and main.rider.position.is_finite(), "a long step in time does no harm")
+	_cool(main)
 	main.toggle_pause()
+	_check(main._scene() == "still", "a pause needs few pictures")
 	_spoil_folder("user://rides")
 	main.end_ride()
 	_check(main.ui.save_button.visible and "could not be saved" in main.ui.gold.text, "a full disk is told at the end")
@@ -168,6 +170,25 @@ func _game() -> void:
 	_check(main.ui.again_button.visible, "with another choice it is offered: " + main.ui.again_button.text.replace("\n", " | "))
 	main.queue_free()
 	await process_frame
+
+
+## The computer rests where nobody needs the pictures.
+func _cool(main: Node) -> void:
+	_check([60.0, 120.0, 144.0, 90.0, -1.0].map(func(hz: float) -> int: return Graphics.limit(hz, "60")) == [0, 60, 72, 0, 60], "at most about 60 pictures a second on any screen")
+	_check([60.0, 144.0, 50.0].map(func(hz: float) -> int: return Graphics.limit(hz, "30")) == [30, 29, 25] and Graphics.limit(144.0, "screen") == 0, "or 30, or as many as the screen shows")
+	var g: Graphics = main.graphics
+	_check(main._scene() == "ride", "a ride gets all pictures")
+	g._touched = 0.0
+	g.pace(0.1, "menu")
+	var menu := Engine.max_fps
+	g.pace(0.1, "page")
+	_check(menu <= Graphics.MENU and Engine.max_fps == Graphics.PAGE and root.disable_3d, "few in the menu; behind a full page no land is drawn")
+	g._touched = 1.0
+	g.pace(0.1, "page")
+	_check(Engine.max_fps == Graphics.limit(DisplayServer.screen_get_refresh_rate(), g.rate), "all of them while a key or the mouse is used")
+	g.pace(0.1, "ride")
+	_check(not root.disable_3d, "and the land is back for the ride")
+	Engine.max_fps = 0
 
 
 func _spoil_folder(path: String) -> void:

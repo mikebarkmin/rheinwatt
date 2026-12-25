@@ -108,6 +108,7 @@ func _ready() -> void:
 		tell(Lang.t("The picture was jerky   graphics are now: %s", Graphics.LEVELS[to].to_lower() if Lang.current() == "en" else Lang.t(Graphics.LEVELS[to])), 5.0)
 		_save_settings())
 	ui.graphics_pick.item_selected.connect(func(i: int) -> void: graphics.set_mode(ui.graphics_pick.get_item_metadata(i)))
+	ui.rate_pick.item_selected.connect(func(i: int) -> void: graphics.rate = ui.rate_pick.get_item_metadata(i))
 	ui.route_picked.connect(choose_route)
 	ui.place_entered.connect(choose_place)
 	ui.suggest = func(text: String) -> PackedStringArray:
@@ -1099,6 +1100,14 @@ func _process(dt: float) -> void:
 	if state == State.RIDE and tile_wait <= 0.0:
 		tile_wait = 0.1
 		_update_display()
+	if by_hand: graphics.pace(dt, _scene())
+
+
+## What there is to see, for the number of pictures. Loading goes on with every picture, so it gets all of them.
+func _scene() -> String:
+	if ui.hidden_world() and not loading and not busy: return "page"
+	if state in [State.RIDE, State.FLY] or loading or busy or ui.curtain.visible or ui.wardrobe.visible: return "ride"
+	return "still" if state in [State.PAUSE, State.FINISH] and not ui.radio.visible else "menu"
 
 
 func _train(dt: float) -> void:
@@ -1744,6 +1753,9 @@ func _load_settings() -> void:
 	ui.large.button_pressed = Keep.value(c, "ride", "large", false)
 	UI.select(ui.graphics_pick, Keep.value(c, "ride", "graphics", "auto"))
 	graphics.set_mode(ui.graphics_pick.get_selected_metadata(), Keep.value(c, "ride", "graphics_found", "high"))
+	graphics.rate = Keep.value(c, "ride", "rate", "60")
+	if not Graphics.RATES.has(graphics.rate): graphics.rate = "60"
+	UI.select(ui.rate_pick, graphics.rate)
 	if Keep.value(c, "ride", "full", false) and by_hand: set_full_screen(true)
 	ui.radio.loudness.value = Keep.value(c, "ride", "music_volume", 60.0)
 	ui.radio.host.button_pressed = Keep.value(c, "ride", "host", true)
@@ -1779,6 +1791,7 @@ func _save_settings() -> void:
 	c.set_value("ride", "large", ui.large.button_pressed)
 	c.set_value("ride", "graphics", graphics.mode)
 	c.set_value("ride", "graphics_found", graphics.found)
+	c.set_value("ride", "rate", graphics.rate)
 	c.set_value("ride", "full", get_window().mode == Window.MODE_FULLSCREEN)
 	c.set_value("ride", "music", channel)
 	c.set_value("ride", "host", ui.radio.host.button_pressed)
