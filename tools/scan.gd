@@ -251,7 +251,8 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 				continue
 			var over := s if net.has_flag(s, Streets.BRIDGE) else t
 			var gap: float = _on(over, x)[1] - _on(t if over == s else s, x)[1]
-			if absf(gap) < (3.0 if net.kind[net.sway[t]] in [14, 15, 16, 17, 18, 19] else 3.8):
+			# 0.3: streets at one level that a bridge begins beside
+			if absf(gap) > 0.3 and absf(gap) < (3.0 if net.kind[net.sway[t if over == s else s]] >= 13 else 3.5):
 				_note("bridge_too_low", 3, x, _on(s, x)[1], s, "only %.1f m between a bridge and the %s below" % [gap, net.kinds[net.kind[net.sway[t if over == s else s]]]])
 	# --- streets that cross without a junction, and bridges too low to pass below
 	for i in segs.size():
