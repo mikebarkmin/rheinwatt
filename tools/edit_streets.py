@@ -8,6 +8,8 @@
     python3 tools/edit_streets.py level                        # paths and side streets come to a street at its own height as far as its edge
     python3 tools/edit_streets.py snug                         # a path on the pavement of a street lies as high as that
     python3 tools/edit_streets.py halves                       # on divided roads nobody rides against the traffic
+    python3 tools/edit_streets.py close WAY ...                # nobody rides there, like on the ramp of an underground car park
+    python3 tools/edit_streets.py drop WAY ...                 # takes a way out
     python3 tools/edit_streets.py clean                        # takes out pieces of a few centimetres
     python3 tools/edit_streets.py set WAY FIELD=VALUE ...      # width, park_r, park_l, walk_r, walk_l, bike_r, bike_l in decimetres; made: 0 asphalt, 1 loose, 2 stones
 
@@ -228,6 +230,14 @@ def halves(head, s, P):
     return {**s, "first": np.concatenate([[0], np.cumsum(np.bincount(start[keep], minlength=len(F) - 1))]).astype(F.dtype), "to": T[keep], "eseg": E[keep]}
 
 
+def close(head, s, ways):
+    A, B, W, F, T, E = (np.asarray(s[k]) for k in ("sa", "sb", "sway", "first", "to", "eseg")); start = np.repeat(np.arange(len(F) - 1), np.diff(F))
+    keep = ~np.isin(W[E], ways); flags = np.array(s["flags"]); flags[ways] &= 247; ride = np.array(s["sride"]); ride[np.isin(W, ways)] = 0
+    left = np.bincount(start[keep], minlength=len(F) - 1); ends = {int(n) for i in np.flatnonzero(np.isin(W, ways)) for n in (A[i], B[i]) if left[n] == 1}
+    print(int((~keep).sum()), "exits closed; new ends:", [list(np.round(s["nodes"].reshape(-1, 3)[n], 1)) for n in ends])
+    return {**s, "flags": flags, "sride": ride, "first": np.concatenate([[0], np.cumsum(left)]).astype(F.dtype), "to": T[keep], "eseg": E[keep]}
+
+
 CRUMB = .4                                    # metres
 
 def clean(head, s):
@@ -300,6 +310,8 @@ def main(what, *rest):
     if what == "level": return write(FILE, head, level(head, s, s["nodes"].reshape(-1, 3)))
     if what == "snug": return write(FILE, head, snug(head, s, s["nodes"].reshape(-1, 3)))
     if what == "halves": return write(FILE, head, halves(head, s, s["nodes"].reshape(-1, 3)))
+    if what == "close": return write(FILE, head, close(head, s, [int(w) for w in rest]))
+    if what == "drop": return write(FILE, head, packed(head, s, ~np.isin(s["sway"], [int(w) for w in rest])))
     if what == "clean": return write(FILE, head, clean(head, s))
     if what == "tidy": return write(FILE, head, tidy(head, s, s["nodes"].reshape(-1, 3)))
     P = s["nodes"].reshape(-1, 3).copy(); p = place(*rest[:2]); far = np.hypot(*(P[:, [0, 2]] - p).T)
@@ -326,5 +338,5 @@ def main(what, *rest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"], ["snug"], ["halves"], ["clean"]): sys.exit(__doc__)
+    if len(sys.argv) < 4 and sys.argv[1:2] not in (["close"], ["drop"]) and sys.argv[1:] not in (["tidy"], ["level"], ["snug"], ["halves"], ["clean"]): sys.exit(__doc__)
     main(*sys.argv[1:])
