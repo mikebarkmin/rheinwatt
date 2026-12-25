@@ -12,6 +12,8 @@ const EFFORTS := {
 	"hard": ["Hard", "Short pieces above your FTP, on the climbs if there are any", .58, .75, "Hard", 1.08, 165, 5.5],
 }
 
+const EVEN := 0.65                 # share of the FTP for the time of a ride without an effort
+
 static var _all := {}
 
 
@@ -67,6 +69,29 @@ static func seconds(route: Route, a: float, b: float, watts: float, mass: float)
 		sum += step / pace(watts, route.mean_grade(d, d + step), mass)
 		d += step
 	return sum
+
+
+## Seconds for the whole route, ridden by calculation the way the game rides it: gradient, bends and loose ground included.
+## With an effort from EFFORTS its powers, without one an even share of the FTP. kit: the bicycle, see RiderKit.
+static func time(route: Route, effort: String, ftp: float, mass: float, kit := {}) -> float:
+	const DT := 0.5
+	var steps := lay(route, effort, ftp, mass) if effort != "" else []
+	var e := RideEngine.new()
+	e.mass = mass
+	e.air = kit.get("air", 1.0)
+	var end := route.length - 6.0
+	var t := 0.0
+	var i := 0
+	while e.distance < end and t < 360000.0:
+		while i < steps.size() - 1 and e.distance >= steps[i][5].end: i += 1
+		var share: float = EVEN if steps.is_empty() else (steps[i][2] + steps[i][3]) / 2.0
+		if route.track:
+			var made := route.track.surface[mini(int(e.distance / Route.STEP), route.track.surface.size() - 1)]
+			e.crr = RideEngine.CRR + RideEngine.ROUGH[clampi(made, 0, 2)] * float(kit.get("rough", 1.0))
+		e.limit = route.bend_limit(e.distance, e.speed)
+		e.step(share * ftp, route.grade_at(e.distance), DT)
+		t += DT
+	return t
 
 
 ## Steps for a Workout, each with the distance where it ends: [name, seconds, from, to, "2/5", {end = metres}].

@@ -38,7 +38,8 @@ It packs the game with the program for the sensors into one file under `~/.local
 starts it with your installed Godot (command `rheinwatt`). Rides and settings are shared with the version you start from this folder. Put your
 own GPX files into `routes/` beside the saved rides, in `~/.local/share/godot/app_userdata/Rheinwatt`.
 
-Choose a route, your sensors, bike and rider, then **Ride**. **On the map** shows where every route goes; there you can also
+Choose a route, your sensors, bike and rider, then **Ride**. **On the map** shows where every route goes, how
+high it climbs and how long you need for it at your FTP; there you can also
 open a GPX track (the game keeps a copy) and delete your own ones. **Rider and bike** is where riders are added, renamed and deleted.
 The route list includes GPX files in the project root and in `routes/`, regardless of extension case.
 A ride that leaves the city map keeps its longest part inside, and the menu says so.

@@ -1501,6 +1501,12 @@ static func gap(seconds: float) -> String:
 	return Lang.t("%.1f s", seconds) if seconds < 59.95 else clock(seconds)
 
 
+## A length of time in whole minutes: "48 min" or "1 h 25 min".
+static func hours(seconds: float) -> String:
+	var m := maxi(roundi(seconds / 60.0), 1)
+	return Lang.t("%d min", m) if m < 60 else Lang.t("%d h %02d min", [m / 60, m % 60])
+
+
 static func clock(seconds: float) -> String:
 	var s := int(seconds)
 	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60] if s >= 3600 else "%d:%02d" % [s / 60, s % 60]

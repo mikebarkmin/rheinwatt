@@ -184,7 +184,9 @@ func _ready() -> void:
 	ui.progress_page.closed.connect(ui.progress_button.grab_focus)
 	ui.explorer_page.closed.connect(ui.explorer_button.grab_focus)
 	ui.explorer_page.go.connect(choose_place)
-	ui.routes_button.pressed.connect(func() -> void: ui.routes_page.open(ui.all_routes(), route_path, tour_km))
+	ui.routes_button.pressed.connect(func() -> void: ui.routes_page.open(ui.all_routes(), route_path, tour_km, route))
+	ui.routes_page.time_for = _time_for
+	ui.routes_page.basis = _time_basis
 	ui.routes_page.closed.connect(ui.routes_button.grab_focus)
 	ui.routes_page.chosen.connect(choose_route)
 	ui.routes_page.deleted.connect(_route_gone)
@@ -435,15 +437,23 @@ func set_effort(id: String) -> void:
 	_offer_again()
 
 
+## Seconds this rider needs for a route, with the effort that is chosen in the menu.
+func _time_for(r: Route) -> float:
+	return Tours.time(r, effort, ui.ftp.value, ui.weight.value + rider.kit.mass, rider.kit)
+
+
+## What that time counts on, in words.
+func _time_basis() -> String:
+	if effort != "": return Lang.t("Time for the effort “%s” at your FTP of %d W", [Lang.t(Tours.EFFORTS[effort][0]), int(ui.ftp.value)])
+	return Lang.t("Time at an even %d W, %d %% of your FTP", [roundi(ui.ftp.value * Tours.EVEN), roundi(Tours.EVEN * 100.0)])
+
+
 ## Distance, climbing and time of the chosen route.
 func _tell_route() -> void:
 	if route == null or route is Roam: return
-	var mass: float = ui.weight.value + rider.kit.mass
-	var time := 0.0
-	if effort != "": for s: Array in Tours.lay(route, effort, ui.ftp.value, mass): time += s[1]
-	else: time = Tours.seconds(route, 0.0, route.length, ui.ftp.value * 0.65, mass)
+	var time := _time_for(route)
 	var id := route_path.trim_prefix(Tours.PATH)
-	ui.route_info.text = Lang.t("%.1f km   ·   %d m climbing   ·   about %d min", [route.length / 1000.0, roundi(route.ascent), roundi(time / 60.0)])
+	ui.route_info.text = Lang.t("%.1f km   ·   %d m climbing   ·   about %s", [route.length / 1000.0, roundi(route.ascent), UI.hours(time)])
 	if route_path.begins_with(Tours.PATH): ui.route_info.text += "\n" + Lang.t(Tours.all()[id].text)
 	var chosen := Workout.new(ui.workouts.get_selected_metadata(), int(ui.ftp.value))
 	if effort == "" and chosen.active() and chosen.total > time * 1.05: ui.route_info.text += Lang.t("\nShorter than the workout, which takes %d min", roundi(chosen.total / 60.0))

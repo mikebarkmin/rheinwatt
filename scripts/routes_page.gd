@@ -1,6 +1,7 @@
 extends Control
 ## All routes with a picture of where they go: the rider's own tracks, the tours and the ones that came with the game.
 ## Own tracks can be brought along and deleted here.
+## The rider sees how high each one goes and how long it takes: the real road is built for that, on the side.
 signal chosen(path: String)
 signal deleted(path: String)
 signal closed
@@ -30,6 +31,16 @@ var buttons := {}                              # path -> its button
 var line := PackedVector2Array()               # the route shown, in city metres
 var in_city := true
 var _known := {}                               # path -> [line, inside the map]
+var time_for := Callable()                     # seconds this rider needs for a Route
+var basis := Callable()                        # what that time counts on, in words
+var hills := Control.new()                     # the strip with the elevation
+var profile := ProfileView.new()
+var over := Control.new()                      # writing and pointer on it
+var wait := UI._label("Working out the elevation …", 16, SOFT)
+var under := UI._label("", 14, SOFT)
+var _roads := {}                               # path -> Route; tours with their length behind it
+var _job := []                                 # [task, key, holder] of the road being built
+var _mouse := -1.0                             # metres along the route under the pointer
 
 
 func _init() -> void:
@@ -102,6 +113,7 @@ func _init() -> void:
 		l.add_theme_color_override("font_outline_color", INK)
 		head.add_child(l)
 	view.add_child(head)
+	_add_hills()
 	sure.title = "Delete a route"
 	sure.ok_button_text = "Delete"
 	sure.cancel_button_text = "Keep"
@@ -116,9 +128,11 @@ static func is_own(path: String) -> bool:
 
 
 ## all: [path, name] of every route on offer, in the order of the menu.
-func open(all: Array, now: String, length: int) -> void:
+## road: the one that is loaded already, if `now` is the route it belongs to.
+func open(all: Array, now: String, length: int, road: Route = null) -> void:
 	entries = all
 	km = length
+	if road and not road is Roam: _roads[_key(now)] = road
 	_fill()
 	notice.hide()
 	show()
@@ -166,6 +180,7 @@ func show_route(path: String) -> void:
 	delete.tooltip_text = "Only your own tracks can be deleted" if delete.disabled else "Takes this track out of the game"
 	line = PackedVector2Array()
 	in_city = true
+	_mouse = -1.0
 	if path == "roam":
 		info.text = "Ride where you like: at every junction you choose the way."
 	elif path.begins_with(Tours.PATH):
@@ -182,7 +197,155 @@ func show_route(path: String) -> void:
 		if line.size() < 2: info.text = "This file has no track with at least two points."
 		else: info.text = Lang.t("%.1f km", far / 1000.0) + ("" if in_city else "   ·   " + Lang.t("outside the city map, the land there is made up"))
 	ride.disabled = path != "roam" and line.size() < 2
+	hills.visible = line.size() > 1
+	_tell()
 	_fit()
+
+
+# ---------------------------------------------------------------- elevation and time
+
+func _add_hills() -> void:
+	hills.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hills.offset_left = 20
+	hills.offset_right = -20
+	hills.offset_top = -176
+	hills.offset_bottom = -36                  # the source of the map is named below
+	hills.mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := Panel.new()
+	back.add_theme_stylebox_override("panel", UI._box(Color(INK, 0.88)))
+	profile.offset_left = 62
+	profile.offset_top = 10
+	profile.offset_right = -18
+	profile.offset_bottom = -44
+	for c: Control in [back, profile, over]:
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hills.add_child(c)
+	over.draw.connect(_mark)
+	hills.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseMotion: _point(e.position.x))
+	hills.mouse_exited.connect(func() -> void: _point(-1e6))
+	wait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hills.add_child(wait)
+	under.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	under.offset_top = -24
+	under.offset_left = 14
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.clip_text = true
+	hills.add_child(under)
+	view.add_child(hills)
+
+
+func _key(path: String) -> String:
+	return path + (" %d" % Tours.closest(path.trim_prefix(Tours.PATH), km) if path.begins_with(Tours.PATH) else "")
+
+
+## The road of the route shown, null while it is still being built.
+func road() -> Route:
+	return _roads.get(_key(pick))
+
+
+func _tell() -> void:
+	if line.size() < 2: return
+	var r := road()
+	var ready_: bool = r != null
+	profile.visible = ready_
+	under.visible = ready_
+	wait.visible = not ready_
+	over.queue_redraw()
+	if not ready_:
+		wait.text = "This track is too short to ride (under 30 m)." if _roads.has(_key(pick)) else "Working out the elevation …"
+		if not _roads.has(_key(pick)): _build()
+		return
+	profile.show_route(r)
+	var facts := Lang.t("%.1f km   ·   %d m climbing", [r.length / 1000.0, roundi(r.ascent)])
+	if time_for.is_valid(): facts = Lang.t("%.1f km   ·   %d m climbing   ·   about %s", [r.length / 1000.0, roundi(r.ascent), UI.hours(time_for.call(r))])
+	info.text = facts
+	if pick.begins_with(Tours.PATH): info.text += "\n" + Lang.t(Tours.all()[pick.trim_prefix(Tours.PATH)].text)
+	elif not in_city: info.text += "\n" + Lang.t("outside the city map, the land there is made up")
+	if r.warning != "": info.text += "\n" + Lang.t(r.warning)
+	under.text = basis.call() if basis.is_valid() else ""
+
+
+## One road at a time, on another thread. Whoever clicks on in the meantime gets theirs next.
+func _build() -> void:
+	if not _job.is_empty(): return
+	Streets.shared()                           # loaded here, the thread only reads
+	Tours.all()
+	var holder := [null]
+	var path := pick
+	var long := km
+	_job = [WorkerThreadPool.add_task(func() -> void: holder[0] = _road_of(path, long)), _key(path), holder]
+
+
+static func _road_of(path: String, long: int) -> Route:
+	if path.begins_with(Tours.PATH):
+		var id := path.trim_prefix(Tours.PATH)
+		return Tours.load_tour(id, Tours.closest(id, long))
+	var r := Route.new()
+	return r if r.load_gpx(path) == "" else null
+
+
+func _process(_dt: float) -> void:
+	if _job.is_empty() or not WorkerThreadPool.is_task_completed(_job[0]): return
+	_finish_job()
+	if visible and pick != "": _tell()
+
+
+func _finish_job() -> void:
+	if _job.is_empty(): return
+	WorkerThreadPool.wait_for_task_completion(_job[0])
+	_roads[_job[1]] = _job[2][0]
+	_job = []
+
+
+func _exit_tree() -> void:
+	_finish_job()
+
+
+## The pointer on the profile shows the place on the map.
+func _point(x: float) -> void:
+	var r := road()
+	var t := (x - profile.position.x) / maxf(profile.size.x, 1.0)
+	_mouse = t * r.length if r and t >= 0.0 and t <= 1.0 else -1.0
+	over.queue_redraw()
+	view.queue_redraw()
+
+
+func _mark() -> void:
+	var r := road()
+	if r == null or not profile.visible: return
+	var font := over.get_theme_default_font()
+	var box := profile.get_rect()
+	var foot := box.end.y - 4.0
+	var span := maxf(r.max_ele - r.min_ele, 60.0)
+	var peak := foot - (r.max_ele - r.min_ele) / span * (box.size.y - 18.0)
+	var write := func(at: Vector2, text: String, wide: float, to: HorizontalAlignment) -> void: over.draw_string(font, at, text, to, wide, 13, SOFT)
+	write.call(Vector2(4, foot + 4.0), Lang.t("%d m", roundi(r.min_ele)), 52.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	if foot - peak > 16.0: write.call(Vector2(4, peak + 4.0), Lang.t("%d m", roundi(r.max_ele)), 52.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	var gap := 1.0
+	for g: float in [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]:
+		gap = g
+		if r.length / 1000.0 / g <= 9.0: break
+	var at := gap
+	while at * 1000.0 < r.length * 0.985:
+		var x := box.position.x + at * 1000.0 / r.length * box.size.x
+		over.draw_line(Vector2(x, box.end.y), Vector2(x, box.end.y + 4.0), SOFT, 1.0)
+		write.call(Vector2(x - 30.0, box.end.y + 17.0), Lang.t("%d km", int(at)), 60.0, HORIZONTAL_ALIGNMENT_CENTER)
+		at += gap
+	if _mouse < 0.0: return
+	var x := box.position.x + _mouse / r.length * box.size.x
+	over.draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color.WHITE, 2.0)
+	var text := Lang.t("km %.1f   ·   %d m   ·   %d %%", [_mouse / 1000.0, roundi(r.ele_at(_mouse)), roundi(r.mean_grade(maxf(_mouse - 50.0, 0.0), _mouse + 50.0) * 100.0)])
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var left := clampf(x - wide / 2.0, box.position.x + 6.0, box.end.x - wide - 6.0)
+	over.draw_rect(Rect2(left - 6.0, box.position.y - 4.0, wide + 12.0, 21.0), Color(INK, 0.9))
+	over.draw_string(font, Vector2(left, box.position.y + 11.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+
+# ---------------------------------------------------------------- the map
 
 
 static func tour_line(id: String, long: int) -> PackedVector2Array:
@@ -218,8 +381,10 @@ func _fit() -> void:
 		box = Rect2(line[0], Vector2.ZERO)
 		for p in line: box = box.expand(p)
 	middle = box.get_center()
-	zoom = clampf(minf((view.size.x - 90.0) / maxf(box.size.x, 1.0), (view.size.y - 190.0) / maxf(box.size.y, 1.0)), 0.0005, 0.6)
-	middle.y -= 40.0 / zoom                    # the name stands above it
+	var top := 128.0                            # the name stands above it, the elevation below
+	var foot := 196.0 if hills.visible else 60.0
+	zoom = clampf(minf((view.size.x - 90.0) / maxf(box.size.x, 1.0), (view.size.y - top - foot) / maxf(box.size.y, 1.0)), 0.0005, 0.6)
+	middle.y -= (top - foot) / 2.0 / zoom
 	view.queue_redraw()
 
 
@@ -249,6 +414,18 @@ func _paint() -> void:
 	for end: Array in [[seen[-1], Color.WHITE], [seen[0], Color("3ddc84")]]:
 		view.draw_circle(end[0], 10.0, INK)
 		view.draw_circle(end[0], 7.5, end[1])
+	var r := road()
+	if r == null or _mouse < 0.0: return
+	var spot := r.lat_lon(_mouse)
+	var p := _at(Streets.project(spot.x, spot.y) if in_city else line[0] + _far_from(r, spot))
+	view.draw_circle(p, 11.0, INK)
+	view.draw_circle(p, 8.5, Color("ffc83d"))
+
+
+## Away from the city the picture is measured from the start of the track, see track_line.
+func _far_from(r: Route, spot: Vector2) -> Vector2:
+	var from := r.lat_lon(0.0)
+	return Vector2(deg_to_rad(spot.y - from.y) * cos(deg_to_rad(from.x)), -deg_to_rad(spot.x - from.x)) * 6371000.0
 
 
 func _move(e: InputEvent) -> void:
@@ -289,6 +466,7 @@ func _delete() -> void:
 	for i in own.size(): if own[i][0] == path and own.size() > 1: next = own[i + 1][0] if i + 1 < own.size() else own[i - 1][0]
 	entries = entries.filter(func(e: Array) -> bool: return e[0] != path)
 	_known.erase(path)
+	_roads.erase(path)
 	_fill()
 	show_route(next if next != "" else entries[0][0])
 	buttons[pick].grab_focus()

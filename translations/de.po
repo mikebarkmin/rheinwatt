@@ -90,8 +90,8 @@ msgstr "%.1f km"
 msgid "%.1f km   ·   %d m climbing"
 msgstr "%.1f km   ·   %d Höhenmeter"
 
-msgid "%.1f km   ·   %d m climbing   ·   about %d min"
-msgstr "%.1f km   ·   %d Höhenmeter   ·   etwa %d min"
+msgid "%.1f km   ·   %d m climbing   ·   about %s"
+msgstr "%.1f km   ·   %d Höhenmeter   ·   etwa %s"
 
 msgid "%.1f km against eight others     E  stop"
 msgstr "%.1f km gegen acht andere     E  abbrechen"
@@ -3703,3 +3703,21 @@ msgstr "Trinsenturm, Ratingen"
 
 msgid "Obertor, Neuss"
 msgstr "Obertor, Neuss"
+
+msgid "%d h %02d min"
+msgstr "%d h %02d min"
+
+msgid "Working out the elevation …"
+msgstr "Das Höhenprofil wird berechnet …"
+
+msgid "Time for the effort “%s” at your FTP of %d W"
+msgstr "Zeit für die Intensität „%s“ bei deiner FTP von %d W"
+
+msgid "Time at an even %d W, %d %% of your FTP"
+msgstr "Zeit bei gleichmäßig %d W, das sind %d %% deiner FTP"
+
+msgid "%d m"
+msgstr "%d m"
+
+msgid "km %.1f   ·   %d m   ·   %d %%"
+msgstr "km %.1f   ·   %d m   ·   %d %%"

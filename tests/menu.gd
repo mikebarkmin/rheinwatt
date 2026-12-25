@@ -70,6 +70,7 @@ func _routes(main: Node) -> void:
 		page.show_route(e[0])
 		if page.line.size() < 20 or not page.delete.disabled: wrong.append(e[0])
 	_check(wrong.is_empty(), "every tour has a picture and stays %s" % [wrong])
+	await _hills(main, page)
 	page.show_route("user://routes/lap.gpx")
 	page._ask()
 	_check(page.sure.visible and page.title.text in page.sure.dialog_text, "it asks before deleting")
@@ -81,6 +82,44 @@ func _routes(main: Node) -> void:
 	_check(ui.all_routes().size() == many + 1 and not page.buttons.has("user://routes/lap.gpx") and page.pick == "user://routes/lap 2.gpx", "it has left both lists")
 	page.close()
 	main._save_settings()
+
+
+## Elevation and time of a route: the same as the ride itself, also when somebody clicks through quickly.
+func _hills(main: Node, page: Control) -> void:
+	var wait := func() -> void:
+		var t := Time.get_ticks_msec()
+		while (page.road() == null or not page._job.is_empty()) and Time.get_ticks_msec() - t < 20000: await process_frame
+	page.show_route("roam")
+	_check(not page.hills.visible, "no elevation for free roam")
+	for p: String in [Tours.PATH + "south", Tours.PATH + "ratingen", Tours.PATH + "home"]: page.show_route(p)
+	_check(page.wait.visible and not page.profile.visible, "it says that the elevation is on its way")
+	await wait.call()
+	var r: Route = page.road()
+	var same := Tours.load_tour("home", Tours.closest("home", page.km))
+	_check(r != null and page.profile.visible and page.profile.route == r and is_equal_approx(r.length, same.length) and is_equal_approx(r.ascent, same.ascent), "the last one clicked is shown, with the road that is ridden")
+	_check(str(roundi(r.ascent)) in page.info.text and UI.hours(main._time_for(r)) in page.info.text, "climbing and time stand there: " + page.info.text.replace("\n", " | "))
+	page._point(page.profile.position.x + page.profile.size.x / 2.0)
+	_check(absf(page._mouse - r.length / 2.0) < 1.0, "pointing at the middle of the profile is half way")
+	page._point(-1e6)
+	_check(page._mouse < 0.0, "and pointing beside it nowhere")
+	# ridden by calculation in the steps of the game
+	var e := RideEngine.new()
+	e.mass = 84.0
+	var seconds := 0.0
+	while e.distance < r.length - 6.0:
+		var made := r.track.surface[mini(int(e.distance / Route.STEP), r.track.surface.size() - 1)]
+		e.crr = RideEngine.CRR + RideEngine.ROUGH[clampi(made, 0, 2)]
+		e.limit = r.bend_limit(e.distance, e.speed)
+		e.step(130.0, r.grade_at(e.distance), 1.0 / 60.0)
+		seconds += 1.0 / 60.0
+	var told := Tours.time(r, "", 200.0, 84.0)
+	_check(absf(told / seconds - 1.0) < 0.01, "the time is right: %d s told, %d s ridden" % [told, seconds])
+	var times := ["easy", "steady", "hard"].map(func(x: String) -> float: return Tours.time(r, x, 200.0, 84.0))
+	_check(times[0] > times[1] and Tours.time(r, "", 260.0, 84.0) < told, "harder is faster: %s" % [times])
+	_check(UI.hours(2880.0) == Lang.t("%d min", 48) and UI.hours(5100.0) == Lang.t("%d h %02d min", [1, 25]) and UI.hours(3599.0) == Lang.t("%d h %02d min", [1, 0]), "times in words")
+	page.show_route("user://routes/lap 2.gpx")
+	await wait.call()
+	_check(page.road() != null and page.road().track == null and page.road().length > 100.0, "also away from the city: " + page.info.text.replace("\n", " | "))
 
 
 func _riders(main: Node) -> void:
