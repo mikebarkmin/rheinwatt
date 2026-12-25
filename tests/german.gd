@@ -48,11 +48,16 @@ func _run() -> void:
 	_check(Lang.t("%.1f km", 4.5) == "4,5 km" and Lang.num(2.5, 1) == "2,5" and UI.gap(3.2) == "3,2 s", "German numbers have a comma")
 	_check(Lang.route("Oberkassel lap 20 km") == "Oberkasseler Runde 20 km" and Lang.route("my own.gpx") == "my own.gpx", "routes are translated when they are shown")
 	_look("the menu", ui)
+	main.patient = true                       # the texts are enough, tests/tours.gd builds the land
 	for id: String in Tours.all():
 		main.load_route(Tours.PATH + id)
 		for e: String in ["", "hard"]:
 			main.set_effort(e)
 			_look("the tour " + id, ui.route_info)
+	main.patient = false
+	main.world.finish_loading(0.0)
+	main.loading = false
+	ui.show_loading(false)
 	_check(main.route.name.ends_with(" km") and not "Hügel" in main.route.name, "a route keeps its English name for the logbook")
 	var today := Logbook.day_of(int(Time.get_unix_time_from_system()))
 	for on in [false, true]:
