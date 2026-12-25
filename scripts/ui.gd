@@ -87,6 +87,8 @@ var zone_error := _label("", 15, Color("ff8995"))
 var zone_bars := {}
 var routes := OptionButton.new()
 var start_at := LineEdit.new()
+var offers := PanelContainer.new()       # places that fit what is typed there
+var suggest := Callable()                # text -> names
 var streets := StreetMap.new()
 var turns := HBoxContainer.new()
 var turns_box: PanelContainer
@@ -432,6 +434,68 @@ static func _note(text: String) -> Label:
 	return l
 
 
+## The list under the start field. The arrow keys go through it, Enter or a click takes a place.
+func _build_offers() -> void:
+	offers.top_level = true
+	offers.z_index = 20
+	offers.visible = false
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("232a63")
+	box.border_color = SOFT
+	box.set_border_width_all(1)
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 8
+	offers.add_theme_stylebox_override("panel", box)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 0)
+	offers.add_child(list)
+	start_at.add_child(offers)
+	start_at.text_changed.connect(_offer)
+	start_at.text_submitted.connect(func(_t: String) -> void: offers.hide())
+	start_at.gui_input.connect(func(e: InputEvent) -> void:
+		if not offers.visible: return
+		if e.is_action_pressed("ui_down"):
+			(offers.get_child(0).get_child(0) as Button).grab_focus()
+			start_at.accept_event()
+		elif e.is_action_pressed("ui_cancel"):
+			offers.hide()
+			start_at.accept_event())
+	start_at.focus_exited.connect(_leave_offers, CONNECT_DEFERRED)
+	start_at.visibility_changed.connect(func() -> void: if not start_at.is_visible_in_tree(): offers.hide())
+
+
+func _leave_offers() -> void:
+	var now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if now == null or now != start_at and not offers.is_ancestor_of(now): offers.hide()
+
+
+func _offer(text: String) -> void:
+	var list: VBoxContainer = offers.get_child(0)
+	for old in list.get_children():
+		list.remove_child(old)
+		old.queue_free()
+	var found: PackedStringArray = suggest.call(text) if suggest.is_valid() else PackedStringArray()
+	for name_ in found:
+		var b := Button.new()
+		b.text = name_
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.custom_minimum_size.y = 38
+		b.pressed.connect(func() -> void:
+			offers.hide()
+			start_at.text = name_
+			start_at.grab_focus()
+			start_at.caret_column = name_.length()
+			place_entered.emit(name_))
+		b.focus_exited.connect(_leave_offers, CONNECT_DEFERRED)
+		list.add_child(b)
+	offers.visible = not found.is_empty()
+	offers.size = Vector2(start_at.size.x, 0)
+	offers.global_position = start_at.global_position + Vector2(0, start_at.size.y + 4)
+
+
 func _build_ride_tab(col: VBoxContainer) -> void:
 	daily_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(daily_line)
@@ -450,12 +514,13 @@ func _build_ride_tab(col: VBoxContainer) -> void:
 	col.add_child(row)
 	menu_profile.custom_minimum_size.y = 46
 	col.add_child(menu_profile)
-	start_at.placeholder_text = "Start: a street, a district or a map link"
-	start_at.tooltip_text = "For example Luegallee, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
+	start_at.placeholder_text = "Start: a street, a park, a sight or a map link"
+	start_at.tooltip_text = "For example Luegallee, Volksgarten, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
 	start_at.custom_minimum_size.y = 46
 	start_at.visible = false
 	start_at.text_submitted.connect(func(t): place_entered.emit(t))
 	col.add_child(start_at)
+	_build_offers()
 	route_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	route_info.custom_minimum_size.y = 46
 	col.add_child(route_info)

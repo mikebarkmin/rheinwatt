@@ -23,6 +23,10 @@ func _run() -> void:
 	ok("places are found by name, district and link", net.find("Luegallee") >= 0 and net.name_of(net.nearest(net.flat(net.find("luegallee")), 3.0)[0]) != "" and net.find("Kaiserswerth") >= 0
 		and net.find("https://www.openstreetmap.org/#map=15/51.23830/6.73224") >= 0 and net.find("Nirgendwostraße 7") < 0 and net.find("48.1, 11.5") < 0)
 	ok("districts", net.place(Streets.project(51.2383, 6.7322)) == ["Heerdt", "Düsseldorf"] and net.place(Streets.project(51.2520, 6.6990))[1] == "Meerbusch")
+	var parks := ["Flingern", "Südpark", "Volksgarten", "Zoo", "Strandbad Lörick", "Schloss Kalkum", "Quirinus-Münster"].filter(func(n: String) -> bool: return net.find(n) < 0)
+	ok("parks, lakes and castles are found, %s" % [parks], parks.is_empty() and net.flat(net.find("Volksgarten")).distance_to(Streets.project(51.2070, 6.7995)) < 400.0)
+	ok("typing brings suggestions, and each of them is found", "Volksgarten" in net.suggest("volks", 6) and "Schlossturm" in net.suggest("schloss", 6) and net.suggest("x", 6).is_empty()
+		and Array(net.suggest("rhein", 6)).all(func(n: String) -> bool: return net.find(n) >= 0))
 	var astray := Streets.CENTRES.keys().filter(func(town: String) -> bool:
 		var n := net.find(town)
 		var street: String = Streets.CENTRES[town].get_slice(",", 0)

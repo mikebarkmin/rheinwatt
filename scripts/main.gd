@@ -110,6 +110,9 @@ func _ready() -> void:
 	ui.graphics_pick.item_selected.connect(func(i: int) -> void: graphics.set_mode(ui.graphics_pick.get_item_metadata(i)))
 	ui.route_picked.connect(choose_route)
 	ui.place_entered.connect(choose_place)
+	ui.suggest = func(text: String) -> PackedStringArray:
+		var net := Streets.shared()
+		return net.suggest(text, 6) if net != null else PackedStringArray()
 	ui.again_button.pressed.connect(ride_again)
 	ui.full.toggled.connect(set_full_screen)
 	ui.first_button.pressed.connect(open_first_steps.bind(true))

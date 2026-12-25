@@ -804,8 +804,8 @@ msgstr "Mitfahren  ·  %d W  (F)"
 msgid "Following %s"
 msgstr "Hinter %s"
 
-msgid "For example Luegallee, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
-msgstr "Zum Beispiel Luegallee, Kaiserswerth oder ein kopierter Link von openstreetmap.org.\nMit Enter geht es dorthin."
+msgid "For example Luegallee, Volksgarten, Kaiserswerth, or a link copied from openstreetmap.org.\nPress Enter to go there."
+msgstr "Zum Beispiel Luegallee, Volksgarten, Kaiserswerth oder ein kopierter Link von openstreetmap.org.\nMit Enter geht es dorthin."
 
 msgid "Frame"
 msgstr "Fassung"
@@ -1716,8 +1716,8 @@ msgstr "Diesen Plan starten"
 msgid "Start: %s\nPress Enter after typing another place."
 msgstr "Start: %s\nFür einen anderen Ort eintippen und Enter drücken."
 
-msgid "Start: a street, a district or a map link"
-msgstr "Start: eine Straße, ein Stadtteil oder ein Kartenlink"
+msgid "Start: a street, a park, a sight or a map link"
+msgstr "Start: Straße, Stadtteil, Park, Ziel oder Kartenlink"
 
 msgid "Steady"
 msgstr "Gleichmäßig"

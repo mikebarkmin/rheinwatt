@@ -90,7 +90,7 @@ when Hair or Eyes is open. Every rider profile keeps its own outfit. The riders 
 ## Düsseldorf, Meerbusch and Ratingen
 
 Choose **Free roam** as the route to ride wherever you like: about 5,700 km of real streets and paths,
-offline, from Osterath to Mettmann and the Neandertal, and from the south of Düsseldorf to Lintorf. Type where to start: a street, a district, a sight
+offline, from Osterath to Mettmann and the Neandertal, and from the south of Düsseldorf to Lintorf. Type where to start: a street, a district, a park, a lake, a museum, a sight
 ("Rheinturm", "Kö-Bogen", "Aaper Wald"), a street in a certain place ("Dorfstraße, Ratingen"), or an openstreetmap.org link. Before each junction a list on the left shows where the streets lead;
 ← and → choose, otherwise you ride straight on. One-way streets are respected. The small map shows
 the way ahead.

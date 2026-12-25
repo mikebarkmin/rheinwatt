@@ -410,6 +410,16 @@ func find(text: String) -> int:
 		if have == want or hit < 0 and have.begins_with(want):
 			hit = i
 			if have == want: break
+	if within.is_empty() and (hit < 0 or _plain(names[hit]) != want):
+		# "Volksgarten" is the park and not the street behind it; "Flingern" the district and "Strandbad" the lido
+		var at := _spot(want, true)
+		if at == Vector2.INF and want.length() > 3:
+			for d: Array in districts:
+				if _plain(d[1]).begins_with(want):
+					return _heart(d)
+			if hit < 0: at = _spot(want, false)
+		if at != Vector2.INF:
+			return start_near(at)
 	if hit >= 0:
 		var all := PackedInt32Array()
 		for s in sa.size():
@@ -427,7 +437,8 @@ func find(text: String) -> int:
 			var s := all[all.size() / 2]
 			found = names[hit]
 			return sa[s] if first[sa[s] + 1] > first[sa[s]] else sb[s]
-	return -1
+	var square := _spot(want, true) if within.is_empty() else Vector2.INF       # a square of that name without a way of its own
+	return start_near(square) if square != Vector2.INF else -1
 
 
 ## Places without a street or outline of that name, or whose middle is not where one would start: lat, lon and the way to look,
@@ -438,7 +449,9 @@ const PLACES := {"Ratingen": [51.2972, 6.8497], "Meerbusch": [51.2526, 6.6908], 
 	"Carlsplatz": [51.22377, 6.77290, 181], "Medienhafen": [51.21577, 6.75547, 60], "Neuer Zollhof": [51.21577, 6.75547, 60], "Gehry-Bauten": [51.21577, 6.75547, 60],
 	"Hofgarten": [51.22932, 6.78254, 64], "Schloss Jägerhof": [51.22966, 6.78363, 64], "Nordpark": [51.25694, 6.74677, 79], "Aquazoo": [51.25534, 6.74711, 352], "Japanischer Garten": [51.25441, 6.74604, 349],
 	"Rheinpark": [51.24005, 6.76904, 331], "Ratinger Straße": [51.22861, 6.77516, 171], "Konrad-Adenauer-Platz": [51.22093, 6.79130, 121], "Hauptbahnhof": [51.22093, 6.79130, 121], "Hbf": [51.22093, 6.79130, 121],
-	"K20": [51.22787, 6.77709, 270], "Ehrenhof": [51.23397, 6.77254, 0], "Mannesmannufer": [51.22213, 6.76850, 20], "Schadowstraße": [51.22552, 6.77932, 91]}
+	"K20": [51.22787, 6.77709, 270], "Ehrenhof": [51.23397, 6.77254, 0], "Mannesmannufer": [51.22213, 6.76850, 20], "Schadowstraße": [51.22552, 6.77932, 91], "Kö": [51.22452, 6.77847, 181], "Kasematten": [51.22500, 6.76970, 20], "Unterbacher See": [51.19780, 6.88900], "Schwanenspiegel": [51.21970, 6.77330],
+	"Universität": [51.19030, 6.79450], "Heinrich-Heine-Universität": [51.19030, 6.79450], "Botanischer Garten": [51.18660, 6.80320], "Freibad Lörick": [51.24930, 6.73940], "Löricker See": [51.24930, 6.73940],
+	"Zoo": [51.24132, 6.80548], "Areal Böhler": [51.24480, 6.71419], "Wildpark": [51.24676, 6.84299], "Rheinstadion": [51.26163, 6.73315], "Flughafen": [51.27597, 6.76718], "Galopprennbahn": [51.25191, 6.85999]}
 
 ## The street in the old middle of a district, where one starts when its name is typed.
 const CENTRES := {"Niederkassel": "Alt-Niederkassel", "Heerdt": "Alt-Heerdt", "Lörick": "Oberlöricker Straße", "Oberkassel": "Luegallee", "Lank": "Hauptstraße", "Lank-Latum": "Hauptstraße, Lank", "Kaiserswerth": "Kaiserswerther Markt", "Büderich": "Dorfstraße", "Osterath": "Hochstraße", "Lintorf": "Speestraße", "Hösel": "Heiligenhauser Straße", "Homberg": "Dorfstraße"}
@@ -451,7 +464,7 @@ const SIGHTS := {
 	rheinturm = ["Rheinturm", "Fernsehturm"], zollhof = ["Neuer Zollhof", "Gehry-Bauten", "Medienhafen"], stadttor = ["Stadttor"], landtag = ["Landtag"],
 	schlossturm = ["Schlossturm"], lambertus = ["St. Lambertus", "Lambertuskirche"], rathaus = ["Rathaus"], tonhalle = ["Tonhalle"],
 	dreischeibenhaus = ["Dreischeibenhaus"], schauspielhaus = ["Schauspielhaus"], koe_bogen = ["Kö-Bogen"], johanneskirche = ["Johanneskirche"],
-	hauptbahnhof = ["Hauptbahnhof", "Hbf"], arena = ["Arena", "Stadion"], airport_tower = ["Flughafen"], antonius = ["St. Antonius", "Antoniuskirche"],
+	hauptbahnhof = ["Hauptbahnhof", "Hbf"], arena = ["Arena", "Stadion", "Merkur Spiel-Arena"], airport_tower = ["Flughafen"], antonius = ["St. Antonius", "Antoniuskirche"],
 	mauritius = ["St. Mauritius"], haus_meer = ["Haus Meer"], victoria = ["Victoria-Turm"], arag = ["ARAG-Tower"], sky_office = ["Sky Office"], staendehaus = ["Ständehaus", "K21"],
 	belsenplatz = ["Alter Bahnhof Oberkassel", "Alter Bahnhof"], benediktus = ["St. Benediktus", "Benediktuskirche"], sakrament = ["Bunkerkirche", "Sankt Sakrament"],
 	burg_linn = ["Burg Linn"], dicker_turm = ["Dicker Turm"],
@@ -460,6 +473,61 @@ const SIGHTS := {
 	auferstehung = ["Auferstehungskirche"], eko_haus = ["EKO-Haus", "Haus der Japanischen Kultur"], brueckenschloss = ["Brückenschlösschen"],
 	philippus = ["Philippuskirche"], maria_hilfe = ["St. Maria Hilfe der Christen"], heerdt_water_tower = ["Wasserturm Heerdt"], prinzenpark = ["Prinzenpark"],
 }
+
+
+const BEYOND := ["Weckhoven", "Wedau", "Norf", "Heidhausen", "Krefeld-Hüls", "Rheinhausen"]      # districts with an outline here but no street
+const NAMED := "res://city/places.json"
+static var _spots := []       # [plain name, name, lat, lon] of parks, lakes, castles and so on, see tools/places.py
+
+static func _load_spots() -> void:
+	if not _spots.is_empty() or not FileAccess.file_exists(NAMED): return
+	for p: Array in JSON.parse_string(FileAccess.get_file_as_string(NAMED)):
+		_spots.append([_plain(p[0]), p[0], p[1], p[2]])
+
+
+## Where the park, lake, castle … of this plain name is; INF when there is none. Not `whole`: a part of the name will do.
+static func _spot(want: String, whole: bool) -> Vector2:
+	_load_spots()
+	var far := Vector2.INF
+	for p: Array in _spots:
+		if p[0] == want or not whole and p[0].begins_with(want):
+			return project(p[2], p[3])
+		if not whole and far == Vector2.INF and want in p[0]: far = project(p[2], p[3])
+	return far
+
+
+var _known := []        # [plain name, name] of all that can be typed, the well-known first
+
+## Up to `count` places whose name begins with the text, then those that have it somewhere inside.
+func suggest(text: String, count: int) -> PackedStringArray:
+	var want := _plain(text.strip_edges())
+	var out := PackedStringArray()
+	if want.length() < 2 or "," in text: return out
+	if _known.is_empty():
+		_load_spots()
+		var all: Array = districts.map(func(d: Array) -> String: return d[1]).filter(func(n: String) -> bool: return not ("bezirk" in n or "Kreis" in n or "/" in n or n in BEYOND)) + PLACES.keys()
+		for id: String in SIGHTS: all.append_array(SIGHTS[id])
+		all.append_array(_spots.map(func(p: Array) -> String: return p[1]))
+		var ridden := {}
+		for i in sa.size():
+			if sride[i] == 1 and wname[sway[i]] >= 0: ridden[wname[sway[i]]] = true
+		for i: int in ridden: all.append(names[i])
+		var seen := {}
+		for n: String in all:
+			var key := _plain(n)
+			if key != "" and not seen.has(key):
+				seen[key] = true
+				_known.append([key, n])
+	var later := PackedStringArray()
+	for k: Array in _known:
+		var at: int = k[0].find(want)
+		if at == 0:
+			out.append(k[1])
+			if out.size() == count: return out
+		elif at > 0 and want.length() > 2 and later.size() < count: later.append(k[1])
+	for n in later:
+		if out.size() < count: out.append(n)
+	return out
 
 
 static func _plain(t: String) -> String:
