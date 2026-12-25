@@ -14,6 +14,7 @@ class_name LandmarksCenter extends RefCounted
 ##   ratinger_tor      two houses from the survey, columns estimated.
 ##   jaegerhof         outline and height from the survey, windows, roof and balcony estimated.
 ##   hafen             crane from OSM, its shape estimated; railing, bollards, lamps and tables along the quay estimated.
+##   rheinterrasse     outline and heights from the survey, round hall after the aerial photo, fronts after photos; river side estimated.
 ##   nordpark, rosse   basin, pond and statues from OSM; jets, rocks, lanterns and pines estimated.
 ##   pillars_*         places and names from OSM ("Säulenheilige"), clothes and the way they look estimated.
 ##   hofgarten_art, ehrenhof_art, kaiser, industrie    places from OSM and survey, figures simplified, sizes estimated.
@@ -24,6 +25,7 @@ const LIGHT := Color("e2dccd")
 const IRON := Color("2f3a3a")
 const BRONZE := Color("5d7f72")
 const DARK_BRONZE := Color("4a4a42")
+const GREEN := Color("8cc7ae")
 const GOLD := Color("e8b83c")
 ## The Marktplatz: its four lanterns, and the corners of the railing around Jan Wellem.
 const LANTERNS := [Vector2(1522.8, 1569.1), Vector2(1524.4, 1579.4), Vector2(1535.0, 1567.4), Vector2(1536.5, 1577.5)]
@@ -620,6 +622,137 @@ static func _ratinger_tor(k: Landmarks.Kit) -> void:
 		if k.fine:
 			k.sign_(_up(p + n * 2.7, 0.55), n, 1.6, 3.4, Color("5b4a3c"), false, 0.08, false)
 			for e: float in [-3.6, 3.6]: k.sign_(_up(p + n * 2.7 + d * e, 1.8), n, 1.2, 2.4, Color("4f6a8a"), false, 0.08, false)
+
+
+# ---------------------------------------------------------------- Rheinterrasse
+
+## Restaurant and halls of the great exhibition of 1926: a round hall of dark brick over a ring of tall stone windows between two towers
+## with open loggias, low wings to both sides, and the white music pavilion on the terrace above the river.
+static func _rheinterrasse(k: Landmarks.Kit) -> void:
+	var brick := Color("80493e")
+	var dark := Color("6b3b34")
+	var stone := Color("d6c19a")
+	var rough := Color("8f8d88")
+	var roof := Color("9aa0a8")
+	var pane := Color("5c7892")
+	var frame := Color("ece8dc")
+	var none := Color(0, 0, 0, 0)
+	var ew := Vector2(1, 0)
+	var ns := Vector2(0, 1)
+	var block := func(x0: float, x1: float, z0: float, z1: float, y: float, col: Color) -> void:
+		var c := Vector2(x0 + x1, z0 + z1) / 2.0
+		k.prism(Landmarks._rect(c, ew, (x1 - x0) / 2.0, (z1 - z0) / 2.0), -1.5, y, {wall = brick, base = rough, foot = 2.4}, col)
+		k.prism(Landmarks._rect(c, ew, (x1 - x0) / 2.0 + 0.2, (z1 - z0) / 2.0 + 0.2), y - 0.35, y + 0.05, {wall = stone}, none)
+	block.call(-30.6, -3.2, -72.4, -29.4, 9.9, Color("c9ccd0"))       # the great hall in the north
+	block.call(-26.8, -6.5, -29.4, -12.8, 7.2, Color("e2e4e4"))
+	block.call(-6.5, 3.6, -72.2, -34.9, 6.4, Color("b5a893"))
+	block.call(-6.5, 6.5, -34.9, -12.8, 7.6, roof)
+	block.call(-25.0, 0.0, -12.8, 14.3, 8.4, roof)                    # behind the round hall
+	block.call(-14.3, 6.7, 14.3, 36.0, 7.5, roof)                     # offices in the south
+	block.call(-30.4, -14.3, 14.3, 22.3, 7.4, roof)
+	# the bow towards the river, hollowed out
+	var bow := PackedVector2Array([Vector2(-25, -12.8), Vector2(-25, 14.3), Vector2(-35.0, 14.3), Vector2(-34.9, 8.9), Vector2(-32.0, 5.0), Vector2(-31.2, 0.7), Vector2(-32.1, -3.5), Vector2(-35.1, -7.3), Vector2(-35.1, -12.8)])
+	if Landmarks._area(bow) * Landmarks._area(Landmarks._rect(Vector2.ZERO, ew, 1, 1)) < 0.0: bow.reverse()
+	k.prism(bow, -1.5, 7.9, {wall = stone, glass = pane, h = 5.0, up = 0.06, bay = 1.9, gap = 0.3, foot = 2.3, base = rough, top = 1.4}, roof)
+	# the round hall
+	var ring := func(rx: float, rz: float) -> PackedVector2Array:
+		var r := Landmarks._circle(Vector2.ZERO, 1.0, 48 if k.fine else 16)
+		for i in r.size(): r[i] = Vector2(r[i].x * rx, r[i].y * rz)
+		return r
+	k.prism(ring.call(12.0, 13.4), -1.5, 1.1, {wall = dark}, none)
+	k.prism(ring.call(11.8, 13.2), 1.1, 5.9, {wall = stone if k.fine else stone.lerp(pane, 0.5)}, none)
+	k.prism(ring.call(12.2, 13.6), 5.8, 6.3, {wall = stone}, stone)
+	for i in 6 if k.fine else 1:
+		var y := 6.3 + i * 0.62
+		k.prism(ring.call(12.0, 13.4), y, y + 0.62 if k.fine else 10.1, {wall = brick if i % 2 else dark}, none)
+	k.prism(ring.call(12.15, 13.55), 8.75, 8.95, {wall = stone}, none)
+	k.prism(ring.call(12.2, 13.6), 9.9, 10.2, {wall = stone}, stone)
+	k.skin(ring.call(11.4, 12.8), 10.2, ring.call(0.6, 0.6), 11.9, roof)
+	k.turned(Vector2.ZERO, [[0.6, 11.8], [0.7, 12.0, roof], [0.25, 12.3, GREEN], [0.35, 12.8, GREEN], [0.02, 13.4, GREEN]], 8)
+	for i in 19 if k.fine else 0:
+		var a := (i - 9) * deg_to_rad(7.6)
+		var p := Vector2(cos(a) * 11.8, sin(a) * 13.2)
+		var out := Vector2(cos(a) / 11.8, sin(a) / 13.2).normalized()
+		Landmarks._sash(k, _up(p, 1.35), out, 0.95, 4.3, Vector2i(3, 8), frame, pane)
+		var b := a + deg_to_rad(3.8)
+		var q := Vector2(cos(b) * 11.9, sin(b) * 13.3)
+		k.box(q, Vector2(cos(b), sin(b)), 0.3, 0.13, 0.9, 5.9, stone.lightened(0.12), false)
+	# its towers
+	for z: float in [-15.2, 16.2]:
+		var c := Vector2(8.4, z)
+		k.box(c, ew, 2.55, 2.55, -1.5, 6.2, brick)
+		k.box(c, ew, 2.65, 2.65, 6.0, 6.4, stone, false)
+		for e: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]: k.box(c + e * 2.15, ew, 0.4, 0.4, 6.2, 9.8, brick)
+		k.box(c, ew, 2.55, 2.55, 9.6, 11.0, brick)
+		k.box(c, ew, 2.75, 2.75, 11.0, 11.2, stone, false)
+		k.box(c, ew, 2.4, 2.4, 11.2, 12.3, dark)
+		k.box(c, ew, 2.5, 2.5, 12.3, 12.5, stone, false)
+		for j in 4 if k.fine else 0:
+			var o := Vector2.from_angle(j * PI / 2)
+			var x := Vector2(-o.y, o.x)
+			for e: float in [-1.0, 1.0]: k.box(c + o * 2.45 + x * e * 1.65, ew, 0.16, 0.16, 6.4, 9.6, stone, false)
+			k.box(c + o * 2.45, x, 1.8, 0.16, 9.35, 9.62, stone, false)
+			if o.x < -0.5: continue
+			k.sign_(_up(c + o * 2.55, 0.8), o, 2.9, 4.4, stone, false, 0.05, false)
+			for t: float in [-0.85, 0.0, 0.85]: Landmarks._sash(k, _up(c + o * 2.6 + x * t, 1.3), o, 0.62, 3.4, Vector2i(2, 6), frame, pane)
+	if k.fine:
+		# offices: two rows, the upper one in a band of stone
+		for i in 6:
+			var z := 21.2 + i * 2.45
+			for y: float in [1.7, 4.9]:
+				if y > 4.0: k.sign_(_up(Vector2(6.7, z), y - 0.15), ew, 2.45, 1.9, stone, false, 0.04, false)
+				Landmarks._sash(k, _up(Vector2(6.7, z), y), ew, 1.7, 1.5, Vector2i(3, 2), frame, pane)
+		for i in 8:
+			for y: float in [1.7, 4.9]: Landmarks._sash(k, _up(Vector2(-13.0 + i * 2.6, 36.0), y), ns, 1.7, 1.5, Vector2i(3, 2), frame, pane)
+		# the wing in the north: a row of upper windows and a door with steps, then the great windows between stone piers
+		for i in 5: Landmarks._sash(k, _up(Vector2(6.5, -33.4 + i * 2.3), 5.3), ew, 1.6, 1.3, Vector2i(3, 2), frame, pane)
+		k.sign_(_up(Vector2(6.5, -19.6), 0.6), ew, 2.2, 3.6, stone, false, 0.08, false)
+		k.sign_(_up(Vector2(6.5, -19.6), 0.8), ew, 1.5, 3.0, Color("b83a30"), false, 0.12, false)
+		for i in 4: k.box(Vector2(7.2 + i * 0.35, -19.6), ew, 0.35 + 0.35, 2.0, -0.6, 0.65 - i * 0.2, rough.lightened(0.1), false)
+		k.sign_(_up(Vector2(6.5, -27.5), 0.2), ew, 3.6, 3.0, Color("3f5f66"), false, 0.08)
+		for i in 9:
+			var z := -70.0 + i * 4.1
+			Landmarks._sash(k, _up(Vector2(3.6, z), 1.3), ew, 3.1, 3.2, Vector2i(3, 6), frame, pane)
+			k.box(Vector2(3.6, z + 2.05), ew, 0.14, 0.3, 0.6, 5.2, stone, false)
+		# towards the river: tall glass doors in stone under the edge of the great hall
+		for i in 9:
+			Landmarks._sash(k, _up(Vector2(-30.6, -69.5 + i * 4.5), 1.2), -ew, 3.0, 4.6, Vector2i(3, 5), frame, pane)
+		for i in 5: Landmarks._sash(k, _up(Vector2(-28.6 + i * 2.7, 22.3), 1.4), ns, 1.6, 2.2, Vector2i(3, 3), frame, pane)
+	# hedges along the street, and forsythias left and right of the hall
+	var o := _home("rheinterrasse")
+	var under := _land(o, 36.0)
+	for e: Array in [[17.0, -11.0, 34.0], [17.0, -66.0, -24.0]]:
+		var n := int((e[2] - e[1]) / 5.0)
+		for i in n:
+			var z: float = e[1] + (i + 0.5) * (e[2] - e[1]) / n
+			var y := _land(o + Vector2(e[0], z), under) - under
+			k.box(Vector2(e[0], z), ns, (e[2] - e[1]) / n / 2.0 + 0.05, 0.4, y - 0.6, y + 0.85, Color("4f8f45"), false)
+	for e: Array in [[14.0, -9.2, 1.7], [13.6, -6.8, 1.3], [14.0, 10.4, 1.7], [13.7, 8.0, 1.2]]:
+		var y := _land(o + Vector2(e[0], e[1]), under) - under
+		k.turned(Vector2(e[0], e[1]), [[e[2] * 0.7, y - 0.3], [e[2], y + e[2] * 0.7, Color("a9b83e")], [e[2] * 0.85, y + e[2] * 1.4, Color("bccb48")], [0.05, y + e[2] * 1.9, Color("d3d450")]], 7)
+	# the music pavilion: open towards the terrace, glass towards the river, a roof in three steps
+	var white := Color("f3f1ea")
+	var m := Vector2(-51.6, 0.9)
+	k.box(m, ew, 3.1, 3.5, -4.5, 0.1, white)
+	k.box(m + Vector2(3.4, -2.2), ew, 0.4, 0.8, -1.0, -0.25, white, false)
+	for r: Array in [[3.3, 3.7, 2.75, 3.15], [2.4, 2.8, 3.15, 3.4], [1.5, 1.8, 3.4, 3.65]]: k.box(m, ew, r[0], r[1], r[2], r[3], white)
+	for e: float in [-1.0, 1.0]: k.box(m + Vector2(2.9, 3.2 * e), ew, 0.09, 0.09, 0.1, 2.8, white, false)
+	for i in 6:
+		k.box(m + Vector2(-2.9, -3.2 + i * 1.28), ew, 0.06, 0.06, 0.1, 2.8, white, false)
+	for y: float in [0.6, 1.3, 2.0]:
+		k.box(m + Vector2(-2.9, 0), ns, 3.2, 0.03, y, y + 0.05, white, false)
+		for e: float in [-1.0, 1.0]: k.box(m + Vector2(0, 3.2 * e), ew, 2.9, 0.03, y, y + 0.05, white, false)
+
+
+## The name around the hall: [letter, place, the way it looks, -height, colour, outline] as in Landmarks.WORDS.
+static func round_name() -> Array:
+	var out := []
+	var word := "RHEINTERRASSE"
+	for i in word.length():
+		var a := deg_to_rad(33.0 - i * 5.5)
+		var n := Vector2(cos(a) / 12.0, sin(a) / 13.4).normalized()
+		out.append([word[i], Vector3(cos(a) * 12.0 + n.x * 0.22, 8.35, sin(a) * 13.4 + n.y * 0.22), n, -0.85, Color("f6f2e6"), Color("8a7f6c")])
+	return out
 
 
 # ---------------------------------------------------------------- Hofgarten, harbour, Nordpark

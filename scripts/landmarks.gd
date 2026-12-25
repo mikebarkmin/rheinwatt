@@ -56,6 +56,9 @@ class_name Landmarks extends RefCounted
 ##   quirinus          (Neuss, seen across the Rhine) OSM parts, DOM: west tower 47/54, dome 48.6 + statue.
 
 const PLAN := {
+	rheinterrasse = {
+		a = [-35.1, -7.3, -35.1, -12.8, -30.6, -12.8, -30.6, -72.7, 3.6, -72.7, 3.6, -34.9, 6.5, -34.9, 6.5, -17.8, 11.0, -17.8, 11.0, -12.8, 11.7, 0.7, 11.0, 13.8, 11.0, 18.8, 6.7, 18.8, 6.7, 36.0, -14.3, 36.0, -14.3, 22.3, -30.4, 22.3, -30.4, 14.3, -35.0, 14.3, -34.9, 8.9, -31.2, 0.7],
+		b = [-54.7, -2.6, -48.5, -2.6, -48.5, 4.4, -54.7, 4.4]},
 	k20 = {
 		a = [-47.8, -14.2, 10.4, -13.1, 10.2, -6.2, 9.5, -6.2, 9.2, 12.4, 7.7, 12.4, 7.8, 6.7, -41.8, 5.8],
 		b = [-47.5, -14.2, -47.6, -14.6, -19.7, -23.9, -30.3, -69.2, -6.1, -74.9, 1.1, -44.2, 4.7, -45.1, 10.7, -19.8, 7.1, -18.9, 8.5, -13.1],
@@ -293,6 +296,7 @@ const OWN := {
 	ratinger_tor = {center = true, bare = true, at = [51.229774, 6.777509], base = 37.6, far = false, reach = 26.0, tall = 9.4, clear = [[-1.5, -15.9, 2.0], [4.9, 13.1, 2.0], [6.0, 18.2, 2.0]]},
 	jaegerhof = {center = true, bare = true, at = [51.230935, 6.787693], base = 37.4, far = false, reach = 20.0, tall = 19.9, clear = [[0.0, 0.0, 3.0]]},
 	hafen = {center = true, bare = true, at = [51.215709, 6.755243], base = 35.6, far = false, reach = 245.0, tall = 19.2},
+	rheinterrasse = {center = true, at = [51.236010, 6.771185], far = false, reach = 73.0, tall = 13.4},
 	nordpark = {center = true, bare = true, at = [51.255963, 6.745432], base = 32.5, far = false, reach = 122.0, tall = 6.0},
 	rosse = {center = true, bare = true, at = [51.257055, 6.754608], base = 35.6, far = false, reach = 15.0, tall = 5.4, clear = [[2.1, 11.7, 3.0], [-2.0, -11.8, 3.0]]},
 	pillars_west = {center = true, bare = true, at = [51.225431, 6.771260], base = 35.4, far = false, reach = 336.7, tall = 12.7},
@@ -426,7 +430,7 @@ static func make(id: String) -> Node3D:
 	var node := Node3D.new()
 	node.name = id
 	if id == "cinestar": Cinema.lettering(node)
-	if WORDS.has(id): _lettering(node, id)
+	if WORDS.has(id) or id == "rheinterrasse": _lettering(node, id)
 	if id == "rheinturm": node.add_child(LightClock.new())
 	elif id == "wheel": node.add_child(Wheel.new())
 	for k in 2:
@@ -3482,12 +3486,12 @@ const WORDS := {
 
 
 static func _lettering(node: Node3D, id: String) -> void:
-	for w: Array in WORDS[id]:
+	for w: Array in WORDS[id] if WORDS.has(id) else LandmarksCenter.round_name():
 		var label := Label3D.new()
 		var out: Vector2 = w[2]
 		label.text = w[0]
 		label.font_size = 96
-		label.pixel_size = float(w[3]) / ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+		label.pixel_size = float(w[3]) / -70.0 if w[3] < 0.0 else float(w[3]) / ThemeDB.fallback_font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
 		label.modulate = w[4]
 		label.outline_modulate = w[5]
 		label.outline_size = 10

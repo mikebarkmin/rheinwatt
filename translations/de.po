@@ -3183,6 +3183,12 @@ msgstr "Der Helm ist verdreht: Nach dem Brand von 1815 war das neue Holz zu nass
 msgid "Elector Jan Wellem has been riding in front of it since 1711."
 msgstr "Davor reitet seit 1711 Kurfürst Jan Wellem."
 
+msgid "Rheinterrasse"
+msgstr "Rheinterrasse"
+
+msgid "Built by the Rhine for the great exhibition of 1926, like the Tonhalle."
+msgstr "Für die große Ausstellung von 1926 am Rhein gebaut, wie die Tonhalle."
+
 msgid "Built in 1926 as a planetarium, a concert hall since 1978."
 msgstr "1926 als Planetarium gebaut, seit 1978 ein Konzerthaus."
 
