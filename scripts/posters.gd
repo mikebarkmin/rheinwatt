@@ -13,28 +13,56 @@ var _wait := 0.0
 var _base := Vector3.ZERO
 var _columns: MultiMeshInstance3D
 var _cases: MultiMeshInstance3D
+var _files := PackedStringArray()       # the covers, see _prepare
+var _sheets: Array[Image] = []
+var _tasks: Array[int] = []
+var _done := false
 
 
 func _init(owner_life: Life) -> void:
 	life = owner_life
 
 
-func _build() -> void:
-	var sheets: Array[Image] = []
-	for file in ResourceLoader.list_directory(Music.FOLDER + "/covers"):
-		if not file.ends_with(".webp"): continue
-		var image := (load(Music.FOLDER + "/covers/" + file) as Texture2D).get_image()
-		if image.is_compressed(): image.decompress()
-		image.clear_mipmaps()
-		image.convert(Image.FORMAT_RGB8)
-		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
-		image.generate_mipmaps()
-		sheets.append(image)
-	if sheets.is_empty(): return
+## The covers take a third of a second to unpack and to make smaller. Other threads do that while one rides on: one step a frame here.
+func _prepare() -> void:
+	if _files.is_empty():
+		for file in ResourceLoader.list_directory(Music.FOLDER + "/covers"):
+			if file.ends_with(".webp"): _files.append(Music.FOLDER + "/covers/" + file)
+		if _files.is_empty(): _done = true
+		for file in _files: ResourceLoader.load_threaded_request(file)
+		return
+	if _sheets.size() < _files.size():
+		var file := _files[_sheets.size()]
+		if ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		var image := (ResourceLoader.load_threaded_get(file) as Texture2D).get_image()
+		_sheets.append(image)
+		_tasks.append(WorkerThreadPool.add_task(_shrink.bind(image)))
+		return
+	if not _tasks.all(func(t: int) -> bool: return WorkerThreadPool.is_task_completed(t)): return
+	_finish()
 	var covers := Texture2DArray.new()
-	covers.create_from_images(sheets)
-	_columns = _node(_column_mesh(), covers, sheets.size(), 0.0)
-	_cases = _node(_case_mesh(), covers, sheets.size(), 1.0)
+	covers.create_from_images(_sheets)
+	_columns = _node(_column_mesh(), covers, _sheets.size(), 0.0)
+	_cases = _node(_case_mesh(), covers, _sheets.size(), 1.0)
+	_sheets.clear()
+	_done = true
+
+
+static func _shrink(image: Image) -> void:
+	if image.is_compressed(): image.decompress()
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGB8)
+	image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+
+
+func _finish() -> void:
+	for t in _tasks: WorkerThreadPool.wait_for_task_completion(t)
+	_tasks.clear()
+
+
+func _exit_tree() -> void:
+	_finish()
 
 
 func _node(mesh: ArrayMesh, covers: Texture2DArray, sheets: int, shines: float) -> MultiMeshInstance3D:
@@ -107,6 +135,8 @@ static func _mesh(a: Array) -> ArrayMesh:
 
 
 func update(dt: float) -> void:
+	if not _done: _prepare()
+	if _columns == null: return
 	_wait -= dt
 	if _wait > 0.0: return
 	_wait = 0.9
@@ -120,10 +150,6 @@ func update(dt: float) -> void:
 		if at == null: continue
 		var turn := Basis(Vector3.UP, things.spots[i * 3 + 2])
 		found[0 if k == COLUMN else 1].append([Transform3D(turn, at if k == COLUMN else (at as Vector3) + turn * Vector3(-(float(SHELTERS[k]) / 2.0 - 0.12), 0, 0)), hash(i) % 1000])
-	if _columns == null:
-		if found[0].is_empty() and found[1].is_empty(): return
-		_build()
-		if _columns == null: return
 	_base = life._here
 	position = _base
 	for k in 2:

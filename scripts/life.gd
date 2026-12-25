@@ -32,6 +32,8 @@ var _rng := RandomNumberGenerator.new()
 var _wait := {tram = 1.0, car = 25.0, bike = 14.0, way = 0.0}
 var _clock := 0.0
 var _spare: Array[Cyclist] = []
+var _ready_things := []              # see _make_ready
+var _ready_frames := 0
 var _here := Vector3.ZERO
 var _speed := 0.0                        # of the rider
 var _ahead := Vector2.ZERO               # the way of the rider 165 and 290 m further on
@@ -184,6 +186,8 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 		if net: clear()
 		net = null
 		return
+	if net == null: _make_ready()
+	if _ready_frames > 0: _show_ready()
 	net = streets
 	position = Vector3(-route.origin.x, 0, -route.origin.y)
 	var o := Vector3(route.origin.x, 0, route.origin.y)
@@ -522,20 +526,51 @@ func _new_car() -> bool:
 	return true
 
 
+## Another cyclist, a woman or a man, not seen yet.
+func _cyclist(woman: bool) -> Cyclist:
+	Cyclist.folder = "light/"
+	var c := Cyclist.new("touring" if woman else "steel", "woman" if woman else "man", {
+		"hair": {"colors": ["6b4423"]}, "helmet": {"model": "urban" if woman else "vented", "colors": ["f2efe6", "2f3a55", "2f3a55"]},
+		"jersey": {"model": "loose" if woman else "short", "colors": ["4f8f7a" if woman else "c8553d", "2f3a55", "ffffff"], "pattern": "plain"},
+		"bibs": {"model": "loose" if woman else "shorts", "colors": ["2f3a55", "2f3a55", "ffffff"]}, "gloves": {"model": "none"}})
+	Cyclist.folder = ""
+	c.show_on_computer("", "")
+	add_child(c)
+	c.hide()
+	return c
+
+
+## What would make the picture stop for a moment when it first turns up is made while the ride is being prepared: two cyclists, a bus and
+## the light of its signs. Some frames long they are drawn below the road.
+func _make_ready() -> void:
+	if not _spare.is_empty() or not bikes.is_empty(): return
+	_ready_things = [_cyclist(false), _cyclist(true), Vehicles.node("bus")]
+	_spare.assign(_ready_things.slice(0, 2))
+	Vehicles.beam(_ready_things[2], "bus")
+	Vehicles.sign(_ready_things[2], "51", Lang.t("Not in service"))
+	add_child(_ready_things[2])
+	for what: String in Vehicles.CARS.keys() + ["tram_front", "tram_middle", "tram_back", "rail_front", "rail_middle", "rail_back"]:
+		Vehicles.mesh(what)
+		if ResourceLoader.exists("res://models/vehicles/%s_far.res" % what): Vehicles.mesh(what + "_far")
+	_ready_frames = 4
+
+
+func _show_ready() -> void:
+	_ready_frames -= 1
+	var camera := get_viewport().get_camera_3d()
+	for i in _ready_things.size():
+		var n: Node3D = _ready_things[i]
+		n.visible = _ready_frames > 0 and camera != null
+		if n.visible: n.global_position = camera.global_position - camera.global_basis.z * 12.0 + Vector3(i * 2.0 - 2.0, -7.0, 0)
+	if _ready_frames <= 0:
+		_ready_things[2].queue_free()
+		_ready_things.clear()
+
+
 func _new_bike() -> bool:
 	var m := _oncoming(165.0, _good_ride, _right_edge, 2.0)
 	if m == null: return false
-	if _spare.is_empty():
-		Cyclist.folder = "light/"
-		var woman := bikes.is_empty()
-		var c := Cyclist.new("touring" if woman else "steel", "woman" if woman else "man", {
-			"hair": {"colors": ["6b4423"]}, "helmet": {"model": "urban" if woman else "vented", "colors": ["f2efe6", "2f3a55", "2f3a55"]},
-			"jersey": {"model": "loose" if woman else "short", "colors": ["4f8f7a" if woman else "c8553d", "2f3a55", "ffffff"], "pattern": "plain"},
-			"bibs": {"model": "loose" if woman else "shorts", "colors": ["2f3a55", "2f3a55", "ffffff"]}, "gloves": {"model": "none"}})
-		Cyclist.folder = ""
-		c.show_on_computer("", "")
-		add_child(c)
-		_spare.append(c)
+	if _spare.is_empty(): _spare.append(_cyclist(bikes.is_empty()))
 	m.top = _rng.randf_range(4.6, 7.5)
 	m.speed = m.top
 	m.s = 1.0
