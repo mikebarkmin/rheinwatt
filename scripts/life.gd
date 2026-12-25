@@ -19,6 +19,7 @@ var river := 0.0                        # 1 at the water
 var night := false
 var animals: Animals
 var ambience: Ambience
+var posters: Posters
 var weather := {}                       # Weather.look
 var dim := 0.0                          # how much the street lamps are lit
 var sound: Sound
@@ -149,6 +150,8 @@ func _init() -> void:
 	animals = Animals.new(self)
 	add_child(animals)
 	ambience = Ambience.new(self)
+	posters = Posters.new(self)
+	add_child(posters)
 
 
 ## Nothing moves outside the map, and after a jump everything starts anew.
@@ -200,6 +203,7 @@ func update(dt: float, streets: Streets, route: Route, d: float, moving: bool, f
 	crowd.update(dt)
 	animals.update(dt)
 	ambience.update(dt)
+	posters.update(dt)
 	if _wait.tram <= 0.0:
 		_wait.tram = 0.4
 		if trams.size() < 3: _new_tram()

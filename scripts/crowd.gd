@@ -322,7 +322,12 @@ func _look_around() -> void:
 		var a := net.flat(net.sa[s])
 		if a.distance_to(c) > NEAR: continue
 		var b := net.flat(net.sb[s])
-		var much := busy((a + b) / 2.0)
+		var middle := (a + b) / 2.0
+		var much := busy(middle)
+		for k in range(4, life._way.size(), 5):                   # most of them where the rider will pass
+			if Vector2(life._way[k].x, life._way[k].z).distance_squared_to(middle) < 900.0:
+				like *= 2.4
+				break
 		sum += like * a.distance_to(b) * (0.45 + 0.30 * much) * (1.0 + 1.5 * life.river) * ((0.25 + 0.05 * much) if life.night else 1.0)
 		_segs.append(s)
 		_odds.append(sum)

@@ -5,20 +5,20 @@ enum Part {BODY, HEAD, LEGS_A, LEGS_B, LEFT_WING, RIGHT_WING, FOLDED, TAIL}
 ## tones: up to three kinds of colouring with 8 tones each. neck, hip: where head and legs turn (height, z). down: how far the head goes to the grass.
 ## patch: how large spots are (0 none). flap: beats a second.
 const KINDS := {
-	"pigeon": {tones = ["7f8aa3 5a7f7c 3d4456 e58a7a 1c1a26 4a5268 b9c0d0 f0f0ee", "565e74 4a6d74 2f3444 e58a7a 1c1a26 343a4c 7d869c f0f0ee", "c3b5a8 a98f80 7c6558 e58a7a 1c1a26 8d7a6c e4dcd4 f0f0ee"], neck = [0.15, -0.09], hip = 0.09, down = 1.25, flap = 6.5, step = 0.10},
-	"gull": {tones = ["f7f7f4 f7f7f4 a9b4c4 f2b52e 1c1a26 2b2c38 f7f7f4 f7f7f4"], neck = [0.2, -0.12], hip = 0.1, down = 0.8, flap = 2.6, step = 0.12},
-	"parakeet": {tones = ["7fd13f 8ade48 4fae3a e0452f 1c1a26 3f8f4a a9e86a f0b8c8"], neck = [0.1, -0.1], hip = 0.05, down = 0.5, flap = 7.5, step = 0.1},
-	"duck": {tones = ["b9b7b4 2f7a55 7a6b60 f0c12f 1c1a26 3a3440 5b3a2c f7f7f4", "a98362 9a7450 8a6548 d9913a 1c1a26 5d4433 b48d6a c9a882"], neck = [0.21, -0.16], hip = 0.12, down = 1.1, flap = 6.0, step = 0.14},
-	"goose": {tones = ["9a8268 24222c 7d6852 24222c 0c0b12 24222c d8cbb8 f7f7f4"], neck = [0.42, -0.24], hip = 0.24, down = 2.05, flap = 3.2, step = 0.26},
-	"nile_goose": {tones = ["cfa77c dbb891 a9764c e88a86 1c1a26 3d2c2a e3cba8 7a4128"], neck = [0.38, -0.20], hip = 0.24, down = 1.95, flap = 3.6, step = 0.24},
-	"swan": {tones = ["fbfaf5 fbfaf5 f1efe8 ee8433 1c1a26 f1efe8 fbfaf5 1c1a26"], neck = [0.36, -0.38], hip = 0.2, down = 1.0, flap = 2.2, step = 0.3},
-	"heron": {tones = ["9fabbd eef0f2 7d8aa0 f0b43a 1c1a26 343a4c c9d0dc 2b2c38"], neck = [0.78, -0.14], hip = 0.60, down = 0.75, flap = 2.0, step = 0.4},
-	"rabbit": {tones = ["a98b6c b3977a a98b6c 8f7356 1c1a26 8f7356 c9b295 f7f4ec"], neck = [0.17, -0.09], hip = 0.13, down = 0.55, flap = 0.0, step = 0.5},
-	"cow": {tones = ["f5f2ea f5f2ea 2a2630 e9b9ac 1c1a26 5a5048 e9b9ac d9cdb4", "f3ead9 b5663a a85a30 e9b9ac 1c1a26 5a4636 e9b9ac d9cdb4", "a8693f a8693f 93582f e2b3a0 1c1a26 4a3628 e2b3a0 d9cdb4"], neck = [1.16, -0.72], hip = 0.78, down = 1.05, flap = 0.0, step = 1.1, patch = 1.7},
-	"sheep": {tones = ["f3eddd 3a3438 f3eddd 3a3438 0c0b12 3a3438 f3eddd e6dfcb", "f3eddd efe4d2 f3eddd efe4d2 1c1a26 d9cdb8 f3eddd e6dfcb"], neck = [0.68, -0.36], hip = 0.42, down = 1.0, flap = 0.0, step = 0.6},
-	"horse": {tones = ["8a5230 8a5230 8a5230 5f3820 0c0b12 2b2028 2b2028 f3eee2", "c9a06a c9a06a c9a06a a8804e 1c1a26 6b4a34 f3e8cc f3eee2", "4a3028 4a3028 4a3028 33201c 0c0b12 1c1620 1c1620 f3eee2"], neck = [1.30, -0.66], hip = 0.92, down = 1.45, flap = 0.0, step = 1.3},
-	"dog": {tones = ["c9955a c9955a a9763f 2a2226 1c1a26 a9763f f1e2c8 d9483b", "2f2b33 2f2b33 b5743f 2a2226 0c0b12 2f2b33 b5743f 3f77b8", "f3ede0 f3ede0 7a4a2c 2a2226 1c1a26 7a4a2c f3ede0 3f9f6d"], neck = [0.46, -0.24], hip = 0.34, down = 0.7, flap = 0.0, step = 0.5, patch = 4.2},
-	"cat": {tones = ["e0913f e0913f c07328 e8a9a0 1c1a26 c07328 f7efe0 f7efe0", "3a3640 3a3640 2b2832 e8a9a0 f0c94a 2b2832 f7efe0 f7efe0", "9a9aa4 9a9aa4 7d7d88 e8a9a0 5f9d4a 7d7d88 f7efe0 f7efe0"], neck = [0.24, -0.08], hip = 0.1, down = 0.25, flap = 0.0, step = 0.3},
+	"pigeon": {tones = ["7f8aa3_5a7f7c_3d4456_e58a7a_1c1a26_4a5268_b9c0d0_f0f0ee", "565e74_4a6d74_2f3444_e58a7a_1c1a26_343a4c_7d869c_f0f0ee", "c3b5a8_a98f80_7c6558_e58a7a_1c1a26_8d7a6c_e4dcd4_f0f0ee"], neck = [0.15, -0.09], hip = 0.09, down = 1.25, flap = 6.5, step = 0.10},
+	"gull": {tones = ["f7f7f4_f7f7f4_a9b4c4_f2b52e_1c1a26_2b2c38_f7f7f4_f7f7f4"], neck = [0.2, -0.12], hip = 0.1, down = 0.8, flap = 2.6, step = 0.12},
+	"parakeet": {tones = ["7fd13f_8ade48_4fae3a_e0452f_1c1a26_3f8f4a_a9e86a_f0b8c8"], neck = [0.1, -0.1], hip = 0.05, down = 0.5, flap = 7.5, step = 0.1},
+	"duck": {tones = ["b9b7b4_2f7a55_7a6b60_f0c12f_1c1a26_3a3440_5b3a2c_f7f7f4", "a98362_9a7450_8a6548_d9913a_1c1a26_5d4433_b48d6a_c9a882"], neck = [0.21, -0.16], hip = 0.12, down = 1.1, flap = 6.0, step = 0.14},
+	"goose": {tones = ["9a8268_24222c_7d6852_24222c_0c0b12_24222c_d8cbb8_f7f7f4"], neck = [0.42, -0.24], hip = 0.24, down = 2.05, flap = 3.2, step = 0.26},
+	"nile_goose": {tones = ["cfa77c_dbb891_a9764c_e88a86_1c1a26_3d2c2a_e3cba8_7a4128"], neck = [0.38, -0.20], hip = 0.24, down = 1.95, flap = 3.6, step = 0.24},
+	"swan": {tones = ["fbfaf5_fbfaf5_f1efe8_ee8433_1c1a26_f1efe8_fbfaf5_1c1a26"], neck = [0.36, -0.38], hip = 0.2, down = 1.0, flap = 2.2, step = 0.3},
+	"heron": {tones = ["9fabbd_eef0f2_7d8aa0_f0b43a_1c1a26_343a4c_c9d0dc_2b2c38"], neck = [0.78, -0.14], hip = 0.60, down = 0.75, flap = 2.0, step = 0.4},
+	"rabbit": {tones = ["a98b6c_b3977a_a98b6c_8f7356_1c1a26_8f7356_c9b295_f7f4ec"], neck = [0.17, -0.09], hip = 0.13, down = 0.55, flap = 0.0, step = 0.5},
+	"cow": {tones = ["f5f2ea_f5f2ea_2a2630_e9b9ac_1c1a26_5a5048_e9b9ac_d9cdb4", "f3ead9_b5663a_a85a30_e9b9ac_1c1a26_5a4636_e9b9ac_d9cdb4", "a8693f_a8693f_93582f_e2b3a0_1c1a26_4a3628_e2b3a0_d9cdb4"], neck = [1.16, -0.72], hip = 0.78, down = 1.05, flap = 0.0, step = 1.1, patch = 1.7},
+	"sheep": {tones = ["f3eddd_3a3438_f3eddd_3a3438_0c0b12_3a3438_f3eddd_e6dfcb", "f3eddd_efe4d2_f3eddd_efe4d2_1c1a26_d9cdb8_f3eddd_e6dfcb"], neck = [0.68, -0.36], hip = 0.42, down = 1.0, flap = 0.0, step = 0.6},
+	"horse": {tones = ["8a5230_8a5230_8a5230_5f3820_0c0b12_2b2028_2b2028_f3eee2", "c9a06a_c9a06a_c9a06a_a8804e_1c1a26_6b4a34_f3e8cc_f3eee2", "4a3028_4a3028_4a3028_33201c_0c0b12_1c1620_1c1620_f3eee2"], neck = [1.30, -0.66], hip = 0.92, down = 1.45, flap = 0.0, step = 1.3},
+	"dog": {tones = ["c9955a_c9955a_a9763f_2a2226_1c1a26_a9763f_f1e2c8_d9483b", "2f2b33_2f2b33_b5743f_2a2226_0c0b12_2f2b33_b5743f_3f77b8", "f3ede0_f3ede0_7a4a2c_2a2226_1c1a26_7a4a2c_f3ede0_3f9f6d"], neck = [0.46, -0.24], hip = 0.34, down = 0.7, flap = 0.0, step = 0.5, patch = 4.2},
+	"cat": {tones = ["e0913f_e0913f_c07328_e8a9a0_1c1a26_c07328_f7efe0_f7efe0", "3a3640_3a3640_2b2832_e8a9a0_f0c94a_2b2832_f7efe0_f7efe0", "9a9aa4_9a9aa4_7d7d88_e8a9a0_5f9d4a_7d7d88_f7efe0_f7efe0"], neck = [0.24, -0.08], hip = 0.1, down = 0.25, flap = 0.0, step = 0.3},
 }
 static var _made := {}
 static var _paints := {}
@@ -44,7 +44,7 @@ static func paint(what: String) -> Array:
 		var k: Dictionary = KINDS[what]
 		var tones := PackedColorArray()
 		for v in 3:
-			for c: String in (k.tones[v % k.tones.size()] as String).split(" "): tones.append(Color(c))
+			for c: String in (k.tones[v % k.tones.size()] as String).split("_"): tones.append(Color(c))
 		var out := []
 		for file: String in ["animals", "animals_ink", "animals_shadow"]:
 			var m := ShaderMaterial.new()

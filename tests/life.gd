@@ -198,6 +198,7 @@ func _animals(life: Life, net: Streets) -> void:
 		top = maxf(top, b.pos.y - life._here.y)
 	_check(b.pos.is_finite() and top > 3.0 and (b.gone or b.does == Animals.Does.FEEDS), "a pigeon flies up %.0f m and comes down or leaves" % top)
 	_check(life.ambience.ring(Vector2(life.ambience.churches[0]) if not life.ambience.churches.is_empty() else Vector2(Things.shared().life.churches[0][0], Things.shared().life.churches[0][1]), 3) and life.ambience.strokes == 3 and not life.ambience.ring(Vector2(90000, 90000), 3), "church bells near a church only")
+	_check(Posters._column_mesh().get_surface_count() == 1 and Posters._case_mesh().get_surface_count() == 1, "posters have a shape")
 	var missing := []
 	for what: String in Sound.LOOPS + Sound.BIRDS + Sound.FOREST + ["flutter", "parakeets", "owl", "dog", "church_bell", "ship_horn", "tram_squeal"] + Ambience.CALLS.values().map(func(c: Array) -> String: return c[0]):
 		if not ResourceLoader.exists("res://sounds/%s.wav" % what): missing.append(what)
