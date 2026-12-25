@@ -10,11 +10,17 @@ class_name LandmarksOuter extends RefCounted
 ##   nikolaus         plan and ridge from the survey, tower after photos: its height estimated from its width.
 ##   suitbertus       plan and ridges from the survey, looks and height of the aisles after photos. North side of the choir plainer than it is.
 ##   zollhaus         plan and height from the survey, front measured on a photo; the back is plain.
+##   peter_paul       plan, eaves and ridge from the survey, roofs after the aerial photo, towers and front after photos. Spire height estimated.
+##   haus_zum_haus    plans, eaves and ridges from the survey, stone, helmets, shutters and timber after photos. The ends towards the yard are plain.
+##   trinsenturm      plan and heights from the survey, looks after photos; the timbered side estimated.
 ##   lank_water_tower place and height from the survey, legs and tank after photos; number of legs estimated.
 
 const SITES := {
 	stephanus = {at = [51.30176, 6.68107], base = 33.97, far = true, reach = 29.0, tall = 41.2},
 	nikolaus = {at = [51.26931, 6.6198], base = 40.61, far = true, reach = 25.0, tall = 31.8},
+	peter_paul = {at = [51.2976, 6.85017], base = 61.52, far = true, reach = 36.0, tall = 53.0},
+	haus_zum_haus = {at = [51.30379, 6.8465], base = 46.6, far = false, reach = 32.0, tall = 20.8},
+	trinsenturm = {at = [51.29821, 6.84743], base = 54.94, far = false, reach = 8.0, tall = 16.0},
 	lank_water_tower = {at = [51.304039, 6.682191], base = 33.6, far = true, reach = 4.2, tall = 32.6},
 	suitbertus = {at = [51.300514, 6.733078], base = 32.44, far = true, reach = 37.0, tall = 30.4},
 	zollhaus = {at = [51.3016, 6.7336], base = 31.66, far = false, reach = 13.0, tall = 16.1},
@@ -25,6 +31,15 @@ const PLAN := {
 	nikolaus = {church = [-10.4, 11.2, -21.9, 10.2, -22.0, 5.2, -23.0, 2.6, -23.0, -2.2, -19.4, -5.0, -19.3, -10.3, 17.3, -11.4, 19.6, -9.0, 20.2, -3.4, 23.4, -3.5, 23.5, 2.2, 18.3, 4.2, 20.0, 7.9, 18.0, 10.5]},
 	suitbertus = {church = [-9.3, -18.1, -9.6, -12.2, 2.9, -11.6, 14.5, -10.7, 18.4, -7.6, 18.3, -4.9, 21.8, 0.9, 21.8, 3.7, 19.7, 6.8, 17.6, 9.0, 17.6, 12.3, 13.2, 14.7, -11.9, 13.5, -11.7, 10.3, -36.4, 9.2, -36.9, 4.5, -36.4, -5.5, -35.1, -10.4, -23.1, -9.8, -22.7, -18.7]},
 	zollhaus = {house = [-6.0, -9.6, -3.7, -9.3, -3.5, -10.6, -0.9, -12.9, 7.8, -11.8, 6.6, 0.7, -6.9, -1.1]},
+	peter_paul = {church = [-19.6, 12.3, -19.8, 11.8, -29.1, 14.0, -31.8, 2.4, -25.0, 0.8, -25.1, 0.0, -24.8, -0.7, -24.3, -1.3, -23.5, -1.5, -23.0, -2.3, -22.0, -1.7, -16.8, -2.8, -17.0, -3.9, -15.9, -4.2, -15.6, -3.1, -11.5, -4.0, -11.7, -5.2, -10.9, -5.3, -11.1, -6.4, -11.7, -6.2, -11.9, -7.0, -11.3, -7.1, -11.8, -9.3, -12.4, -9.2, -12.6, -9.9, -12.0, -10.1, -12.1, -10.7, -11.3, -10.8, -8.6, -11.5, -8.9, -12.6, -7.8, -12.9, -3.2, -13.9, 3.5, -15.5, 9.3, -17.0, 14.5, -18.2, 17.5, -18.8, 18.1, -18.4, 18.9, -12.0, 20.2, -8.5, 22.6, -8.9, 23.8, -1.8, 24.7, -0.4, 19.5, 3.1, 19.8, 4.5, 18.8, 5.5, 16.0, 5.3, 17.2, 10.9, 17.7, 12.1, 13.7, 13.6, 10.4, 14.3, 4.8, 15.6, -0.8, 16.9, -5.7, 16.8, -7.0, 13.4, -8.0, 10.5, -13.1, 12.8, -19.2, 13.9, -20.2, 13.3]},
+	haus_zum_haus = {
+		gate = [-17.8, -14.9, -13.8, -17.8, -9.8, -13.3, -14.2, -9.4, -18.5, -13.7], wall_n = [0.2, -17.4, -10.0, -16.6, -11.7, -15.5, -12.1, -15.9, -10.1, -17.1, 0.2, -17.9, 4.0, -17.1, 3.9, -16.6],
+		wall_w = [-19.0, -0.5, -19.5, -0.4, -17.8, -10.0, -16.1, -11.3, -15.8, -10.9, -17.3, -9.7],
+		west = [-8.3, 15.0, -10.3, 15.3, -9.3, 21.9, -11.3, 22.1, -12.0, 24.4, -13.9, 25.9, -16.3, 26.2, -18.2, 25.3, -19.6, 23.4, -19.8, 21.0, -18.7, 18.9, -16.7, 17.7, -19.5, -0.4, -10.9, -1.6],
+		south = [17.3, 10.3, 17.6, 16.0, 19.6, 15.8, 22.4, 17.5, 23.2, 20.6, 22.0, 23.1, 19.4, 24.3, 16.3, 23.4, 14.7, 20.2, 14.8, 19.0, -9.3, 21.9, -10.3, 15.3, -8.3, 15.0, -8.6, 13.4],
+		between = [12.9, 7.1, 17.1, 6.6, 17.3, 10.3, 13.1, 10.7],
+		east = [16.1, -11.6, 17.1, 6.6, 12.9, 7.1, 12.1, -8.8, 2.7, -10.5, 3.8, -16.4, 13.0, -14.9, 13.5, -16.5, 15.8, -18.0, 18.1, -17.2, 19.1, -15.3, 18.7, -13.2, 17.2, -11.8]},
+	trinsenturm = {tower = [-1.1, -4.5, 3.4, -2.6, 0.7, 4.0, -3.8, 2.1], annex = [-1.1, -4.5, -0.3, -6.4, 3.0, -4.9, 2.2, -3.1]},
 	lank_water_tower = {tower = [-2.5, 0.2, -1.8, -1.4, -0.1, -2.1, 1.5, -1.3, 2.1, 0.4, 1.4, 2.0, -0.4, 2.6, -1.9, 1.9]},
 }
 
@@ -541,3 +556,206 @@ static func _zollhaus(k: Landmarks.Kit) -> void:
 
 static func _win_side(k: Landmarks.Kit, p: Vector2, out: Vector2) -> void:
 	for y: float in [1.8, 4.6, 7.3]: LandmarksWest._win(k, _v(p, y), out, 0.95, 1.5, 2)
+
+
+# ---------------------------------------------------------------- Ratingen
+
+## St. Peter und Paul: a Romanesque tower with a baroque helmet, two smaller towers beside the crossing, a wide Gothic hall of quarry stone.
+static func _peter_paul(k: Landmarks.Kit) -> void:
+	var rock := Color("b79f78")
+	var pale := Color("d9bf8b")
+	var deep := rock.darkened(0.18)
+	var s := {wall = rock}
+	var d := Vector2(0.975, -0.222)                # eastwards, from the tower to the choir
+	var q := Vector2(0.222, 0.975)                 # southwards
+	var c := 1.0
+	var at := func(a: float, o: float) -> Vector2: return d * a + q * o
+	k.gable(at.call(-3.0, c), d, 18.9, 7.45, -1.0, 14.4, 22.7, s, SLATE, 0.0, 0.0, 0.35)
+	k.gable(at.call(0.5, c), q, 14.0, 7.0, -1.0, 12.8, 22.6, s, SLATE, 5.0, 5.0, 0.35)
+	k.gable(at.call(10.9, c), q, 14.0, 3.4, -1.0, 11.4, 17.4, s, SLATE, 2.6, 2.6, 0.3)
+	k.gable(at.call(15.6, -10.4), d, 5.6, 3.3, -1.0, 6.4, 10.0, s, SLATE, 2.6, 2.6, 0.3)
+	var ring := PackedVector2Array([at.call(14.0, -7.0), at.call(20.0, -6.4), at.call(23.6, -2.2), at.call(23.4, 4.2), at.call(19.6, 8.3), at.call(14.0, 8.6)])
+	k.prism(ring, -1.0, 14.4, s, NONE)
+	k.peak(ring, 14.4, _v(at.call(15.8, c), 22.7), SLATE)
+	for i in 4:
+		var a := ring[i + (0 if i < 3 else 0)]
+		var b := ring[i + 1]
+		var o := Vector2((b - a).y, -(b - a).x).normalized()
+		if o.dot((a + b) / 2.0 - (at.call(15.0, c) as Vector2)) < 0.0: o = -o
+		_gothic(k, _v((a + b) / 2.0, 4.2), o, 2.0, 8.6, pale)
+		k.box(b + (b - (at.call(15.0, c) as Vector2)).normalized() * 0.4, o, 0.55, 0.45, -1.0, 11.8, pale.darkened(0.06), false)
+	# the long sides: tall windows between buttresses
+	for f: float in [-1.0, 1.0]:
+		var o := q * f
+		for a: float in [-19.2, -14.4]: _gothic(k, _v(at.call(a, c + 7.45 * f), 4.0), o, 2.0, 8.6, pale, 3)
+		for a: float in [-16.8, -12.0]: _buttress(k, at.call(a, c + 7.45 * f), o, 11.6, pale)
+		_gothic(k, _v(at.call(0.5, c + 14.0 * f), 3.4), o, 3.6, 8.2, pale, 4)
+		for a: float in [-4.6, 5.6]: _gothic(k, _v(at.call(a, c + 14.0 * f), 3.6), o, 1.5, 6.6, pale)
+		for a: float in [-6.4, -2.4, 3.4, 7.4]: _buttress(k, at.call(a, c + 14.0 * f), o, 10.0, pale)
+		if f > 0.0: _gothic(k, _v(at.call(10.9, c + 14.0), 3.6), o, 2.4, 6.8, pale, 3)
+		_buttress(k, at.call(14.0, c + 14.0 * f), o, 9.0, pale)
+		if k.fine:
+			k.box(at.call(-3.0, c + 7.45 * f), d, 18.9, 0.16, 13.9, 14.3, pale, false)
+			k.box(at.call(0.5, c + 14.0 * f), d, 7.0, 0.16, 12.3, 12.7, pale, false)
+			for m: float in [-1.0, 1.0]: k.box(at.call(0.5 + 7.0 * m, c + 10.7 * f), q, 3.3, 0.16, 12.3, 12.7, pale, false)
+	if k.fine:
+		Landmarks._stones(k, Landmarks._rect(at.call(-3.0, c), d, 18.9, 7.45), 0.8, 13.4, rock, 0.3, 7)
+		Landmarks._stones(k, Landmarks._rect(at.call(0.5, c), q, 14.0, 7.0), 0.8, 11.8, rock, 0.3, 11)
+		Landmarks._stones(k, Landmarks._rect(at.call(10.9, c), q, 14.0, 3.4), 0.8, 10.6, rock, 0.3, 5)
+	# the way in: a porch under a steep gable, a round stair turret beside it
+	var porch: Vector2 = at.call(-9.0, c + 10.4)
+	k.gable(porch, q, 3.0, 2.5, -1.0, 4.4, 8.2, s, SLATE, 0.0, 0.0, 0.2)
+	_gothic(k, _v(porch + q * 3.0, 0.0), q, 3.0, 5.0, pale, 1, deep)
+	k.sign_(_v(porch + q * 3.0, 0.0), q, 1.8, 3.0, Color("4c372e"), false, 0.2, false)
+	k.turned(at.call(-7.3, c + 8.6), [[1.15, -1.0], [1.15, 14.6, rock], [1.4, 14.7, pale], [1.4, 15.0, pale], [0.05, 18.6, SLATE]], 12)
+	# the two towers of the old choir
+	for f: float in [-1.0, 1.0]:
+		var t: Vector2 = at.call(-6.6, c + 5.2 * f)
+		k.prism(Landmarks._rect(t, d, 2.6, 2.6), 13.0, 25.2, s, NONE)
+		k.peak(Landmarks._rect(t, d, 2.95, 2.95), 25.2, _v(t, 33.4), SLATE)
+		k.flat_down(Landmarks._rect(t, d, 2.95, 2.95), 25.2, SLATE)
+		k.bar(_v(t, 33.2), _v(t, 34.6), 0.1, 0.1, DARK, false)
+		for i in 4 if k.fine else 0:
+			var o := d.rotated(i * PI / 2)
+			for m: float in [-1.1, 1.1]: _twin(k, _v(t + o * 2.6 + Vector2(o.y, -o.x) * m, 22.2), o, 1.3, 2.0, pale)
+			_frieze(k, t + o * 2.6 - Vector2(o.y, -o.x) * 2.6, t + o * 2.6 + Vector2(o.y, -o.x) * 2.6, 24.3, 0.65, deep)
+			k.box(t + o * 2.6, Vector2(o.y, -o.x), 2.6, 0.12, 21.5, 21.75, pale, false)
+	# the great tower: three blind storeys, bells above, and a helmet that swells before it runs out into the point
+	var t: Vector2 = at.call(-26.7, 1.25)
+	k.prism(Landmarks._rect(t, d, 4.8, 5.95), -1.0, 28.4, {wall = rock.lightened(0.06)}, NONE)
+	if k.fine:
+		Landmarks._stones(k, Landmarks._rect(t, d, 4.8, 5.95), 0.6, 21.0, rock.lightened(0.06), 0.3, 21)
+		for i in 4:
+			var o := d.rotated(i * PI / 2)
+			var x := Vector2(o.y, -o.x)
+			var wide := 5.95 if i % 2 == 0 else 4.8
+			var far := 4.8 if i % 2 == 0 else 5.95
+			var w: Vector2 = t + o * far
+			for y: float in [6.6, 14.2, 21.4]: k.box(w, x, wide, 0.14, y, y + 0.3, pale, false)
+			for y: float in [0.8, 7.2, 14.8]:
+				for m in 3: _panel(k, _v(w + x * (m - 1) * wide * 0.64, y), o, wide * 0.58, 5.6 if y < 1.0 else 6.4, 3, rock.lightened(0.16))
+			for m in 3: if m != 1 or i == 0: _twin(k, _v(w + x * (m - 1) * wide * 0.6, 23.6), o, 1.7, 3.1, pale)
+			if i != 0:                             # white numerals and hands in the middle opening
+				var h := _v(w, 25.2)
+				k.disc(h, o, 1.35, DARK, 0.1)
+				for j in 12: k.disc(h + (_v(x, 0) * cos(j * PI / 6) + Vector3.UP * sin(j * PI / 6)) * 1.12, o, 0.13, Color("f1ece0"), 0.15)
+				var m := h + _v(o, 0) * 0.2
+				k.bar(m, m + Vector3.UP * 0.95, 0.11, 0.05, Color("f1ece0"), false)
+				k.bar(m, m + _v(x, 0) * 0.6, 0.14, 0.05, Color("f1ece0"), false)
+			_frieze(k, w - x * wide, w + x * wide, 27.4, 0.75, deep)
+			k.sign_(_v(w, 17.6), o, 0.4, 1.4, DARK, true, 0.1, false)
+		k.sign_(_v(t - d * 4.8, 0.0), -d, 2.0, 3.6, Color("4c372e"), true, 0.12)
+	var edge := Landmarks._rect(t, d, 5.35, 6.5)
+	k.flat_down(edge, 28.4, SLATE)
+	k.skin(edge, 28.4, Landmarks._rect(t, d, 3.3, 3.6), 31.4, SLATE)
+	k.turned(t, [[4.3, 30.6], [3.5, 33.6, SLATE], [2.9, 35.8, SLATE], [3.15, 36.8, SLATE], [3.0, 37.8, SLATE], [2.1, 40.0, SLATE], [1.35, 44.0, SLATE], [0.12, 50.0, SLATE]], 8, Callable(), d.angle() + PI / 8)
+	for m: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+		k.turned(t + d * m.x * 4.6 + q * m.y * 5.7, [[0.45, 28.6], [0.45, 30.0, SLATE], [0.55, 30.1, SLATE], [0.03, 32.2, SLATE]], 6)
+	for i in 4 if k.fine else 0:                   # red shutters
+		var o := d.rotated(i * PI / 2)
+		k.box(t + o * 3.05, Vector2(o.y, -o.x), 0.35, 0.35, 34.2, 35.3, Color("a5444a"), false)
+	_cock(k, t, 50.0, 3.0, q)
+
+
+## Haus zum Haus: a castle in its moat, four wings round a yard, three round towers and a gatehouse with a bridge.
+static func _haus_zum_haus(k: Landmarks.Kit) -> void:
+	var rock := Color("978a79")
+	var pale := Color("c2ab84")
+	var red := Color("c43c36")
+	var s := {wall = rock}
+	var tile := Color("565560")
+	# the gatehouse: its gable looks north-west, over the bridge
+	var d := Vector2(-0.67, -0.742).normalized()
+	var x := Vector2(d.y, -d.x)
+	var g := Vector2(-14.1, -13.55)
+	k.gable(g, d, 3.3, 3.0, -2.0, 10.3, 12.9, s, tile, 0.0, 0.0, 0.3)
+	var front := g + d * 3.3
+	k.sign_(_v(front, 0.0), d, 3.4, 4.7, pale, true, 0.08, false)
+	k.sign_(_v(front, 0.0), d, 2.5, 4.2, Color("26262c"), true, 0.14, false)
+	k.sign_(_v(front, 6.1), d, 1.3, 1.6, pale, false, 0.08, false)
+	k.sign_(_v(front, 6.25), d, 0.95, 1.3, PANE, false, 0.13, false)
+	k.sign_(_v(front, 10.4), d, 1.3, 0.75, Color("26262c"), true, 0.1, false)
+	k.sign_(_v(g - d * 3.3, 0.0), -d, 2.5, 4.2, Color("26262c"), true, 0.14, false)
+	k.sign_(_v(g + x * 3.0, 6.1), x, 1.1, 1.6, PANE, false, 0.1, false)
+	k.box(g + d * 6.9, d, 3.6, 1.7, -0.45, -0.05, Color("8f8a82"))
+	for m: float in [-1.0, 1.0]: k.box(g + d * 6.9 + x * m * 1.75, d, 3.6, 0.22, -2.0, 0.85, rock)
+	# the house in the west, with red shutters towards the water
+	var w := Vector2(0.153, 0.988)
+	var wx := Vector2(0.988, -0.153)
+	var h := Vector2(-13.55, 8.0)
+	k.gable(h, w, 9.0, 4.3, -2.0, 11.4, 15.8, s, tile, 1.2, 0.0, 0.45)
+	for f: float in [-1.0, 1.0]:
+		var o := wx * f
+		for i in 5:
+			var p := h + w * (i * 3.3 - 6.8) + o * 4.3
+			for y: float in [4.2, 8.4]:
+				k.sign_(_v(p, y), o, 1.3, 1.7, pale, false, 0.05, false)
+				k.sign_(_v(p, y + 0.12), o, 1.0, 1.45, PANE, false, 0.1, false)
+				if y > 5.0 or i % 2 == 0: for m: float in [-0.95, 0.95]: k.sign_(_v(p + w * m, y), o, 0.55, 1.7, red, false, 0.09, false)
+	k.box(h - w * 4.0 + wx * 1.0, w, 0.45, 0.45, 13.5, 17.0, Color("8a5a4a"), false)
+	# the south wing: stone outside, timber framing above the yard
+	var e := Vector2(0.993, -0.12)
+	var so := Vector2(0.12, 0.993)
+	var c := Vector2(3.6, 16.2)
+	k.gable(c, e, 13.4, 3.9, -2.0, 6.7, 10.4, s, tile, 0.0, 0.0, 0.4)
+	if k.fine: LandmarksWest._timbered(k, Landmarks._rect(c - so * 3.9, e, 11.0, 0.12), 3.6, 6.5, 2.2)
+	for i in 6: k.sign_(_v(c + e * (i * 3.6 - 9.0) + so * 3.9, 3.2), so, 0.9, 1.3, PANE, false, 0.08, false)
+	# the low east wing and the small house on the north side
+	k.gable(Vector2(14.7, -0.6), Vector2(0.055, 0.998), 9.4, 2.1, -2.0, 5.2, 6.6, s, tile, 0.0, 0.0, 0.25)
+	k.gable(Vector2(8.0, -13.0), Vector2(0.985, 0.17), 5.4, 2.9, -2.0, 7.2, 10.2, s, tile, 0.0, 0.0, 0.3)
+	for i in 3: k.sign_(_v(Vector2(8.0, -13.0) + Vector2(0.985, 0.17) * (i * 2.9 - 3.0) - Vector2(-0.17, 0.985) * 2.9, 4.4), Vector2(0.17, -0.985), 1.0, 1.4, PANE, false, 0.08, false)
+	# walls between them
+	for a: Array in [[Vector2(-11.8, -15.8), Vector2(3.8, -17.0), 5.6], [Vector2(-16.4, -11.0), Vector2(-18.6, -1.0), 4.6]]:
+		var run: Vector2 = a[1] - a[0]
+		k.box((a[0] + a[1]) / 2.0, run.normalized(), run.length() / 2.0, 0.3, -2.0, a[2], rock.darkened(0.06))
+		k.box((a[0] + a[1]) / 2.0, run.normalized(), run.length() / 2.0, 0.42, a[2], a[2] + 0.18, tile, false)
+	# the towers: [where, radius, eave, roof]
+	for t: Array in [[Vector2(-15.45, 21.8), 4.45, 14.6, "helmet"], [Vector2(18.95, 20.0), 4.25, 12.0, "cone"], [Vector2(16.1, -14.9), 3.1, 11.0, "cone"]]:
+		var at: Vector2 = t[0]
+		var r: float = t[1]
+		var y: float = t[2]
+		k.turned(at, [[r + 0.25, -2.0], [r, 2.0, rock], [r, y, rock], [r + 0.35, y, tile]], 20)
+		if t[3] == "helmet": k.turned(at, [[r + 0.35, y], [r - 0.6, y + 1.6, SLATE], [r - 1.5, y + 3.2, SLATE], [r - 1.3, y + 3.3, SLATE], [0.1, y + 5.3, SLATE]], 8)
+		else: k.turned(at, [[r + 0.35, y], [r * 0.55, y + 2.6, SLATE], [0.08, y + (5.6 if r > 4.0 else 4.2), SLATE]], 14)
+		k.bar(_v(at, y + (5.2 if t[3] == "helmet" else 3.9)), _v(at, y + (6.2 if t[3] == "helmet" else 6.2 if r > 4.0 else 4.9)), 0.07, 0.07, DARK, false)
+		for i in 5:
+			var o := Vector2.from_angle(i * TAU / 5.0 + 0.5)
+			for z: float in [3.2 + i % 2 * 0.8, y - 4.2]:
+				k.sign_(_v(at + o * (r - 0.06), z), o, 1.15, 1.7, pale, false, 0.05, false)
+				k.sign_(_v(at + o * (r - 0.06), z + 0.12), o, 0.85, 1.45, PANE, false, 0.1, false)
+	if k.fine:
+		Landmarks._stones(k, Landmarks._rect(g, d, 3.3, 3.0), 0.4, 9.8, rock, 0.35, 31)
+		Landmarks._stones(k, Landmarks._rect(h, w, 9.0, 4.3), 0.4, 11.0, rock, 0.3, 32)
+		Landmarks._stones(k, Landmarks._rect(c, e, 13.4, 3.9), 0.4, 3.4, rock, 0.3, 33)
+
+
+## The Trinsenturm in the town wall of Ratingen: square, quarry stone, a roof with a sweep and a timbered side towards the alley.
+static func _trinsenturm(k: Landmarks.Kit) -> void:
+	var rock := Color("8f8478")
+	var tile := Color("4f4d57")
+	var d := Vector2(-0.38, 0.925)                 # along the wall
+	var o := Vector2(0.925, 0.38)                  # towards the town
+	var c := Vector2(-0.2, -0.25)
+	k.prism(Landmarks._rect(c, d, 3.55, 2.45), -1.0, 11.6, {wall = rock}, NONE)
+	if k.fine:
+		Landmarks._stones(k, Landmarks._rect(c, d, 3.55, 2.45), 0.4, 11.0, rock, 0.4, 41)
+		k.box(c, d, 3.65, 2.55, 11.25, 11.6, Color("7a3a34"), false)
+		LandmarksWest._timbered(k, Landmarks._rect(c + o * 2.75, d, 2.7, 0.55), 4.4, 9.8, 1.8)
+	var eave := Landmarks._rect(c, d, 4.15, 3.05)
+	k.flat_down(eave, 11.6, tile)
+	k.skin(eave, 11.6, Landmarks._rect(c, d, 3.1, 1.95), 12.9, tile)
+	k.gable(c, d, 3.1, 1.95, 12.9, 12.9, 15.6, {wall = tile}, tile, 1.9, 1.9, 0.0)
+	k.box(c - d * 1.0, d, 0.35, 0.3, 14.6, 16.0, Color("6a625c"), false)
+	for f: float in [-1.0, 1.0]:
+		for y: float in [5.2, 8.8]: k.sign_(_v(c + d * 3.55 * f, y), d * f, 0.28, 1.1, DARK, false, 0.08, false)
+		k.sign_(_v(c + d * 1.7 * f - o * 2.45, 7.2), -o, 0.28, 1.1, DARK, false, 0.08, false)
+	k.sign_(_v(c + o * 2.45 + d * 2.0, 0.0), o, 1.1, 2.1, Color("4c372e"), false, 0.1)
+	# the town wall goes on to both sides
+	for f: float in [-1.0, 1.0]: k.box(c + d * f * 5.4 + o * 0.6, d, 1.9, 0.4, -1.0, 3.0 if f > 0.0 else 4.2, rock.darkened(0.05))
+
+
+## A pillar against a wall, with a step and a slanted top.
+static func _buttress(k: Landmarks.Kit, p: Vector2, out: Vector2, h: float, col: Color) -> void:
+	k.box(p + out * 0.6, out, 0.7, 0.5, -1.0, h * 0.6, col, k.fine)
+	k.box(p + out * 0.35, out, 0.45, 0.5, h * 0.6, h, col, k.fine)
+	if k.fine: k.box(p + out * 0.62, out, 0.78, 0.6, h * 0.6, h * 0.6 + 0.22, SLATE, false)

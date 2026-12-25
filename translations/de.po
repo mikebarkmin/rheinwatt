@@ -3691,3 +3691,12 @@ msgstr "Es gibt schon einen Fahrer namens %s"
 
 msgid "Delete %s?\n\nFTP, sensors, outfit, best times, plan and the connection to Polar are erased for good.\nThe logbook and the explorer map go into the bin of your computer. The files of the recorded rides stay."
 msgstr "%s löschen?\n\nFTP, Sensoren, Kleidung, Bestzeiten, Plan und die Verbindung zu Polar werden endgültig gelöscht.\nFahrtenbuch und Entdeckerkarte kommen in den Papierkorb deines Computers. Die Dateien der aufgezeichneten Fahrten bleiben."
+
+msgid "St. Peter und Paul, Ratingen"
+msgstr "St. Peter und Paul, Ratingen"
+
+msgid "Haus zum Haus, Ratingen"
+msgstr "Haus zum Haus, Ratingen"
+
+msgid "Trinsenturm, Ratingen"
+msgstr "Trinsenturm, Ratingen"

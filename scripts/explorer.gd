@@ -18,7 +18,7 @@ const STAMPS := {
 	"theodor_heuss": "Theodor-Heuss-Brücke", "oberkassel": "Oberkasseler Brücke", "rheinknie": "Rheinkniebrücke", "flughafen": "Flughafenbrücke",
 	"fleher": "Fleher Brücke", "hammer": "Hammer Brücke", "frings": "Josef-Kardinal-Frings-Brücke", "uerdingen": "Uerdinger Brücke",
 	"auferstehung": "Auferstehungskirche", "eko_haus": "EKO-Haus", "brueckenschloss": "Brückenschlösschen", "philippus": "Philippuskirche",
-	"heerdt_water_tower": "Heerdt water tower", "suitbertus": "St. Suitbertus, Kaiserswerth", "zollhaus": "Kaiserswerth customs house", "stephanus": "St. Stephanus, Lank", "nikolaus": "St. Nikolaus, Osterath", "lank_water_tower": "Lank water tower", "boehler_tower": "Areal Böhler", "myriameterstein": "Myriameter stone", "heiligenhaus": "Oberkassel wayside chapel", "maria_hilfe": "Maria, Hilfe der Christen", "koe": "Königsallee", "carlsplatz": "Carlsplatz", "k20": "K20",
+	"heerdt_water_tower": "Heerdt water tower", "suitbertus": "St. Suitbertus, Kaiserswerth", "peter_paul": "St. Peter und Paul, Ratingen", "haus_zum_haus": "Haus zum Haus, Ratingen", "trinsenturm": "Trinsenturm, Ratingen", "zollhaus": "Kaiserswerth customs house", "stephanus": "St. Stephanus, Lank", "nikolaus": "St. Nikolaus, Osterath", "lank_water_tower": "Lank water tower", "boehler_tower": "Areal Böhler", "myriameterstein": "Myriameter stone", "heiligenhaus": "Oberkassel wayside chapel", "maria_hilfe": "Maria, Hilfe der Christen", "koe": "Königsallee", "carlsplatz": "Carlsplatz", "k20": "K20",
 	"andreas": "St. Andreas", "ratinger_tor": "Ratinger Tor", "jaegerhof": "Schloss Jägerhof", "rosse": "Horse tamers of the Nordpark"}
 
 static var _totals := {}
