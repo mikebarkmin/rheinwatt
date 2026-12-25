@@ -770,6 +770,179 @@ static func _rosse(k: Landmarks.Kit) -> void:
 		_figure(k, _up(p - o + f * 0.7 + f.orthogonal() * e * 0.65, y + 1.7), f, 1.75, pale.lightened(0.08), 0.6 * e)
 
 
+# ---------------------------------------------------------------- figures in the streets and parks
+
+## Lifelike people who stand on advertising columns all over the town: [x, z, way they look, who]. The columns are street furniture.
+const PILLARS := {
+	"pillars_west": [[1549.6, 1433.8, 2.6, "pair"], [1454.3, 1806.9, 0.4, "bride"], [1454.4, 1298.9, 0.2, "stranger"]],
+	"pillars_station": [[2927.8, 2155.4, 0.6, "photographer"], [2596.4, 1755.2, 1.8, "father"]],
+	"pillars_marlis": [[725.4, 2578.3, 2.4, "marlis"]],
+	"hofgarten_art": [[1721.9, 911.3, 1.2, "pair"]],
+	"ehrenhof_art": [[1500.1, 692.8, 0.3, "business"]]}
+
+
+static func _pillar_people(k: Landmarks.Kit, id: String) -> void:
+	var o := _home(id)
+	var base: float = Landmarks.SITES[id].base
+	for l: Array in PILLARS[id]:
+		var p := Vector2(l[0], l[1])
+		var y: float = _land(p, 36.0) - base + 3.12
+		var d := Vector2.from_angle(l[2])
+		var side := d.orthogonal()
+		match str(l[3]):
+			"pair":
+				_person(k, _up(p - o - side * 0.24, y), d, 0.98, Color("3a4a6b"), Color("2c3240"), Color("4a3426"))
+				_person(k, _up(p - o + side * 0.24, y), d, 0.92, Color("c65a4a"), Color("d9cdb8"), Color("8a5a2c"))
+			"bride":
+				k.turned(p - o, [[0.46, y], [0.4, y + 0.25, Color("fbf9f4")], [0.13, y + 1.0, Color("fbf9f4")]], 9)
+				_person(k, _up(p - o, y), d, 0.95, Color("fbf9f4"), Color("fbf9f4"), Color("5a3a26"))
+				k.bar(_up(p - o - d * 0.12, y + 1.62), _up(p - o - d * 0.36, y + 0.7), 0.34, 0.05, Color("ffffff"), false)
+			"stranger":
+				_person(k, _up(p - o, y), d, 0.96, Color("5b6b4a"), Color("3a3630"), Color("2a2320"))
+				k.box(p - o + side * 0.42, d, 0.24, 0.09, y, y + 0.42, Color("8a5a36"))
+			"photographer":
+				_person(k, _up(p - o, y), d, 1.0, Color("b0a27c"), Color("44505e"), Color("3a2c22"))
+				k.box(p - o + d * 0.3, d, 0.12, 0.1, y + 1.5, y + 1.64, Color("23262b"))
+			"father":
+				_person(k, _up(p - o - side * 0.2, y), d, 1.02, Color("6d86a8"), Color("3c4048"), Color("4a3426"))
+				_person(k, _up(p - o + side * 0.26, y), d, 0.66, Color("e0b03c"), Color("3f5f8c"), Color("8a5a2c"))
+			"marlis": _person(k, _up(p - o, y), d, 0.95, Color("a8486a"), Color("40384a"), Color("c8a050"))
+			"business":
+				_person(k, _up(p - o, y), d, 1.02, Color("3a3f4c"), Color("3a3f4c"), Color("3a2c22"))
+				k.box(p - o + side * 0.42, d, 0.2, 0.06, y + 0.35, y + 0.68, Color("4a3426"))
+
+
+## A person in clothes, about 1.8 m at size 1.
+static func _person(k: Landmarks.Kit, p: Vector3, d: Vector2, size: float, top: Color, legs: Color, hair: Color) -> void:
+	var f := Vector3(d.x, 0, d.y)
+	var x := Vector3(-d.y, 0, d.x)
+	var skin := Color("eebd98")
+	for e: float in [-1.0, 1.0]:
+		k.bar(p + x * e * 0.1 * size, p + (x * e * 0.09 + Vector3.UP * 0.86) * size, 0.15 * size, 0.19 * size, legs)
+		k.bar(p + (x * e * 0.1 + f * 0.05 + Vector3.UP * 0.04) * size, p + (x * e * 0.1 + f * 0.2 + Vector3.UP * 0.04) * size, 0.12 * size, 0.09 * size, Color("2a2420"), false)
+		k.bar(p + (x * e * 0.22 + Vector3.UP * 1.42) * size, p + (x * e * 0.29 + Vector3.UP * 0.92 + f * 0.05) * size, 0.11 * size, 0.12 * size, top, false)
+		k.bar(p + (x * e * 0.29 + Vector3.UP * 0.92 + f * 0.05) * size, p + (x * e * 0.29 + Vector3.UP * 0.8 + f * 0.07) * size, 0.08 * size, 0.09 * size, skin, false)
+	k.bar(p + Vector3.UP * 0.82 * size, p + Vector3.UP * 1.48 * size, 0.34 * size, 0.22 * size, top, true, 0.44 * size, 0.24 * size)
+	var c := Vector2(p.x, p.z)
+	k.turned(c, [[0.05 * size, p.y + 1.46 * size], [0.1 * size, p.y + 1.56 * size, skin], [0.115 * size, p.y + 1.68 * size, skin], [0.1 * size, p.y + 1.74 * size, hair], [0.02, p.y + 1.81 * size, hair]], 7)
+	k.bar(p + (Vector3.UP * 1.56 - f * 0.05) * size, p + (Vector3.UP * 1.76 - f * 0.05) * size, 0.2 * size, 0.16 * size, hair, false)
+
+
+## West bank of the old town: people on columns and the column of St. Mary.
+static func _pillars_west(k: Landmarks.Kit) -> void:
+	_pillar_people(k, "pillars_west")
+	var p := Vector2(1479.4, 1953.4)
+	var y: float = _land(p, 35.5) - float(Landmarks.SITES.pillars_west.base)
+	var q := p - _home("pillars_west")
+	var d := Vector2(0.966, 0.26)
+	var sand := Color("d8c9a6")
+	for i in 3: k.box(q, d, 2.3 - i * 0.45, 2.3 - i * 0.45, y - 0.3 + i * 0.3, y + 0.3 + i * 0.3, sand.darkened(0.1 - i * 0.04))
+	k.box(q, d, 1.05, 1.05, y + 0.9, y + 3.4, sand)
+	k.box(q, d, 1.2, 1.2, y + 3.4, y + 3.7, sand.lightened(0.08))
+	for i in 4: _figure(k, _up(q + (d * (1.0 if i % 2 else -1.0) + d.orthogonal() * (1.0 if i / 2 else -1.0)) * 1.1, y + 0.9), Vector2.from_angle(i * PI / 2 + 0.6), 0.9, sand.lightened(0.1))
+	k.turned(q, [[0.55, y + 3.7], [0.42, y + 4.1, sand], [0.36, y + 9.4, sand], [0.62, y + 10.0, sand.lightened(0.1)], [0.62, y + 10.25, sand]], 10)
+	_robe(k, _up(q, y + 10.25), 2.3, Color("f3ecdc"))
+
+
+## A saint in a long robe.
+static func _robe(k: Landmarks.Kit, p: Vector3, size: float, col: Color) -> void:
+	var c := Vector2(p.x, p.z)
+	k.turned(c, [[0.24 * size, p.y], [0.17 * size, p.y + 0.45 * size, col], [0.2 * size, p.y + 0.74 * size, col], [0.06 * size, p.y + 0.84 * size, col], [0.085 * size, p.y + 0.93 * size, col], [0.01, p.y + 1.0 * size, col]], 8)
+
+
+static func _pillars_station(k: Landmarks.Kit) -> void: _pillar_people(k, "pillars_station")
+
+
+static func _pillars_marlis(k: Landmarks.Kit) -> void: _pillar_people(k, "pillars_marlis")
+
+
+## Hofgarten: the belling stag, the fairy tale fountain with three marble children, a pair on a column.
+static func _hofgarten_art(k: Landmarks.Kit) -> void:
+	_pillar_people(k, "hofgarten_art")
+	var o := _home("hofgarten_art")
+	var base: float = Landmarks.SITES.hofgarten_art.base
+	var p := Vector2(2076.4, 973.0)
+	var y := _land(p, 38.4) - base
+	var f := Vector2(-0.6, 0.8)
+	k.turned(p - o, [[2.6, y - 0.6], [2.3, y + 0.35, Color("8f918c")], [1.5, y + 0.9, Color("9a9c96")], [0.02, y + 0.95, Color("9a9c96")]], 7, Callable(), 0.4)
+	horse(k, p - o, f, y + 0.85, 1.05, DARK_BRONZE)
+	for e: float in [-1.0, 1.0]:                          # antlers
+		var from := _up(p - o + (f * 1.05 + f.orthogonal() * e * 0.1) * 1.05, y + 3.4)
+		var out := from + Vector3(-f.x * 0.35 + f.y * e * 0.5, 0.65, -f.y * 0.35 - f.x * e * 0.5)
+		var tip := out + Vector3(f.x * 0.15, 0.7, f.y * 0.15)
+		k.bar(from, out, 0.09, 0.09, DARK_BRONZE, false)
+		k.bar(out, tip, 0.07, 0.07, DARK_BRONZE, false)
+		for t: float in [0.3, 0.75]:
+			var q := out.lerp(tip, t)
+			k.bar(q, q + Vector3(f.x * 0.35, 0.22, f.y * 0.35), 0.05, 0.05, DARK_BRONZE, false)
+	p = Vector2(2031.7, 1265.7)
+	y = _land(p, 37.0) - base
+	k.turned(p - o, [[2.2, y - 0.5], [2.2, y + 0.5, LIGHT], [1.9, y + 0.5, LIGHT], [1.9, y + 0.34, LIGHT], [0.6, y + 0.36, Color("4f9fc4")]], 14)
+	k.turned(p - o, [[0.75, y + 0.2], [0.62, y + 0.9, Color("f2ede2")], [0.02, y + 1.0, Color("f2ede2")]], 8)
+	for i in 3:
+		var a := Vector2.from_angle(i * TAU / 3 + 0.4)
+		_figure(k, _up(p - o + a * 0.36, y + 0.9), -a, 0.72, Color("faf6ec"))
+
+
+## Ehrenhof: jets in the round basin, the youth and the planets on their blocks, a man of business on a column.
+static func _ehrenhof_art(k: Landmarks.Kit) -> void:
+	_pillar_people(k, "ehrenhof_art")
+	var o := _home("ehrenhof_art")
+	var base: float = Landmarks.SITES.ehrenhof_art.base
+	var foam := Color("eaf6fc")
+	var y := 37.4 - base
+	for i in 13:
+		var p := Vector2(1568.1, 556.4) - o + (Vector2.from_angle(i * TAU / 12) * 5.6 if i < 12 else Vector2.ZERO)
+		var h := 2.4 if i < 12 else 6.5
+		k.turned(p, [[0.5, y - 0.1], [0.12, y + 0.3, foam], [0.09, y + h * 0.8, foam], [0.25, y + h, foam], [0.02, y + h + 0.2, foam]], 6)
+	for s: Array in [[1589.0, 747.0, 2.2, 0.5, 3.2], [1584.6, 833.5, 1.7, 1.2, 0.0], [1555.0, 833.0, 1.7, 1.2, 3.14], [1619.4, 909.6, 2.4, 1.0, 1.5]]:
+		var p := Vector2(s[0], s[1])
+		var g := _land(p, 36.5) - base
+		k.box(p - o, Vector2.RIGHT, 0.75, 0.75, g - 0.3, g + float(s[3]), STONE)
+		_figure(k, _up(p - o, g + float(s[3])), Vector2.from_angle(s[4]), s[2], BRONZE if s[1] < 900.0 else Color("c9a24a"), 0.4)
+
+
+## Kaiser Wilhelm on his horse and Bismarck, on their high blocks of granite.
+static func _kaiser(k: Landmarks.Kit) -> void:
+	var o := _home("kaiser")
+	var base: float = Landmarks.SITES.kaiser.base
+	var granite := Color("a79a94")
+	var p := Vector2(2212.1, 1763.6)
+	var y := _land(p, 37.2) - base
+	var f := Vector2(-0.7, 0.714)
+	k.box(p - o, f, 3.1, 2.1, y - 0.4, y + 0.6, granite.darkened(0.08))
+	k.box(p - o, f, 2.5, 1.45, y + 0.6, y + 4.6, granite)
+	k.box(p - o, f, 2.7, 1.65, y + 4.6, y + 4.95, granite.lightened(0.08))
+	horse(k, p - o, f, y + 4.95, 1.45, BRONZE)
+	var seat := _up(p - o - f * 0.15, y + 6.3)
+	k.bar(seat + Vector3.UP * 0.7, seat + Vector3.UP * 1.95, 0.6, 0.42, BRONZE, true, 0.8, 0.46)
+	k.turned(p - o - f * 0.15, [[0.1, y + 8.2], [0.2, y + 8.45, BRONZE], [0.2, y + 8.7, BRONZE], [0.04, y + 8.85, BRONZE], [0.02, y + 9.1, BRONZE]], 6)
+	for e: float in [-1.0, 1.0]:
+		var side := Vector3(-f.y, 0, f.x) * e
+		k.bar(seat + side * 0.3 + Vector3.UP * 0.75, seat + side * 0.62 + Vector3(f.x * 0.45, 0.2, f.y * 0.45), 0.3, 0.3, BRONZE, false)
+		k.bar(seat + side * 0.62 + Vector3(f.x * 0.45, 0.2, f.y * 0.45), seat + side * 0.66 + Vector3(f.x * 0.25, -0.6, f.y * 0.25), 0.22, 0.24, BRONZE, false)
+		k.bar(seat + side * 0.42 + Vector3.UP * 1.8, seat + side * 0.4 + Vector3(f.x * 0.6, 1.15, f.y * 0.6), 0.2, 0.2, BRONZE, false)
+	p = Vector2(2192.6, 1744.8)
+	y = _land(p, 37.2) - base
+	k.box(p - o, f, 1.5, 1.5, y - 0.4, y + 0.5, granite.darkened(0.08))
+	k.box(p - o, f, 0.85, 0.85, y + 0.5, y + 3.2, granite)
+	_figure(k, _up(p - o, y + 3.2), f, 1.65, BRONZE)
+
+
+## The fountain of industry on the Fürstenplatz: water in the long basin and the bronze smith, miner and founder.
+static func _industrie(k: Landmarks.Kit) -> void:
+	var o := _home("industrie")
+	var base: float = Landmarks.SITES.industrie.base
+	var y := 38.6 - base
+	k.quad(Vector3(9.4, y, -3.3), Vector3(-10.4, y, -3.5), Vector3(-10.6, y, 6.3), Vector3(9.3, y, 6.6), Color("4f9fc4"), false)
+	for p: Array in [[-0.6, 5.6, 2.9, 0.0], [-11.8, -3.4, 2.6, 0.5], [10.7, -3.2, 2.6, -0.5]]:
+		var q := Vector2(p[0], p[1])
+		var top := 41.1 - base if p[1] > 0.0 else 40.0 - base
+		k.box(q, Vector2.RIGHT, 0.9, 0.9, 37.2 - base, top, STONE)
+		_figure(k, _up(q, top), Vector2(0, -1), p[2], DARK_BRONZE, 0.3 + float(p[3]))
+	for i in 5: k.turned(Vector2(-8.0 + i * 3.8, 1.2), [[0.4, y - 0.05], [0.1, y + 0.3, Color("eaf6fc")], [0.08, y + 1.7, Color("eaf6fc")], [0.2, y + 2.1, Color("eaf6fc")], [0.02, y + 2.3, Color("eaf6fc")]], 6)
+
+
 # ---------------------------------------------------------------- only while the Christmas lights are up
 
 static func _hut(k: Landmarks.Kit, p: Vector2, y: float, n: Vector2, tint: Color) -> void:
