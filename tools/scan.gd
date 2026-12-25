@@ -263,8 +263,8 @@ func _piece(key: Vector2i, box: Rect2, segs: Array, c: Dictionary) -> void:
 				continue
 			_step(s, t, box)
 			var x: Variant = Geometry2D.segment_intersects_segment(net.flat(net.sa[s]), net.flat(net.sb[s]), net.flat(net.sa[t]), net.flat(net.sb[t]))
-			if x == null or not box.has_point(x):
-				continue
+			if x == null or not box.has_point(x) or absf((net.flat(net.sb[s]) - net.flat(net.sa[s])).normalized().cross((net.flat(net.sb[t]) - net.flat(net.sa[t])).normalized())) < 0.01:
+				continue               # nothing, or two pieces of one straight street
 			var apart: float = absf(_on(s, x)[1] - _on(t, x)[1])
 			var bridge := net.has_flag(s, Streets.BRIDGE) or net.has_flag(t, Streets.BRIDGE)
 			if bridge and apart < 2.6:
