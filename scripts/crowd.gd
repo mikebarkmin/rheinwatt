@@ -269,10 +269,11 @@ func _step(w: Walker, to: Vector3, close: bool, dt: float) -> void:
 			var off := Vector2(to.x - q.x, to.z - q.z)
 			if absf(off.x) < near and absf(q.y - to.y) < 2.5 and off.length() < near:
 				near = off.length()
-				var out := off / near if near > 0.05 else Vector2(1, 0)
+				var stands := Vector2(w.pos.x - q.x, w.pos.z - q.z)          # to the side they are on, not across
+				var out := stands.normalized() if stands.length() > 0.05 and stands.length() < 5.0 else off / near if near > 0.05 else Vector2(1, 0)
 				to = Vector3(q.x + out.x * 1.45, to.y, q.z + out.y * 1.45)
 	var last := w.pos
-	w.pos = w.pos.move_toward(to, dt * (3.2 if near < 1.45 else maxf(w.pace * 1.7, 1.6))) if w.pos != Vector3.ZERO else to
+	w.pos = w.pos.move_toward(to, dt * ((3.2 if w.gap > 14.0 else 5.0) if near < 1.45 else maxf(w.pace * 1.7, 1.6))) if w.pos != Vector3.ZERO else to
 	w.pos.y = lerpf(w.pos.y, to.y, 1.0 - exp(-dt * 8.0))
 	var went := Vector2(w.pos.x - last.x, w.pos.z - last.z)
 	if went.length() > 0.2 * dt and last != Vector3.ZERO: w.turn = lerp_angle(w.turn, atan2(-went.x, -went.y), 1.0 - exp(-dt * 6.0))
@@ -482,6 +483,7 @@ func _add(w: Walker) -> void:
 	w.packed = w.look.packed()
 	w.now = w.arms
 	w.ease = 1.0
+	if people.size() >= WALKING + STILL: return
 	people.append(w)
 	if w.path or w.with: walking += 1
 	else: still += 1

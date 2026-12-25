@@ -130,6 +130,7 @@ class Mover:
 	var heard := false
 	var rung := false
 	var gone := false
+	var dodge := Vector2.ZERO           # a cyclist leaves the line to give the rider room
 	var lead := -1.0                    # metres its tail keeps ahead of the rider while it is chased, below 0: rides as it likes
 
 
@@ -324,6 +325,16 @@ func _drive(m: Mover, dt: float, wide: float, long: float, far: float) -> void:
 	elif m.parts[0] is Cyclist:
 		var c: Cyclist = m.parts[0]
 		c.transform = m.path.pose(m.s, 1.2)
+		var aside := Vector2.ZERO                       # gives the rider room
+		if near < 40.0:
+			var close := 1.35
+			for q in _way:
+				var off := Vector2(p.x - q.x, p.z - q.z)
+				if off.length() < close and absf(p.y - q.y) < 2.5:
+					close = off.length()
+					aside = (off / close if close > 0.05 else Vector2(1, 0)) * (1.35 - close)
+		m.dodge = m.dodge.move_toward(aside, dt * 2.2)
+		c.position += Vector3(m.dodge.x, 0, m.dodge.y)
 		if near < 90.0: c.pose(fmod(m.s / 5.2, 1.0) * TAU, fmod(m.s / 0.34, TAU))
 	else:
 		m.parts[0].transform = m.path.pose(m.s - 0.5, 1.7, 1.0)

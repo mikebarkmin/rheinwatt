@@ -23,6 +23,10 @@ func _run() -> void:
 	var wrong := 0
 	var most := 0
 	var leap := 0.0
+	var ways := {}                     # how people were met: walking, running, sitting, in company, with a dog
+	var beasts := {}
+	var took := 0
+	var turns := 0
 	for place: String in ["Burgplatz", "Alt-Heerdt", "Luegallee"]:
 		main.load_roam(place)
 		main.start_ride()
@@ -32,18 +36,25 @@ func _run() -> void:
 			d += 0.28
 			main.route.plan(d)
 			if not main.route.closed_at(d).is_empty(): break
+			var t0 := Time.get_ticks_usec()
 			life.update(0.04, net, main.route, d, true)
+			took += Time.get_ticks_usec() - t0
+			turns += 1
 			var me: Vector3 = life._line(main.route, d) + Vector3(main.route.origin.x, 0, main.route.origin.y)
 			for x: Array in [["tram", life.trams, 28], ["car", life.cars, 4], ["bike", life.bikes, 1]]:
 				for m: Life.Mover in x[1]:
 					met[m] = x[0]
 					for k: int in range(0, x[2] + 1, 2):
-						var p: Vector3 = m.path.at(m.s - k)
+						var p: Vector3 = m.path.at(m.s - k) if x[0] != "bike" else m.parts[0].position
 						if absf(p.y - me.y) < 3.0: least[x[0]] = minf(least[x[0]], Vector2(p.x - me.x, p.z - me.z).length())
 					var here: Vector3 = m.parts[0].position
 					if last.has(m): leap = maxf(leap, here.distance_to(last[m]) - m.speed * 0.04)
 					last[m] = here
+			for b in life.animals.beasts: beasts[b.what] = true
 			for w in life.people:
+				ways["walk" if w.path else "company" if w.with else ["stand", "", "sit", "grass"][w.legs]] = true
+				if w.legs == Folk.Legs.JOG: ways["jog"] = true
+				if w.dog >= 0: ways["dog"] = true
 				if absf(w.pos.y - me.y) < 3.0: least.walk = minf(least.walk, Vector2(w.pos.x - me.x, w.pos.z - me.z).length())
 			most = maxi(most, life.people.size())
 		for m: Life.Mover in life.trams:           # on rails
@@ -60,6 +71,11 @@ func _run() -> void:
 	_check(kinds.count("car") <= 8, "but only few cars")
 	_check(most > 15 and most <= Life.MOST, "people in the old town: up to %d" % most)
 	_check(least.tram > 1.5 and least.car > 1.4 and least.bike > 0.8 and least.walk > 0.6, "nobody rides or walks into you: %s" % least)
+	_check(ways.has_all(["walk", "company", "stand", "sit", "jog", "dog"]), "people walk, run, sit, stand and are not alone: %s" % [ways.keys()])
+	_check(took / turns < 6000, "%.2f ms for each picture" % (took / 1000.0 / turns))
+	_check(beasts.has("gull"), "animals on the way: %s" % [beasts.keys()])
+	_people()
+	_animals(life, net)
 	_check(off < 0.05, "trams stay on their rails (%.2f m)" % off)
 	_check(wrong == 0, "no car against a one-way street")
 	_check(leap < 0.4, "nothing jumps (%.2f m)" % leap)
@@ -142,3 +158,47 @@ func _run() -> void:
 	_check(bright == 1, "the bike computer, and nothing else, has a backlight")
 	print("SOMETHING FAILED" if failed else "ALL CHECKS PASSED")
 	quit(1 if failed else 0)
+
+
+## Their looks have to pass through half floats, which know no odd numbers above 2048.
+func _people() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var high := 0.0
+	var kinds := {}
+	for i in 3000:
+		var w := Folk.anybody(rng, (i % 3) / 2.0, i % 2 == 0, i % 5 == 0)
+		var c := w.packed()
+		high = maxf(high, maxf(maxf(c.r, c.g), maxf(c.b, c.a)))
+		kinds[c.b] = true
+	_check(high < 2048.0 and kinds.size() > 150, "people fit into their numbers (%d), %d ways to wear hair, hat and clothes" % [high, kinds.size()])
+	var near := Folk.figure(true).surface_get_array_index_len(0) / 3
+	var far := Folk.figure(false).surface_get_array_index_len(0) / 3
+	_check(near < 14500 and far < 3300, "a person near by has %d triangles, further off %d" % [near, far])
+
+
+func _animals(life: Life, net: Streets) -> void:
+	var herds: Array = Things.shared().life.herds
+	var there := {}
+	var on_road := 0
+	for h: Array in herds:
+		there[h[0]] = true
+		if h.size() == 5 and h[0] not in ["pigeon", "parakeet"] and net.room(Vector2(h[1], h[2])) < 1.0: on_road += 1
+	_check(herds.size() > 2000 and there.size() == 12 and on_road == 0, "%d groups of %d kinds of animals, %d of them on a road" % [herds.size(), there.size(), on_road])
+	var heavy := 0
+	for what: String in Fauna.KINDS: heavy = maxi(heavy, Fauna.figure(what).surface_get_array_index_len(0) / 3)
+	_check(heavy < 1000, "no animal has more than %d triangles" % heavy)
+	var b := Animals.Beast.new()
+	b.what = "pigeon"
+	b.pos = life._here + Vector3(3, 0, 0)
+	life.animals._take_off(b, Vector2(life._here.x, life._here.z))
+	var top := 0.0
+	for i in 400:
+		if b.does == Animals.Does.FLIES and not b.gone: life.animals._flight(b, 0.02)
+		top = maxf(top, b.pos.y - life._here.y)
+	_check(b.pos.is_finite() and top > 3.0 and (b.gone or b.does == Animals.Does.FEEDS), "a pigeon flies up %.0f m and comes down or leaves" % top)
+	_check(life.ambience.ring(Vector2(life.ambience.churches[0]) if not life.ambience.churches.is_empty() else Vector2(Things.shared().life.churches[0][0], Things.shared().life.churches[0][1]), 3) and life.ambience.strokes == 3 and not life.ambience.ring(Vector2(90000, 90000), 3), "church bells near a church only")
+	var missing := []
+	for what: String in Sound.LOOPS + Sound.BIRDS + Sound.FOREST + ["flutter", "parakeets", "owl", "dog", "church_bell", "ship_horn", "tram_squeal"] + Ambience.CALLS.values().map(func(c: Array) -> String: return c[0]):
+		if not ResourceLoader.exists("res://sounds/%s.wav" % what): missing.append(what)
+	_check(missing.is_empty(), "every sound is there %s" % [missing])
