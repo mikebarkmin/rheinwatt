@@ -80,7 +80,11 @@ func finish(from: int, pts: PackedVector2Array) -> void:
 		else:
 			raw.append([x, h, net.park_r[w] / 10.0, net.park_l[w] / 10.0, net.walk_r[w] / 10.0, net.walk_l[w] / 10.0])
 		_leave_rails(k, raw[-1], pts[k], (pts[mini(k + 1, n - 1)] - pts[maxi(k - 1, 0)]).normalized())
+		if not net.has_flag(s, Streets.TUNNEL): _leave_walls(raw[-1], pts[k], (pts[mini(k + 1, n - 1)] - pts[maxi(k - 1, 0)]).normalized())
 	var shift := maxi(a - 4, 0)
+	var rides := raw.map(func(row: Array) -> float: return row[0])
+	for k in raw.size():            # beside a wall the bicycle has moved over before it gets there
+		for m in range(maxi(k - 3, 0), mini(k + 4, raw.size())): raw[k][0] = minf(raw[k][0], rides[m]) if rides[k] >= 0.0 else raw[k][0]
 	for j in 6:                     # nothing changes at once: 16 m for the bicycle, 8 m for the kerbs
 		var wide := 4 if j == 0 else 2
 		var list: PackedFloat32Array = lists[j]
@@ -113,6 +117,34 @@ func _leave_rails(k: int, row: Array, p: Vector2, along: Vector2) -> void:
 			free_r[k] = minf(free_r[k], room)
 		row[2 + left] = minf(row[2 + left], room)
 		row[4 + left] = minf(row[4 + left], room - row[2 + left])
+
+
+var _walls := {}                   # cells of 32 m -> outlines of the houses in and around them
+
+## Where a house stands close to the way, the bicycle keeps off its wall, and between two walls in the middle.
+func _leave_walls(row: Array, p: Vector2, along: Vector2) -> void:
+	var cell := Vector2i((p / 32.0).floor())
+	if not _walls.has(cell):
+		var town: City = Streets.terrain()
+		_walls[cell] = ChunkBuilder.outlines(town, Rect2(Vector2(cell) * 32.0, Vector2.ONE * 32.0).grow(4.0)) if town else []
+	var right := along.orthogonal() * -1.0
+	var room := [4.0, 4.0]             # to the right and to the left
+	var box := Rect2(p, Vector2.ZERO).grow(4.0)
+	for wall: Array in _walls[cell]:
+		if not (wall[0] as Rect2).intersects(box): continue
+		var ring: PackedVector2Array = wall[1]
+		if Geometry2D.is_point_in_polygon(p, ring): continue       # a gateway
+		for i in ring.size():
+			var u := Vector2((ring[i - 1] - p).dot(along), (ring[i - 1] - p).dot(right))
+			var v := Vector2((ring[i] - p).dot(along), (ring[i] - p).dot(right))
+			if maxf(u.x, v.x) < -2.5 or minf(u.x, v.x) > 2.5: continue
+			if absf(u.x - v.x) > 0.01:
+				var c := u.lerp(v, clampf((-2.5 - u.x) / (v.x - u.x), 0.0, 1.0))
+				v = u.lerp(v, clampf((2.5 - u.x) / (v.x - u.x), 0.0, 1.0))
+				u = c
+			if maxf(u.y, v.y) > 0.0 and minf(u.y, v.y) >= 0.0: room[0] = minf(room[0], minf(u.y, v.y))
+			elif minf(u.y, v.y) < 0.0 and maxf(u.y, v.y) <= 0.0: room[1] = minf(room[1], -maxf(u.y, v.y))
+	if row[0] > room[0] - 0.7: row[0] = maxf(room[0] - 0.7, minf((room[0] - room[1]) / 2.0, 0.0))
 
 
 ## Value of one of the lists at distance d.

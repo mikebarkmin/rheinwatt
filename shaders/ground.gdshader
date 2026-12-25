@@ -294,7 +294,7 @@ void fragment() {
 		} else if (hard) cover = 0.90;
 		else if (stuff != FIELD) {                          // blades and stalks stick out
 			float tips = vn(spot * vec2(9.0, 4.0) + 3.0);
-			cover -= (stuff == MEADOW ? 0.42 : 0.26) * close * smoothstep(0.78, 0.82, tips + (1.0 - snow) * 0.16);
+			cover -= (stuff == MEADOW ? 0.34 : 0.16) * close * smoothstep(0.78, 0.82, tips + (1.0 - snow) * 0.16);
 		} else cover = 0.88;
 		c = mix(c, white, smoothstep(0.0, 0.7, snow) * cover * (1.0 - lake) * (1.0 - 0.6 * line));
 	}

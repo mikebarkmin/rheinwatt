@@ -32,6 +32,7 @@ var glide := Glide.new()          # the line it takes on the road
 var clock := 0.0
 var shown_distance := 0.0     # smooth between physics steps
 var snap_camera := true
+var camera_room := 1.0          # how far back the camera may stand, 1 where no house is in its way
 var cue_text := ""
 var hill_cue := ""            # the last one that asked for more or less resistance
 var cue_until := 0.0
@@ -1424,6 +1425,12 @@ func _place_camera(dt: float) -> void:
 		from = b * Vector3(0.75, 2.15, 3.5)
 		to = b * Vector3(-0.1, 0.72, -3.0)
 		fov += 7.0 * rush
+		var eye := b * Vector3(0, 1.5, 0)          # comes closer where the corner of a house would stand between
+		var free := 1.0
+		for x: float in [-0.4, 0.0, 0.4]: free = minf(free, world.free_way(b * Vector3(x, 1.0, 0.3), from + (from - eye).normalized() * 0.4))
+		free = clampf(free * 1.1 - 0.12, 0.3, 1.0)
+		camera_room = free if snap_camera else lerpf(camera_room, free, 1.0 - exp(-dt * (24.0 if free < camera_room else 1.6)))
+		from = eye.lerp(from, camera_room)
 	# The overview never needs cockpit-scale depth precision near the lens.
 	cam.near = 3.0 if view == "overview" and state != State.MENU else 0.03
 	cam.fov = fov

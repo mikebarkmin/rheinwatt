@@ -1557,6 +1557,7 @@ func _real_things(key: Vector2i, out: Dictionary, sample: Callable, rng: RandomN
 		found.houses = homes          # nothing grows inside them
 		out.rings = homes.map(func(h: Dictionary) -> PackedVector2Array: return h.ring)
 	var walls := outlines(city, Rect2(base, Vector2.ONE * SIZE)) if net and city else []
+	out.walls = walls
 	if net:
 		var ways := []
 		for s in net.inside(Rect2(base, Vector2.ONE * SIZE).grow(20.0)):

@@ -4,6 +4,7 @@ extends SceneTree
 ##   tour OUT_DIR "START" METRES STEP [SEED]   rides from START (street, "street, district" or "lat, lon"), prefers streets not seen yet, a picture every STEP metres
 ##   views OUT_DIR "lat, lon, height, heading, pitch" ...           free camera, the same numbers as in fly mode
 ##   gpx OUT_DIR FILE FROM TO STEP                                  along a recorded track
+## LOOK=evening,autumn in the environment chooses the time of day and the season; without it the calendar does.
 ## A tour writes tour.json (metres, view, street) beside the pictures and adds its streets to review/seen/.
 
 var main: Node
@@ -21,6 +22,10 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	net = Streets.shared()
+	var mood := OS.get_environment("LOOK").split(",")
+	if mood.size() == 2:
+		main.set_time(mood[0])
+		main.set_season(mood[1])
 	main.load_roam("Luegallee")
 	if a[0] == "views":
 		await _views(a[1], a.slice(2))

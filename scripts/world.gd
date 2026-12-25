@@ -459,6 +459,7 @@ func _make_chunk(key: Vector2i, data: Dictionary) -> Node3D:
 		node.set_meta("ground", data.ground)
 		node.set_meta("heights", data.verts)
 		node.set_meta("rings", data.get("rings", []))
+		node.set_meta("walls", data.get("walls", []))
 		mat = ground_mat.duplicate()
 		mat.set_shader_parameter("what", 0)
 		mat.set_shader_parameter("stuffs", ImageTexture.create_from_image(data.stuffs))
@@ -639,7 +640,7 @@ func _make_road(k: int) -> Node3D:
 	var d := start
 	var st := [route.at(start), _road_right(start)]
 	_verge = []
-	var guide := []                    # [the same as st, slope, metres to the right here and further on]
+	var guide := []                    # [from, to, colour of the slope]
 	while d < stop - 0.01:
 		var turn: float = (st[-1] - st[-2]).dot(route.at(d + 4.0, 1.0) - route.at(d + 4.0)) if d + 4.0 < stop else 1.0
 		var e := minf(d + (1.0 if turn < 0.985 or fmod(d, 2.0) > 0.5 else 2.0), stop)      # shorter pieces in tight bends
@@ -651,7 +652,7 @@ func _make_road(k: int) -> Node3D:
 		var h1 := route.half_at(e)
 		if town and land.seg[i] >= 0:
 			if absf(g) >= 0.03 or _turning(d):
-				guide.append([st, Route.grade_color(g), route.line_at(d), route.line_at(e)])
+				guide.append([d, e, Route.grade_color(g)])
 			if land.bridge[i] == 0:
 				for m in 2:
 					var t := route.track
@@ -685,12 +686,7 @@ func _make_road(k: int) -> Node3D:
 	if not guide.is_empty():
 		for list in [_road_v, _road_n, _road_c, _road_uv]:
 			list.clear()
-		for x: Array in guide:
-			for s: float in [-0.95, 0.95]:
-				var on: Vector3 = (x[0][2] + (x[0][3] - x[0][2]) * (x[3] + s)) - (x[0][0] + (x[0][1] - x[0][0]) * (x[2] + s))
-				if on.dot(x[0][2] - x[0][0]) < 0.25 * (x[0][2] - x[0][0]).length_squared():
-					continue               # on the inner side of a very tight turn the line would fold back
-				_band(x[0], x[2] + s - 0.05, x[2] + s + 0.05, x[3] + s - 0.05, x[3] + s + 0.05, 0.02, 0.02, x[1])
+		_ribbons(guide)
 		_mesh(node, _surface(), guide_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _verge.is_empty():
 		node.set_meta("verge", [_verge, route.origin, k, start, stop])
@@ -821,6 +817,28 @@ func _crowded(p: Vector2) -> bool:
 			if b.distance_to(p) < 7.0:
 				return true
 	return false
+
+
+## How much of the way from a to b (places in the ride) is free before the wall of a house, 0..1.
+func free_way(a: Vector3, b: Vector3) -> float:
+	if route.origin == Vector2.ZERO and town == null: return 1.0
+	var p := Vector2(a.x, a.z) + route.origin
+	var q := Vector2(b.x, b.z) + route.origin
+	var chunk: Node3D = chunks.get(Vector2i((p / ChunkBuilder.SIZE).floor()))
+	if chunk == null or not chunk.has_meta("walls"): return 1.0
+	var box := Rect2(p, Vector2.ZERO).expand(q)
+	var free := 1.0
+	for wall: Array in chunk.get_meta("walls"):
+		if not (wall[0] as Rect2).intersects(box): continue
+		var ring: PackedVector2Array = wall[1]
+		if Geometry2D.is_point_in_polygon(p, ring):          # in the gateway of a house, or a shoulder in the wall it rides along
+			for i in ring.size():
+				if absf((ring[i] - ring[i - 1]).normalized().dot((q - p).normalized())) > 0.7 and Geometry2D.get_closest_point_to_segment(p, ring[i - 1], ring[i]).distance_to(p) < 0.8: free = 0.0
+			continue
+		for i in ring.size():
+			var hit: Variant = Geometry2D.segment_intersects_segment(p, q, ring[i - 1], ring[i])
+			if hit != null: free = minf(free, p.distance_to(hit) / maxf(p.distance_to(q), 0.01))
+	return free
 
 
 func _is_free(d: float, x: float, wide: float) -> bool:
@@ -1017,6 +1035,47 @@ func _band(st: Array, x0: float, x1: float, x2: float, x3: float, y0: float, y1:
 	_road_c.append_array([c, c, c, c, c, c])
 	var uv := [Vector2(o.x + a.x, o.y + a.z), Vector2(o.x + f.x, o.y + f.z), Vector2(o.x + b.x, o.y + b.z), Vector2(o.x + e.x, o.y + e.z)]
 	_road_uv.append_array([uv[0], uv[1], uv[2], uv[0], uv[3], uv[1]])
+
+
+## The two lines beside the way of the rider, over the pieces [from, to, colour]. Their points are a mean over 2.5 m, so they bend evenly.
+func _ribbons(pieces: Array) -> void:
+	var o := route.origin.posmod(4096.0)
+	var k := 0
+	while k < pieces.size():
+		var last := k
+		while last + 1 < pieces.size() and pieces[last + 1][0] - pieces[last][1] < 0.01: last += 1
+		var from: float = pieces[k][0]
+		var n := maxi(1, roundi((pieces[last][1] - from) / 0.5))
+		for s: float in [-0.95, 0.95]:
+			var raw := PackedVector3Array()
+			for i in range(-5, n + 6):
+				var d := clampf(from + i * 0.5, 0.0, route.length)
+				raw.append(route.at(d, route.line_at(d) + s))
+			var points := PackedVector3Array()
+			for i in range(5, n + 6):
+				var sum := raw[i] * 6.0
+				for w in range(1, 6): sum += (raw[i - w] + raw[i + w]) * (6.0 - w)
+				points.append(sum / 36.0)
+			var piece := k
+			var before := Vector3.ZERO            # half the width to the right, at the last point
+			for i in points.size():
+				var t := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
+				var ahead := route.at(clampf(from + i * 0.5 + 0.5, 0.0, route.length)) - route.at(clampf(from + i * 0.5 - 0.5, 0.0, route.length))
+				var right := Vector3(-t.z, 0, t.x).normalized() * 0.05
+				if i > 0 and t.dot(ahead) > 0.0 and before != Vector3.ZERO:       # on the inner side of a very tight turn the line would run backwards
+					while piece < last and from + (i - 0.5) * 0.5 > pieces[piece][1]: piece += 1
+					var c: Color = pieces[piece][2]
+					var a := points[i - 1] - before + Vector3(0, 0.02, 0)
+					var b := points[i - 1] + before + Vector3(0, 0.02, 0)
+					var e := points[i] - right + Vector3(0, 0.02, 0)
+					var f := points[i] + right + Vector3(0, 0.02, 0)
+					for v: Vector3 in [a, f, b, a, e, f]:
+						_road_v.append(v)
+						_road_n.append(Vector3.UP)
+						_road_c.append(c)
+						_road_uv.append(Vector2(o.x + v.x, o.y + v.z))
+				before = right if t.dot(ahead) > 0.0 else Vector3.ZERO
+		k = last + 1
 
 
 func _frame(node: Node3D, d: float) -> Node3D:

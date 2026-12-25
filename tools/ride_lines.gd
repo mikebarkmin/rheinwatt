@@ -1,14 +1,15 @@
 extends SceneTree
 ## Rides every street of the map by calculation and notes where the line of the bicycle is not smooth:
 ##   godot --headless --path . -s tools/ride_lines.gd -- OUT.jsonl PART PARTS
-## jerk: the turning changes abruptly, bump: the gradient does, jump: the bicycle moves further than it rides. tools/ride_lines.sh runs all parts.
+## jerk: the turning changes abruptly, bump: the gradient does, jump: the bicycle moves further than it rides, wall: it touches a house. tools/ride_lines.sh runs all parts.
 
 const LONG := 3000.0
 
 var net: Streets
 var seen := PackedByteArray()
 var out: FileAccess
-var sums := {metres = 0.0, jerk = 0, bump = 0, jump = 0, rides = 0}
+var sums := {metres = 0.0, jerk = 0, bump = 0, jump = 0, wall = 0, rides = 0}
+var walls := {}                    # piece of land -> the outlines of its houses
 
 
 func _init() -> void:
@@ -61,7 +62,7 @@ func _ride(r: Roam) -> void:
 	var last := Vector3.INF
 	var d := 6.0
 	var idle := 0.0
-	var quiet := {jerk = -99.0, bump = -99.0, jump = -99.0}
+	var quiet := {jerk = -99.0, bump = -99.0, jump = -99.0, wall = -99.0}
 	while d < LONG and idle < 250.0:
 		if int(d) % 20 == 6:
 			r.plan(d + 60.0)
@@ -74,6 +75,9 @@ func _ride(r: Roam) -> void:
 			seen[s] = 1
 		var way := glide.step(r, d)
 		var yaw := atan2(way.dir.x, way.dir.z)
+		var aside: Vector3 = way.dir.cross(Vector3.UP).normalized() * 0.3
+		if s >= 0 and not net.has_flag(s, Streets.TUNNEL) and not _in_house(r, r.at(d)) and (_in_house(r, way.pos + aside) or _in_house(r, way.pos - aside)):
+			_note(quiet, "wall", 1.0, r, d, s)
 		if not is_nan(before):
 			rates.append(rad_to_deg(angle_difference(before, yaw)))
 			var i := rates.size() - 1
@@ -89,6 +93,15 @@ func _ride(r: Roam) -> void:
 		before = yaw
 		last = way.pos
 		d += 1.0
+
+
+func _in_house(r: Roam, at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z) + r.origin
+	var key := Vector2i((p / 64.0).floor())
+	if not walls.has(key):
+		if walls.size() > 3000: walls.clear()
+		walls[key] = ChunkBuilder.outlines(Streets.terrain(), Rect2(Vector2(key) * 64.0, Vector2.ONE * 64.0))
+	return Things.inside_house(p, walls[key]) >= 0
 
 
 func _note(quiet: Dictionary, type: String, much: float, r: Roam, d: float, s: int) -> void:

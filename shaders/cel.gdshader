@@ -60,7 +60,11 @@ void fragment() {
 		if (kind == 3) c = mix(c, vec3(0.62, 0.56, 0.28), autumn * 0.5);
 		if (kind > 0) {
 			c = mix(c, vec3(0.92, 0.95, 1.0), snow * smoothstep(0.42, 0.50, up + (vn(local.xz * 2.0) - 0.5) * 0.4) * (kind == 3 ? 0.4 : 1.0));
-			if (kind == 3) c = mix(c, vec3(0.80, 0.82, 0.80), snow * 0.55);
+			if (kind == 3) c = mix(c, vec3(0.80, 0.82, 0.80), snow * 0.72);
+			if (leafy > 0.0 && kind == 5) {            // hedges and bushes: dull in winter, and snow lies in their leaves too
+				float lies = smoothstep(0.46, 0.56, vn(local.xz * 2.3 + local.y * 1.7) * 0.6 + vn(local.zy * 5.0) * 0.3 + up * 0.25);
+				c = mix(mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.78, 0.92, 0.86), snow * 0.6), vec3(0.92, 0.95, 1.0), snow * lies * step(-0.3, up));
+			}
 		}
 	}
 	if (leafy > 0.0) {
