@@ -13,6 +13,8 @@ const FACTS := {
 	"tonhalle": "Built in 1926 as a planetarium, a concert hall since 1978.",
 	"boehler_tower": "Water tower of the Böhler works, where steel was made from 1915. Fairs and concerts fill the halls today.",
 	"myriameterstein": "One of the stones that stood along the Rhine every ten kilometres. This one tells: 580 km from Basel.",
+	"rheinterrasse": "Built by the Rhine for the great exhibition of 1926, like the Tonhalle.",
+	"aquazoo": "Aquarium, zoo and natural history museum in one, under pyramids of glass since 1987.",
 	"dreischeibenhaus": "Three thin slabs side by side, 94 m tall, finished in 1960.",
 	"schauspielhaus": "The theatre with the curved white walls opened in 1970.",
 	"koe_bogen": "Daniel Libeskind cut gardens into the white fronts of these two houses.",

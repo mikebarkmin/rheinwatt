@@ -462,7 +462,7 @@ const SIGHTS := {
 	uerdingen = ["Krefeld-Uerdinger Brücke", "Uerdinger Rheinbrücke"], drehbruecke = ["Drehbrücke"], hafenbruecke = ["Hafenbrücke", "Hafeneinfahrtsbrücke"],
 	theodor_heuss = ["Theodor-Heuss-Brücke"], oberkassel = ["Oberkasseler Brücke"], rheinknie = ["Rheinkniebrücke", "Kniebrücke"],
 	rheinturm = ["Rheinturm", "Fernsehturm"], zollhof = ["Neuer Zollhof", "Gehry-Bauten", "Medienhafen"], stadttor = ["Stadttor"], landtag = ["Landtag"],
-	schlossturm = ["Schlossturm"], lambertus = ["St. Lambertus", "Lambertuskirche"], rathaus = ["Rathaus"], tonhalle = ["Tonhalle"],
+	schlossturm = ["Schlossturm"], lambertus = ["St. Lambertus", "Lambertuskirche"], rathaus = ["Rathaus"], tonhalle = ["Tonhalle"], rheinterrasse = ["Rheinterrasse"], aquazoo = ["Aquazoo", "Löbbecke-Museum"],
 	dreischeibenhaus = ["Dreischeibenhaus"], schauspielhaus = ["Schauspielhaus"], koe_bogen = ["Kö-Bogen"], johanneskirche = ["Johanneskirche"],
 	hauptbahnhof = ["Hauptbahnhof", "Hbf"], arena = ["Arena", "Stadion", "Merkur Spiel-Arena"], airport_tower = ["Flughafen"], antonius = ["St. Antonius", "Antoniuskirche"],
 	mauritius = ["St. Mauritius"], haus_meer = ["Haus Meer"], victoria = ["Victoria-Turm"], arag = ["ARAG-Tower"], sky_office = ["Sky Office"], staendehaus = ["Ständehaus", "K21"],
