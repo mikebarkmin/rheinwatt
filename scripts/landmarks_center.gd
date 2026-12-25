@@ -9,6 +9,7 @@ class_name LandmarksCenter extends RefCounted
 ##   carlsplatz        square from OSM; number, places and wares of the stalls estimated.
 ##   promenade         walls from the survey; benches, lamps, vault doors and sunshades estimated.
 ##   altstadt          fountain and monument from OSM; pub tables estimated.
+##   marktplatz        lanterns and railing from OSM, their shape after photos.
 ##   k20, andreas      outlines and heights from the survey, fronts and towers simplified from memory.
 ##   ratinger_tor      two houses from the survey, columns estimated.
 ##   jaegerhof         outline and height from the survey, windows, roof and balcony estimated.
@@ -23,6 +24,10 @@ const LIGHT := Color("e2dccd")
 const IRON := Color("2f3a3a")
 const BRONZE := Color("5d7f72")
 const DARK_BRONZE := Color("4a4a42")
+const GOLD := Color("e8b83c")
+## The Marktplatz: its four lanterns, and the corners of the railing around Jan Wellem.
+const LANTERNS := [Vector2(1522.8, 1569.1), Vector2(1524.4, 1579.4), Vector2(1535.0, 1567.4), Vector2(1536.5, 1577.5)]
+const RAILING := [Vector2(1523.48, 1569.4), Vector2(1534.7, 1567.88), Vector2(1535.97, 1577.23), Vector2(1524.76, 1578.77)]
 
 
 # ---------------------------------------------------------------- paving
@@ -252,6 +257,10 @@ static func rider(k: Landmarks.Kit, p: Vector2) -> void:
 		k.box(p, f, 1.5, 0.45, 5.0, 6.2, BRONZE)
 		k.box(p, f, 0.3, 0.3, 6.2, 8.0, BRONZE)
 		return
+	k.box(p, f, 2.1, 1.12, 3.86, 4.0, BRONZE, false)
+	for e: float in [-1.0, 1.0]:                    # gilded garlands at the corners
+		for g: float in [-1.7, 1.7]: k.sign_(Vector3(p.x + f.y * e * 1.05 + f.x * g, 1.2, p.y - f.x * e * 1.05 + f.y * g), Vector2(f.y * e, -f.x * e), 0.22, 1.9, GOLD, false, 0.05, false)
+		for g: float in [-0.75, 0.75]: k.sign_(Vector3(p.x + f.x * e * 2.0 - f.y * g, 1.2, p.y + f.y * e * 2.0 + f.x * g), f * e, 0.22, 1.9, GOLD, false, 0.05, false)
 	for e: float in [-1.0, 1.0]:                    # plates with his name
 		k.sign_(Vector3(p.x + f.y * e * 1.05, 1.5, p.y - f.x * e * 1.05), Vector2(f.y * e, -f.x * e), 1.6, 1.0, Color("6d6250"), false, 0.05, false)
 	horse(k, p, f, 3.85, 1.35, BRONZE)
@@ -266,6 +275,45 @@ static func rider(k: Landmarks.Kit, p: Vector2) -> void:
 	var head: Vector3 = at.call(-0.08, 0.0, 3.5)
 	k.turned(Vector2(head.x, head.z), [[0.12, head.y], [0.36, head.y + 0.12, BRONZE], [0.36, head.y + 0.42, BRONZE], [0.24, head.y + 0.66, BRONZE], [0.26, head.y + 0.68, BRONZE.lightened(0.2)], [0.27, head.y + 0.8, BRONZE.lightened(0.2)], [0.02, head.y + 0.95, BRONZE.lightened(0.2)]], 7)
 	k.bar(at.call(-0.42, 0.0, 3.4), at.call(-1.0, 0.0, 2.3), 0.8, 0.12, BRONZE, false, 1.1, 0.12)      # the cloak
+
+
+## The four red and golden lanterns of the Marktplatz and the railing with golden tips around the elector.
+static func _marktplatz(k: Landmarks.Kit) -> void:
+	var o := _home("marktplatz")
+	var base: float = Landmarks.SITES.marktplatz.base
+	var post := Color("3d4a4c")
+	var red := Color("a8322f")
+	for l: Vector2 in LANTERNS:
+		var p := l - o
+		var y := _land(l, 35.0) - base
+		k.turned(p, [[0.28, y - 0.3], [0.28, y + 0.25, post], [0.17, y + 0.4, post], [0.15, y + 0.95, post], [0.2, y + 1.0, post], [0.09, y + 1.15, post], [0.06, y + 3.9, post], [0.14, y + 4.0, GOLD], [0.1, y + 4.15, red],
+			[0.17, y + 4.2, red], [0.31, y + 4.85, Furniture.BULB], [0.36, y + 4.9, GOLD], [0.34, y + 5.05, red], [0.16, y + 5.3, red], [0.2, y + 5.36, GOLD], [0.1, y + 5.5, red], [0.02, y + 5.75, GOLD]], 8)
+		for i in 4:
+			var a := Vector2.from_angle(i * PI / 2 + 0.4)
+			k.bar(Vector3(p.x + a.x * 0.18, y + 4.2, p.y + a.y * 0.18), Vector3(p.x + a.x * 0.32, y + 4.88, p.y + a.y * 0.32), 0.03, 0.03, red, false)
+	for i in RAILING.size():
+		var a: Vector2 = RAILING[i] - o
+		var b: Vector2 = RAILING[(i + 1) % RAILING.size()] - o
+		var ya := _land(a + o, 35.0) - base
+		var yb := _land(b + o, 35.0) - base
+		var d := (b - a).normalized()
+		for h: float in [0.2, 1.15]: k.bar(Vector3(a.x, ya + h, a.y), Vector3(b.x, yb + h, b.y), 0.04, 0.06, post, false)
+		var n := roundi(a.distance_to(b) / 0.2)
+		for j in n:
+			var p := a.lerp(b, float(j) / n)
+			var y := lerpf(ya, yb, float(j) / n)
+			if j % 10 == 0:
+				k.box(p, d, 0.05, 0.05, y - 0.2, y + 1.4, post, false)
+				k.turned(p, [[0.08, y + 1.38], [0.08, y + 1.46, GOLD], [0.01, y + 1.6, GOLD]], 4)
+				continue
+			k.quad(Vector3(p.x - d.x * 0.015, y, p.y - d.y * 0.015), Vector3(p.x + d.x * 0.015, y, p.y + d.y * 0.015), Vector3(p.x + d.x * 0.015, y + 1.25, p.y + d.y * 0.015), Vector3(p.x - d.x * 0.015, y + 1.25, p.y - d.y * 0.015), post, false)
+			k.quad(Vector3(p.x + d.x * 0.015, y, p.y + d.y * 0.015), Vector3(p.x - d.x * 0.015, y, p.y - d.y * 0.015), Vector3(p.x - d.x * 0.015, y + 1.25, p.y - d.y * 0.015), Vector3(p.x + d.x * 0.015, y + 1.25, p.y + d.y * 0.015), post, false)
+			k.bar(Vector3(p.x, y + 1.2, p.y), Vector3(p.x, y + 1.34, p.y), 0.05, 0.05, GOLD, false, 0.01, 0.01)
+
+
+## Lamps and railings of the map that a sight here replaces.
+static func replaces(p: Vector2) -> bool:
+	return Rect2(1520, 1565, 19, 17).has_point(p)
 
 
 ## A walking horse that carries its head high, on something y metres up; size 1 is 1.75 m to the withers.

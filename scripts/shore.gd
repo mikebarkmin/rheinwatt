@@ -248,6 +248,8 @@ static func build(ground: Dictionary, sea: Dictionary, found: Dictionary, base: 
 	_undergrowth(out, base, height, kind)
 	var bars := {v = PackedVector3Array(), c = PackedColorArray(), uv = PackedVector2Array()}
 	for f: Array in found.fences:
+		if LandmarksCenter.replaces(f[1]) and LandmarksCenter.replaces(f[2]):
+			continue
 		_fence(s, bars, f, base, height, kind)
 	var names := KINDS.keys()
 	for c: Array in CRANES:
