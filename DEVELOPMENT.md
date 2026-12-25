@@ -73,6 +73,12 @@ Streets are corrected in `city/map/streets.bin`, without any of the original dat
     python3 tools/edit_streets.py move 51.2465 6.7368 1.5 0    # moves the nearest point of a street, metres east and south
     python3 tools/edit_streets.py tidy                    # takes out tiny stubs that end nowhere, closes short dead ends for riding
     python3 tools/edit_streets.py level                   # lets paths and side streets arrive at the height of the street they join
+    python3 tools/edit_streets.py clean                   # takes out pieces of a few centimetres, after larger corrections
+    python3 tools/mend_streets.py land                    # paths that cut into a hillside or run on a dam go back onto the land
+    python3 tools/mend_streets.py even                    # pavements, cycle lanes and markings that break off for some metres go through
+    python3 tools/mend_streets.py slope 51.2095 6.6901 - 51.2101 6.6902 46.6    # new heights from place to place, for bridges; - keeps one
+    python3 tools/mend_streets.py passage 51.1938 6.8216 8                      # a street leads through a house, which gets a gate
+    python3 tools/mend_houses.py show 51.2084 6.8528      # buildings around a place; drop NUMBER takes one out, hidden all that stand inside others
 
 The game draws every street, junction and kerb from this one file (`scripts/paving.gd`), and one rides right on it. Its bends are
 already rounded (`tools/round_bends.py`).
@@ -112,7 +118,7 @@ a reference for the drawn facades; the game does not need the folder.
     python tools/build_facades.py                # storeys, windows and colours from that folder, see the script
     python tools/build_looks.py                  # which houses are silos, kiosks, shelters, estates; again after build_city, build_map or build_facades
 
-`tools/ride_check.gd` rides through free roam and reports stutter.
+`tools/ride_check.gd` rides through free roam and reports stutter. `tools/ride_lines.sh OUT.jsonl` rides every street by calculation and notes jerks, bumps and jumps.
 
 ## Changing a bike
 

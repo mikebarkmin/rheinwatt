@@ -6,6 +6,7 @@
     python3 tools/edit_streets.py join LAT LON                 # makes a junction where two streets cross without one
     python3 tools/edit_streets.py tidy                         # short paths that end nowhere: the tiny ones go, the others cannot be ridden any more
     python3 tools/edit_streets.py level                        # paths and side streets come to a street at its own height as far as its edge
+    python3 tools/edit_streets.py clean                        # takes out pieces of a few centimetres
     python3 tools/edit_streets.py set WAY FIELD=VALUE ...      # width, park_r, park_l, walk_r, walk_l, bike_r, bike_l in decimetres; made: 0 asphalt, 1 loose, 2 stones
 
 Fly mode (F3) shows the coordinates of a place."""
@@ -80,16 +81,17 @@ def packed(head, s, keep=None):
 SIDE = 5, 6, 7, 13                           # residential, unclassified, living street, service: not the carriageways of a large junction
 STEP, MOST, STEEP = .03, .3, .12              # metres of a step that nobody sees, of a change that is too much, and how steep a path may become
 
-def level(head, s, P):
+def level(head, s, P, only=None):
     """A street lies flat across its whole width, but what comes to it used to rise or fall from its middle on, and so lay some centimetres
-    above or below its pavement. This puts a point at its edge, as high as the street is there. Does nothing where that is so already."""
+    above or below its pavement. This puts a point at its edge, as high as the street is there. Does nothing where that is so already.
+    only: the points to look at, one truth value for each."""
     P = P.astype(float).copy(); A, B, W, R = s["sa"], s["sb"], s["sway"], s["sride"]; kind, flags = s["kind"][W], s["flags"][W]
     half = np.maximum(s["width"][W] / 20, .75); use = np.flatnonzero((kind < 20) & (flags & 4 == 0))
     N, G, O = np.concatenate([A[use], B[use]]), np.concatenate([use, use]), np.concatenate([B[use], A[use]]); o = np.argsort(N, kind="stable")
     N, G, O = N[o], G[o], O[o]; at = np.searchsorted(N, np.arange(len(P) + 1)); many = np.diff(at)
     on_road = np.zeros(len(P), bool); on_road[A[use][kind[use] < 14]] = True; on_road[B[use][kind[use] < 14]] = True
     split, moved, was = {}, {}, P[:, 1].copy()
-    for n in np.flatnonzero(many >= 2):
+    for n in np.flatnonzero((many >= 2) if only is None else (many >= 2) & only):
         g, far = G[at[n]:at[n + 1]], O[at[n]:at[n + 1]]; road = kind[g] < 14
         if (flags[g] & 2).any() or not road.any(): continue
         v = P[far] - P[n]; long = np.hypot(v[:, 0], v[:, 2])
@@ -128,14 +130,23 @@ def level(head, s, P):
             for i in G[at[e]:at[e + 1]]:
                 a, b = A[i], B[i]; far_ = max(np.hypot(*(P[a] - P[b])[[0, 2]]), .3)
                 if abs(P[a][1] - P[b][1]) / far_ > max(STEEP, abs(was[a] - was[b]) / far_ + .02): P[e][1] = (P[e][1] + was[e]) / 2; break
+    for i, cuts in split.items():
+        a, b = P[A[i]], P[B[i]]; cuts.sort()
+        if len(cuts) == 2 and (cuts[1][0] - cuts[0][0]) * np.hypot(*(b - a)[[0, 2]]) < 1.5: split[i] = [((cuts[0][0] + cuts[1][0]) / 2, (cuts[0][1] + cuts[1][1]) / 2)]
+    print(sum(map(len, split.values())), "points put in,", len(moved), "moved up or down")
+    return with_points(head, s, P, split)
+
+
+def with_points(head, s, P, split):
+    """Puts points into streets. split: segment -> [(share of its length, height or None for the even slope), ...]"""
+    A, B, W, R = s["sa"], s["sb"], s["sway"], s["sride"]
     new, parts, count = [], {}, len(P)       # parts: segment -> its nodes in turn
     for i, cuts in split.items():
-        cuts.sort(); a, b = P[A[i]], P[B[i]]; run = [int(A[i])]
-        if len(cuts) == 2 and (cuts[1][0] - cuts[0][0]) * np.hypot(*(b - a)[[0, 2]]) < 1.5: cuts = [((cuts[0][0] + cuts[1][0]) / 2, (cuts[0][1] + cuts[1][1]) / 2)]
+        a, b = P[A[i]], P[B[i]]; run = [int(A[i])]; near = .5 / max(np.hypot(*(b - a)[[0, 2]]), .01)      # no crumbs at the ends
+        cuts = sorted((c for c in cuts if near < c[0] < 1 - near), key=lambda c: c[0])
         for share, y in cuts:
-            p = a + (b - a) * share; p[1] = y; new.append(p); run.append(count); count += 1
+            p = a + (b - a) * share; p[1] = p[1] if y is None else y; new.append(p); run.append(count); count += 1
         parts[i] = run + [int(B[i])]
-    print(len(new), "points put in,", len(moved), "moved up or down")
     if not new: return {**s, "nodes": P.astype("f4")}
     size = np.ones(len(A), int); size[list(parts)] = [len(r) - 1 for r in parts.values()]; begin = np.concatenate([[0], np.cumsum(size)])[:-1]
     a2, b2 = np.repeat(A, size), np.repeat(B, size)
@@ -151,6 +162,33 @@ def level(head, s, P):
     return packed(head, {**s, "nodes": np.concatenate([P, np.array(new)]).astype("f4"), "sa": a2, "sb": b2, "sway": np.repeat(W, size), "sride": np.repeat(R, size),
         "first": np.concatenate([[0], np.cumsum(np.bincount(n3, minlength=count))]),
         "to": np.concatenate([T, np.array(t2, int)])[o], "eseg": np.concatenate([E, np.array(e2, int)])[o]})
+
+
+CRUMB = .4                                    # metres
+
+def clean(head, s):
+    """Takes out pieces of a few centimetres, which bend and jolt the way that is ridden, and points that nothing uses."""
+    A, B, W, R, F, T, E = (np.asarray(s[k]).copy() for k in ("sa", "sb", "sway", "sride", "first", "to", "eseg")); P = np.asarray(s["nodes"]).reshape(-1, 3).astype(float)
+    start = np.repeat(np.arange(len(F) - 1), np.diff(F)); ahead, back = np.zeros(len(A), bool), np.zeros(len(A), bool)
+    ahead[E[start == A[E]]] = True; back[E[start == B[E]]] = True; many = np.bincount(np.r_[A, B], minlength=len(P))
+    at = {}; keep = np.ones(len(A), bool); short = np.flatnonzero(np.hypot(*(P[A] - P[B])[:, [0, 2]].T) < CRUMB)
+    look = set(A[short].tolist()) | set(B[short].tolist())
+    for i in np.flatnonzero(np.isin(A, list(look)) | np.isin(B, list(look))): at.setdefault(int(A[i]), []).append(int(i)); at.setdefault(int(B[i]), []).append(int(i))
+    for i in short:
+        a, b = int(A[i]), int(B[i])
+        if a == b: keep[i] = False; continue
+        gone, stay = (a, b) if many[a] == 2 else (b, a)
+        if many[gone] != 2: continue
+        other = [j for j in at[gone] if j != i and keep[j]]
+        if len(other) != 1 or W[other[0]] != W[i] and (s["flags"][W[i]] ^ s["flags"][W[other[0]]]) & 6: continue      # where a bridge begins
+        j = other[0]
+        if stay in (A[j], B[j]) or R[i] != R[j]: continue
+        (A if A[j] == gone else B)[j] = stay; keep[i] = False; at[stay] = [k for k in at.get(stay, []) if k != i] + [j]
+        if many[stay] == 2: P[stay, 1] = (P[stay, 1] + P[gone, 1]) / 2
+    used = np.unique(np.r_[A[keep], B[keep]]); new = np.full(len(P), -1); new[used] = np.arange(len(used)); A, B = new[A], new[B]
+    i = np.flatnonzero(keep); f, b = i[ahead[i]], i[back[i]]; frm, to, seg = np.r_[A[f], B[b]], np.r_[B[f], A[b]], np.r_[f, b]; o = np.lexsort((seg, frm))
+    print(int((~keep).sum()), "crumbs and", len(P) - len(used), "unused points taken out")
+    return packed(head, {**s, "nodes": P[used].astype("f4"), "sa": A, "sb": B, "first": np.concatenate([[0], np.cumsum(np.bincount(frm, minlength=len(used)))]), "to": to[o], "eseg": seg[o]}, keep)
 
 
 STUB, SHORT = 8, 80                          # metres
@@ -196,6 +234,7 @@ def main(what, *rest):
             s[name] = s[name].copy(); print(name, s[name][way], "->", value); s[name][way] = int(value)
         return write(FILE, head, s)
     if what == "level": return write(FILE, head, level(head, s, s["nodes"].reshape(-1, 3)))
+    if what == "clean": return write(FILE, head, clean(head, s))
     if what == "tidy": return write(FILE, head, tidy(head, s, s["nodes"].reshape(-1, 3)))
     P = s["nodes"].reshape(-1, 3).copy(); p = place(*rest[:2]); far = np.hypot(*(P[:, [0, 2]] - p).T)
     if what == "join": return write(FILE, head, join(head, s, P, p))
@@ -221,5 +260,5 @@ def main(what, *rest):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"]): sys.exit(__doc__)
+    if len(sys.argv) < 4 and sys.argv[1:] not in (["tidy"], ["level"], ["clean"]): sys.exit(__doc__)
     main(*sys.argv[1:])

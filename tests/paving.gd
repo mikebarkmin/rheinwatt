@@ -91,6 +91,8 @@ func _level(net: Streets) -> void:
 				if absf((b - a).normalized().dot((d - c).normalized())) < 0.8:
 					continue
 				var near := Geometry2D.get_closest_points_between_segments(a, b, c, d)
+				if absf((near[1] - near[0]).dot((b - a).normalized())) > 0.8:
+					continue       # one behind the other
 				if near[0].distance_to(near[1]) > (net.width[net.sway[s]] + net.width[net.sway[t]]) / 20.0 - 0.6:
 					continue
 				var apart := absf(net.height_on(s, a.distance_to(near[0]) / a.distance_to(b)) - net.height_on(t, c.distance_to(near[1]) / c.distance_to(d)))
