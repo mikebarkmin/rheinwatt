@@ -3700,3 +3700,6 @@ msgstr "Haus zum Haus, Ratingen"
 
 msgid "Trinsenturm, Ratingen"
 msgstr "Trinsenturm, Ratingen"
+
+msgid "Obertor, Neuss"
+msgstr "Obertor, Neuss"

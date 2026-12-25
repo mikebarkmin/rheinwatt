@@ -13,6 +13,7 @@ class_name LandmarksOuter extends RefCounted
 ##   peter_paul       plan, eaves and ridge from the survey, roofs after the aerial photo, towers and front after photos. Spire height estimated.
 ##   haus_zum_haus    plans, eaves and ridges from the survey, stone, helmets, shutters and timber after photos. The ends towards the yard are plain.
 ##   trinsenturm      plan and heights from the survey, looks after photos; the timbered side estimated.
+##   obertor          plans, eaves and ridge from the survey, stone, niches and roofs after photos; the back of the museum estimated.
 ##   lank_water_tower place and height from the survey, legs and tank after photos; number of legs estimated.
 
 const SITES := {
@@ -21,6 +22,7 @@ const SITES := {
 	peter_paul = {at = [51.2976, 6.85017], base = 61.52, far = true, reach = 36.0, tall = 53.0},
 	haus_zum_haus = {at = [51.30379, 6.8465], base = 46.6, far = false, reach = 32.0, tall = 20.8},
 	trinsenturm = {at = [51.29821, 6.84743], base = 54.94, far = false, reach = 8.0, tall = 16.0},
+	obertor = {at = [51.19439, 6.69868], base = 36.3, far = false, reach = 59.0, tall = 32.3},
 	lank_water_tower = {at = [51.304039, 6.682191], base = 33.6, far = true, reach = 4.2, tall = 32.6},
 	suitbertus = {at = [51.300514, 6.733078], base = 32.44, far = true, reach = 37.0, tall = 30.4},
 	zollhaus = {at = [51.3016, 6.7336], base = 31.66, far = false, reach = 13.0, tall = 16.1},
@@ -40,6 +42,9 @@ const PLAN := {
 		between = [12.9, 7.1, 17.1, 6.6, 17.3, 10.3, 13.1, 10.7],
 		east = [16.1, -11.6, 17.1, 6.6, 12.9, 7.1, 12.1, -8.8, 2.7, -10.5, 3.8, -16.4, 13.0, -14.9, 13.5, -16.5, 15.8, -18.0, 18.1, -17.2, 19.1, -15.3, 18.7, -13.2, 17.2, -11.8]},
 	trinsenturm = {tower = [-1.1, -4.5, 3.4, -2.6, 0.7, 4.0, -3.8, 2.1], annex = [-1.1, -4.5, -0.3, -6.4, 3.0, -4.9, 2.2, -3.1]},
+	obertor = {
+		gate = [-15.0, -5.3, -11.8, -8.8, -10.7, -8.1, -8.4, -5.9, -6.0, -8.5, -7.1, -9.6, -4.2, -12.7, 3.4, -5.2, 5.1, -5.8, 7.2, -6.3, 9.3, -5.6, 10.7, -3.9, 11.2, -1.6, 10.4, 0.4, 8.8, 1.9, 6.9, 2.3, 3.7, 0.8, -0.2, 4.2, 0.8, 7.0, -0.0, 9.4, -1.9, 10.9, -4.6, 11.0, -6.6, 9.7, -7.6, 6.9, -6.3, 3.8],
+		museum = [-24.6, 15.6, -10.5, -0.6, -8.9, 1.1, -22.9, 17.1, -19.2, 20.4, -11.9, 27.1, -14.6, 30.2, -13.1, 31.5, -18.5, 37.7, -21.5, 35.0, -26.8, 41.1, -29.8, 38.5, -35.0, 44.5, -44.4, 36.2, -40.5, 31.6, -46.4, 26.4, -42.3, 21.6, -40.7, 23.0, -27.5, 7.8, -22.4, 12.3, -25.0, 15.3]},
 	lank_water_tower = {tower = [-2.5, 0.2, -1.8, -1.4, -0.1, -2.1, 1.5, -1.3, 2.1, 0.4, 1.4, 2.0, -0.4, 2.6, -1.9, 1.9]},
 }
 
@@ -752,6 +757,190 @@ static func _trinsenturm(k: Landmarks.Kit) -> void:
 	k.sign_(_v(c + o * 2.45 + d * 2.0, 0.0), o, 1.1, 2.1, Color("4c372e"), false, 0.1)
 	# the town wall goes on to both sides
 	for f: float in [-1.0, 1.0]: k.box(c + d * f * 5.4 + o * 0.6, d, 1.9, 0.4, -1.0, 3.0 if f > 0.0 else 4.2, rock.darkened(0.05))
+
+
+## A wall across the line `u` with an arched opening in it: two sides and what lies above the arch. at.call(u, v) gives the place.
+static func _pierced(k: Landmarks.Kit, at: Callable, u: float, v0: float, v1: float, o0: float, o1: float, spring: float, rise: float, y0: float, y1: float, out: Vector2, col: Color, pointed := false) -> void:
+	for e: Array in [[v0, o0], [o1, v1]]:
+		if absf(e[1] - e[0]) > 0.02: _face(k, _v(at.call(u, e[0]), y0), _v(at.call(u, e[1]), y0), _v(at.call(u, e[1]), y1), _v(at.call(u, e[0]), y1), _v(out, 0.0), col, false)
+	var arch := _arch(o0, o1, spring, rise, pointed)
+	for i in arch.size() - 1:
+		var a := arch[i]
+		var b := arch[i + 1]
+		_face(k, _v(at.call(u, a.x), a.y), _v(at.call(u, b.x), b.y), _v(at.call(u, b.x), y1), _v(at.call(u, a.x), y1), _v(out, 0.0), col, false)
+
+
+## Points of an arch from o0 to o1: x = place across, y = height.
+static func _arch(o0: float, o1: float, spring: float, rise: float, pointed := false) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 11:
+		var t := i / 5.0 - 1.0
+		pts.append(Vector2(lerpf(o0, o1, i / 10.0), spring + rise * ((1.0 - pow(absf(t), 1.6)) if pointed else sqrt(maxf(0.0, 1.0 - t * t)))))
+	return pts
+
+
+## The vault between two pierced walls.
+static func _vault(k: Landmarks.Kit, at: Callable, u0: float, u1: float, o0: float, o1: float, spring: float, rise: float, col: Color, pointed := false) -> void:
+	var arch := _arch(o0, o1, spring, rise, pointed)
+	for i in arch.size() - 1:
+		var a := arch[i]
+		var b := arch[i + 1]
+		var q := [_v(at.call(u0, a.x), a.y), _v(at.call(u0, b.x), b.y), _v(at.call(u1, b.x), b.y), _v(at.call(u1, a.x), a.y)]
+		if ((q[2] as Vector3) - q[0]).cross((q[1] as Vector3) - q[0]).y < 0.0: k.quad(q[0], q[1], q[2], q[3], col, false)
+		else: k.quad(q[3], q[2], q[1], q[0], col, false)
+
+
+## The Obertor in Neuss: a gatehouse one rides through, two round towers towards the field, a stair tower towards the town,
+## and over the tram street a bridge to the Clemens Sels Museum in red tiles and concrete.
+static func _obertor(k: Landmarks.Kit) -> void:
+	var tuff := Color("b39c78")
+	var dark := Color("4a4340")
+	var brick := Color("a8674a")
+	var pale := Color("d9cfbb")
+	var f := Vector2(0.6919, 0.722)                # out to the field
+	var p := Vector2(0.722, -0.6919)               # to the north-east
+	var at := func(u: float, v: float) -> Vector2: return f * u + p * v
+	var ring := func(a: Array) -> PackedVector2Array:
+		var r := PackedVector2Array()
+		for i in range(0, a.size(), 2): r.append(at.call(a[i], a[i + 1]))
+		if Geometry2D.is_polygon_clockwise(r) != Geometry2D.is_polygon_clockwise(Landmarks._rect(Vector2.ZERO, Vector2.RIGHT, 1.0, 1.0)): r.reverse()
+		return r
+	var s := {wall = tuff}
+	# the body on both sides of the passage, and over it
+	var sw: PackedVector2Array = ring.call([-12.0, -7.1, -1.6, -7.1, 2.9, -3.0, 2.9, -1.95, -10.0, -1.95, -10.0, -2.1, -12.0, -2.1])
+	var ne: PackedVector2Array = ring.call([-12.0, 1.5, -10.0, 1.5, -10.0, 1.25, 2.9, 1.25, 2.9, 2.1, -1.4, 5.95, -12.0, 5.95])
+	for r: PackedVector2Array in [sw, ne]: k.prism(r, -2.0, 20.3, s, NONE)
+	_pierced(k, at, 2.9, -1.95, 1.25, -1.95, 1.25, 2.6, 2.4, -0.2, 20.3, f, tuff, true)
+	_pierced(k, at, -10.0, -2.1, 1.5, -1.95, 1.25, 2.6, 2.4, -0.2, 16.6, -f, tuff.darkened(0.08))
+	_vault(k, at, -10.0, 2.9, -1.95, 1.25, 2.6, 2.3, tuff.darkened(0.2))
+	_pierced(k, at, -12.0, -2.1, 1.5, -2.1, 1.5, 14.0, 1.7, 14.0, 20.3, -f, tuff)
+	_vault(k, at, -12.0, -10.0, -2.1, 1.5, 14.0, 1.7, tuff.darkened(0.2))
+	# a lower arch before the passage, a window in the tall niche, a smaller niche beside it
+	_pierced(k, at, -11.2, -2.1, 1.5, -2.1, 1.5, 5.2, 1.3, 5.2, 7.4, -f, brick.darkened(0.1))
+	_vault(k, at, -11.2, -10.0, -2.1, 1.5, 5.2, 1.3, brick.darkened(0.25))
+	_face(k, _v(at.call(-11.2, -2.1), 7.4), _v(at.call(-11.2, 1.5), 7.4), _v(at.call(-10.0, 1.5), 7.9), _v(at.call(-10.0, -2.1), 7.9), _v(-f, 0.6), SLATE, false)
+	k.sign_(_v(at.call(-10.0, -0.3), 9.6), -f, 2.0, 2.6, pale, true, 0.06, false)
+	k.sign_(_v(at.call(-10.0, -0.3), 9.75), -f, 1.65, 2.3, PANE, true, 0.12, false)
+	k.sign_(_v(at.call(-12.0, 3.7), 7.6), -f, 1.7, 7.2, tuff.darkened(0.45), true, 0.05, false)
+	k.sign_(_v(at.call(-12.0, 3.7), 9.8), -f, 0.7, 1.5, PANE, false, 0.1, false)
+	# windows and slits under the eaves
+	var row := func(u0: float, v0: float, u1: float, v1: float, out: Vector2, n: int) -> void:
+		for i in n:
+			var t := (i + 0.5) / n
+			var q: Vector2 = at.call(lerpf(u0, u1, t), lerpf(v0, v1, t))
+			k.sign_(_v(q, 18.0), out, 1.1, 1.35, pale, false, 0.05, false)
+			k.sign_(_v(q, 18.15), out, 0.8, 1.05, PANE, false, 0.1, false)
+	row.call(-12.0, -6.6, -12.0, 5.5, -f, 4)
+	row.call(-11.5, -7.1, -2.4, -7.1, -p, 4)
+	row.call(-11.5, 5.95, -2.4, 5.95, p, 4)
+	for v: float in [-7.1, 5.95]:
+		var o := p * signf(v)
+		k.box(at.call(-6.8, v) as Vector2, f, 5.2, 0.12, 17.1, 17.4, pale.darkened(0.15), false)
+		for u: float in [-9.4, -5.6]:
+			k.sign_(_v(at.call(u, v), 13.6), o, 1.1, 1.5, pale, false, 0.05, false)
+			k.sign_(_v(at.call(u, v), 13.75), o, 0.8, 1.2, PANE, false, 0.1, false)
+	if k.fine:
+		Landmarks._stones(k, sw, 0.3, 16.5, tuff, 0.22, 51)
+		Landmarks._stones(k, ne, 0.3, 16.5, tuff, 0.22, 52)
+	# towards the field: a jutting bay on corbels, a saint in a niche
+	k.box(at.call(3.0, -0.45) as Vector2, p, 2.0, 0.55, 16.4, 20.2, tuff.darkened(0.04))
+	for i in 5: k.box(at.call(3.15, -2.1 + i * 0.83) as Vector2, p, 0.14, 0.35, 15.6, 16.4, dark, false)
+	for v: float in [-1.35, 0.45]: k.sign_(_v(at.call(3.55, v), 17.8), f, 0.75, 1.2, PANE, false, 0.08, false)
+	k.sign_(_v(at.call(2.9, -0.35), 6.4), f, 0.9, 1.7, pale, true, 0.06, false)
+	k.sign_(_v(at.call(2.9, -0.35), 6.5), f, 0.35, 1.2, Color("8d8578"), true, 0.12, false)
+	k.sign_(_v(at.call(2.9, -0.35), 10.8), f, 1.0, 1.5, PANE, false, 0.08, false)
+	# the great roof
+	var eave := [[-12.35, -7.5, -6.5], [-1.6, -7.5, -1.5], [3.35, -3.1, -1.5], [3.35, 2.2, -1.5], [-1.4, 6.35, -1.5], [-12.35, 6.35, -6.5]]
+	var low := PackedVector3Array()
+	var mid := PackedVector3Array()
+	var top := PackedVector3Array()
+	for e: Array in eave:
+		var a: Vector2 = at.call(e[0], e[1])
+		var b: Vector2 = at.call(e[2], -0.6)
+		low.append(_v(a, 20.2))
+		mid.append(_v(a.lerp(b, 0.2), 21.7))
+		top.append(_v(b, 30.9))
+	for i in 6:
+		var j := (i + 1) % 6
+		var o3 := (low[i] + low[j]) / 2.0 - _v(at.call(-4.0, -0.6), 20.2)
+		var o := Vector2(o3.x, o3.z).normalized()
+		_face(k, low[i], low[j], mid[j], mid[i], _v(o, 0.5), SLATE)
+		_face(k, mid[i], mid[j], top[j], top[i], _v(o, 0.5), SLATE)
+	k.flat_down(ring.call([-12.35, -7.5, -1.6, -7.5, 3.35, -3.1, 3.35, 2.2, -1.4, 6.35, -12.35, 6.35]) as PackedVector2Array, 20.2, SLATE)
+	for u: float in [-6.5, -1.5]:
+		k.bar(_v(at.call(u, -0.6), 30.7), _v(at.call(u, -0.6), 32.3), 0.09, 0.09, DARK, false)
+		k.turned(at.call(u, -0.6) as Vector2, [[0.05, 31.3], [0.24, 31.5, Color("5f8f7a")], [0.05, 31.75, Color("5f8f7a")]], 8)
+	# the stair tower in brick
+	var stair: PackedVector2Array = ring.call([-14.2, -7.14, -12.0, -7.14, -12.0, -2.2, -14.2, -2.2])
+	k.prism(stair, -2.0, 15.6, {wall = brick}, NONE)
+	var cap: PackedVector2Array = ring.call([-14.6, -7.5, -11.9, -7.5, -11.9, -1.85, -14.6, -1.85])
+	k.flat_down(cap, 15.6, SLATE)
+	k.peak(cap, 15.6, _v(at.call(-12.1, -4.7), 18.1), SLATE)
+	k.sign_(_v(at.call(-14.2, -4.7), 12.2), -f, 1.5, 2.2, pale, false, 0.05, false)
+	k.sign_(_v(at.call(-14.2, -4.7), 12.35), -f, 1.15, 1.9, PANE, false, 0.1, false)
+	for w: Array in [[-6.1, 10.2], [-3.3, 9.6], [-6.2, 5.6], [-3.2, 5.2], [-6.1, 2.6]]:
+		k.sign_(_v(at.call(-14.2, w[0]), w[1]), -f, 0.75, 1.15, pale, false, 0.05, false)
+		k.sign_(_v(at.call(-14.2, w[0]), w[1] + 0.18), -f, 0.4, 0.8, PANE, false, 0.1, false)
+	k.sign_(_v(at.call(-14.2, -3.4), 0.1), -f, 1.5, 2.6, pale, false, 0.05, false)
+	k.sign_(_v(at.call(-14.2, -3.4), 0.1), -f, 1.05, 2.2, Color("f2efe6"), false, 0.1, false)
+	Landmarks._stones(k, stair, 0.3, 15.0, brick, 0.35, 53)
+	# the two towers: rows of dark basalt in light mortar
+	for t: Array in [[at.call(2.5, -7.25), 4.25], [at.call(3.45, 6.4), 4.3]]:
+		var c: Vector2 = t[0]
+		var r: float = t[1]
+		k.turned(c, [[r + 0.15, -2.0], [r, 1.0, tuff], [r, 17.0, tuff], [r + 0.3, 17.6, tuff.darkened(0.1)], [r + 0.3, 18.6, tuff], [r - 0.15, 18.6, tuff]], 24)
+		for i in 14:
+			var o := Vector2.from_angle(i * TAU / 14.0)
+			k.box(c + o * (r + 0.08), Vector2(-o.y, o.x), 0.58, 0.22, 18.5, 19.5, tuff, false)
+		k.turned(c, [[r - 0.45, 18.3], [r - 1.4, 20.2, SLATE], [0.1, 27.0, SLATE]], 16)
+		k.bar(_v(c, 26.8), _v(c, 28.3), 0.08, 0.08, DARK, false)
+		k.turned(c, [[0.05, 27.2], [0.2, 27.4, Color("5f8f7a")], [0.05, 27.6, Color("5f8f7a")]], 8)
+		if not k.fine: continue
+		for y in 24:
+			for i in 24:
+				if (i * 7 + y * 5) % 11 == 0: continue
+				var o := Vector2.from_angle((i + 0.5 + (y % 2) * 0.5) * TAU / 24.0)
+				k.sign_(_v(c + o * (r - 0.02), 0.4 + y * 0.62), o, 0.72 + (i * 3 + y) % 4 * 0.08, 0.34, dark.lightened(((i * 5 + y * 3) % 5) * 0.03), false, 0.04, false)
+		for i in 18: k.sign_(_v(c + Vector2.from_angle(i * TAU / 18.0) * (r + 0.02), 16.2), Vector2.from_angle(i * TAU / 18.0), 0.85, 1.0, tuff.darkened(0.35), true, 0.05, false)
+		for i in 3:
+			var o := f.rotated((i - 1) * 0.85)
+			for y: float in [5.4, 11.6]:
+				k.sign_(_v(c + o * (r - 0.02), y), o, 1.05, 1.6, pale, false, 0.1, false)
+				k.sign_(_v(c + o * (r - 0.02), y + 0.15), o, 0.75, 1.3, PANE, false, 0.15, false)
+	# the bridge over the tram street
+	var m := Vector2(0.657, -0.754)                # from the museum towards the gate
+	var n := Vector2(0.754, 0.657)
+	var mu := func(a: float, b: float) -> Vector2: return m * a + n * b
+	var white := Color("d6d3c9")
+	k.box(mu.call(-17.6, -7.55) as Vector2, m, 11.0, 1.1, 9.7, 11.3, white)
+	k.box(mu.call(-17.6, -7.55) as Vector2, m, 11.0, 0.95, 11.3, 12.2, PANE, false)
+	for i in 9: k.box(mu.call(-27.4 + i * 2.45, -7.55) as Vector2, m, 0.95, 1.25, 12.1, 12.75, white, k.fine)
+	for a: float in [-24.5, -17.6, -10.7]: k.box(mu.call(a, -7.55) as Vector2, m, 0.3, 1.05, 9.1, 9.7, white, false)
+	# the museum: red tiles, and bands of concrete with the windows under them
+	var red := Color("a34a3c")
+	for b: Array in [[-48.6, -28.2, -15.6, 6.8, 12.0], [-40.5, -28.25, -1.0, 8.8, 13.7], [-37.4, -28.6, -9.0, -1.0, 14.4], [-40.6, -32.4, 6.8, 10.8, 12.3], [-56.6, -48.6, -9.7, 2.8, 3.4], [-50.4, -44.1, -17.6, -9.8, 4.5], [-28.2, -24.0, -15.6, -8.85, 7.8]]:
+		var mid2: Vector2 = mu.call((b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0)
+		var la := (float(b[1]) - float(b[0])) / 2.0
+		var lb := (float(b[3]) - float(b[2])) / 2.0
+		var y: float = b[4]
+		k.box(mid2, m, la, lb, -2.0, y, red)
+		k.box(mid2, m, la - 0.25, lb - 0.25, y, y + 0.75, PANE, false)
+		k.box(mid2, m, la + 0.12, lb + 0.12, y + 0.7, y + 1.4, white)
+		if not k.fine: continue
+		for side: Array in [[m, la, lb], [n, lb, la]]:
+			var o: Vector2 = side[0]
+			var x := Vector2(-o.y, o.x)
+			var many := maxi(2, int(float(side[2]) * 2.0 / 2.6))
+			for e: float in [-1.0, 1.0]:
+				for i in many + 1: k.box(mid2 + o * e * float(side[1]) + x * (float(i) / many * 2.0 - 1.0) * (float(side[2]) - 0.15), x, 0.14, 0.3, y - 0.35, y + 0.75, white, false)
+	# glass between concrete pillars on the ground floor, where the entrance is
+	for w: Array in [[mu.call(-28.2, 3.9), m, 4.6], [mu.call(-34.5, 8.8), n, 1.9], [mu.call(-36.5, 10.8), n, 3.9]]:
+		var o: Vector2 = w[1]
+		var x := Vector2(-o.y, o.x)
+		var half: float = w[2]
+		k.sign_(_v(w[0], 0.0), o, half * 2.0, 3.5, PANE, false, 0.06, false)
+		k.box((w[0] as Vector2) + o * 0.2, x, half, 0.25, 3.5, 3.95, white, false)
+		for i in int(half) + 1: k.box((w[0] as Vector2) + o * 0.2 + x * (float(i) / int(half) * 2.0 - 1.0) * (half - 0.15), x, 0.17, 0.28, -1.0, 3.5, white, false)
 
 
 ## A pillar against a wall, with a step and a slanted top.
