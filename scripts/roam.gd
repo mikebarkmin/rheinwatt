@@ -238,13 +238,15 @@ func _options(n: int, from: int) -> Array:
 			break
 	var ends := {}                 # last step -> option
 	var todo := [[[n], 0.0, from]]
+	var least := {}                # a piece of street -> the shortest way that has led through it: only a shorter one looks further
 	var spent := 0
-	while not todo.is_empty() and spent < 400:
+	while spent < todo.size() and spent < 400:
+		var now: Array = todo[spent]
 		spent += 1
-		var now: Array = todo.pop_back()
 		var at: int = now[0][-1]
 		var before: int = now[0][-2] if now[0].size() > 1 else from
 		var out := 0
+		if now.size() > 3 and least[now[3]] < now[1]: continue        # overtaken
 		for e in range(net.first[at], net.first[at + 1]):
 			var m := net.to[e]
 			if m == before or m == from or now[0].has(m):
@@ -252,11 +254,14 @@ func _options(n: int, from: int) -> Array:
 			out += 1
 			var far: float = now[1] + net.flat(at).distance_to(net.flat(m))
 			if far < 45.0:
-				todo.append([now[0] + [m], far, at])
+				if least.get(e, INF) <= far: continue
+				least[e] = far
+				todo.append([now[0] + [m], far, at, e])
 			else:
-				_note(ends, now[0] + [m], far, here, dir, net.eseg[e])
+				_note(ends, now[0] + [m], far, net.eseg[e])
 		if out == 0 and now[0].size() > 1:
-			_note(ends, now[0], now[1], here, dir, _edge(before, at))
+			_note(ends, now[0], now[1], _edge(before, at))
+	for o: Dictionary in ends.values(): _describe(o, here, dir)
 	var all: Array = ends.values()
 	var ahead := all.filter(func(o): return absf(o.angle) < 150.0)
 	if not ahead.is_empty():
@@ -274,17 +279,24 @@ func _options(n: int, from: int) -> Array:
 	if keep.is_empty():            # a tangle of tiny loops: just take any exit
 		for e in range(net.first[n], net.first[n + 1]):
 			if net.to[e] != from:
-				_note(ends, [n, net.to[e]], 1.0, here, dir, net.eseg[e])
+				_note(ends, [n, net.to[e]], 1.0, net.eseg[e])
+				_describe(ends.values()[0], here, dir)
 				return ends.values()
 	keep = keep.slice(0, 5)
 	keep.sort_custom(func(a, b): return a.angle < b.angle)
 	return keep
 
 
-func _note(ends: Dictionary, path: Array, far: float, here: Vector2, dir: Vector2, seg: int) -> void:
+func _note(ends: Dictionary, path: Array, far: float, seg: int) -> void:
 	var key := Vector2i(path[-2], path[-1])
-	if ends.has(key) and ends[key].far <= far:
-		return
+	if not ends.has(key) or ends[key].far > far: ends[key] = {path = path, far = far, seg = seg}
+
+
+## What the rider is told about an exit.
+func _describe(o: Dictionary, here: Vector2, dir: Vector2) -> void:
+	var path: Array = o.path
+	var far: float = o.far
+	var seg: int = o.seg
 	# measured 45 m out, not at the far end of a long segment
 	var last := net.flat(path[-1])
 	var before := net.flat(path[-2])
@@ -294,7 +306,8 @@ func _note(ends: Dictionary, path: Array, far: float, here: Vector2, dir: Vector
 	# The access from Am Hochofen to the Rhine embankment is unnamed.
 	if name_out == "" and last.distance_to(Streets.project(51.2273089, 6.7201144)) < 2.0:
 		name_out = "Rheinufer"
-	ends[key] = {nodes = path.slice(1), far = far, angle = rad_to_deg(dir.angle_to(end)), name = name_out, seg = seg, dead_end = net.is_dead_end(path[-2], path[-1]), small = net.rank(net.sway[seg]) < 45, returning = returning}
+	o.erase("path")
+	o.merge({nodes = path.slice(1), angle = rad_to_deg(dir.angle_to(end)), name = name_out, dead_end = net.is_dead_end(path[-2], path[-1]), small = net.rank(net.sway[seg]) < 45, returning = returning})
 
 
 ## Which way counts as "keep going".

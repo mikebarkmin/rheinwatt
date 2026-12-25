@@ -238,6 +238,10 @@ func _move(id: String, n: Node3D, dt: float, route: Route, d: float, life: Life)
 				var go := smoothstep(0.12, 0.88, t if t < 1.0 else 2.0 - t)
 				c.position = Vector3(lerpf(-4.1, 4.1, go), 0.68 + (0.05 * absf(sin(_clock * 7.0 + i)) if go == 0.0 or go == 1.0 else 0.0), (i - 1) * 2.2)
 				c.rotation = Vector3(0, 0, -go * TAU * 2.0)
+				var p := n.transform * Vector3(c.position.x, 0, c.position.z)         # the square is not level
+				var on := Vector2(p.x, p.z)
+				var low: float = height.call(on)
+				if low > -1000.0: c.position.y += Things.stand(Streets.shared(), on, low) - n.position.y
 		"duck":
 			var at := _river(life, _spot(id), 60.0 * sin(_clock * 0.02), 88.0)
 			n.position = at[0] + Vector3(0, 0.18 * sin(_clock * 0.9) - 0.3, 0)
