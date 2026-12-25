@@ -65,7 +65,6 @@ Streets are corrected in `city/map/streets.bin`, without any of the original dat
     python3 tools/edit_streets.py clean                   # takes out pieces of a few centimetres, after larger corrections
     python3 tools/mend_streets.py land                    # paths that cut into a hillside or run on a dam go back onto the land
     python3 tools/mend_streets.py even                    # pavements, cycle lanes and markings that break off for some metres go through
-    python3 tools/mend_streets.py ease                    # rounds sharp edges in the height of a street
     python3 tools/mend_streets.py slope 51.2095 6.6901 - 51.2101 6.6902 46.6    # new heights from place to place, for bridges; - keeps one
     python3 tools/mend_streets.py passage 51.1938 6.8216 8                      # a street leads through a house, which gets a gate
     python3 tools/mend_houses.py show 51.2084 6.8528      # buildings around a place; drop NUMBER takes one out, hidden all that stand inside others

@@ -3,7 +3,6 @@
     python3 tools/mend_streets.py land       # paths that cut metres deep into a hillside, or run on a dam that nobody built, go back onto the land
     python3 tools/mend_streets.py room FILE  # at the places in FILE (a line "LAT LON" each) streets give way to the houses, or become narrower there; needs shapely and zstandard too
     python3 tools/mend_streets.py even       # pavements, cycle lanes, middle lines and paving that break off for some metres go through; needs shapely too
-    python3 tools/mend_streets.py ease       # sharp edges in the height of a street become round
     python3 tools/mend_streets.py passage LAT LON [METRES]      # the street there leads through a house, which gets a gate
     python3 tools/mend_streets.py slope LAT LON HEIGHT LAT LON HEIGHT ...   # new heights for a street, even from place to place; - keeps the height there
 
@@ -236,59 +235,6 @@ def even(head, s):
     print("breaks closed:", dict(count)); return {**s, **fields}
 
 
-EASY = .055                                        # change of the gradient from 4 m before to 4 m after
-
-def ease(head, s):
-    """Rounds what the map draws as a sharp edge in the height of a street: more points there, and heights that lead over it evenly."""
-    use = lambda s: (s["sride"] > 0) & (s["kind"][s["sway"]] < RAIL)
-    def chains(s, P):
-        i = np.flatnonzero(use(s)); a, b = s["sa"][i], s["sb"][i]; long = np.maximum(np.hypot(*(P[a] - P[b])[:, [0, 2]].T), .05); near = [[] for _ in range(len(P))]
-        for k, x, y, l in zip(i.tolist(), a.tolist(), b.tolist(), long.tolist()): near[x].append((y, l, k)); near[y].append((x, l, k))
-        return near
-    def ahead(near, P, n, m, l, far=4.):           # height so far along, straight on
-        prev, d = n, 0.
-        while d + l < far and len(near[m]) > 1:
-            d += l; u = P[m] - P[prev]; prev, (m, l, _) = m, max((e for e in near[m] if e[0] != prev), key=lambda e: ((P[e[0]] - P[m]) @ (u * (1, 0, 1))) / e[1], default=(m, 1, 0))
-            if m == prev: break
-        t = min((far - d) / l, 1.); return P[prev, 1] + (P[m, 1] - P[prev, 1]) * t, min(d + l, far)
-    def edge(near, P, n):                          # the largest change of the gradient straight over a point
-        e = near[n]; best = 0.
-        for i in range(len(e)):
-            for j in range(i + 1, len(e)):
-                u, v = P[e[i][0]] - P[n], P[e[j][0]] - P[n]
-                if (u[0] * v[0] + u[2] * v[2]) / e[i][1] / e[j][1] > -.5: continue
-                (y, d), (z, f) = ahead(near, P, n, *e[i][:2]), ahead(near, P, n, *e[j][:2]); x = (y - P[n, 1]) / d + (z - P[n, 1]) / f
-                if abs(x) > abs(best): best = x
-        return best
-    P = s["nodes"].reshape(-1, 3).astype(float); near = chains(s, P); on = [n for n in range(len(P)) if len(near[n]) > 1]
-    bad = [n for n in on if abs(edge(near, P, n)) > EASY]; print(len(bad), "edges"); split = defaultdict(list)
-    long = np.hypot(*(P[s["sa"]] - P[s["sb"]])[:, [0, 2]].T)
-    for n in bad:                                  # points 3 and 6 m from it
-        for m, l, k in near[n]:
-            for d in (2.5, 5., 8.):
-                if d < l - 1.5: split[k].append((d / long[k] if s["sa"][k] == n else 1 - d / long[k], None))
-    for k, c in split.items():
-        c.sort(); split[k] = [x for q, x in enumerate(c) if q == 0 or (x[0] - c[q - 1][0]) * long[k] > 1.2]
-    s = with_points(head, s, P, split); P = s["nodes"].reshape(-1, 3).astype(float); near = chains(s, P); K = s["kind"][s["sway"]]; was = P[:, 1].copy()
-    held = np.zeros(len(P), bool); F = s["flags"][s["sway"]] & (BRIDGE | TUNNEL) > 0
-    for n in range(len(P)):
-        if len(near[n]) > 2 and any(K[k] < 13 for _, _, k in near[n]): held[n] = True        # junctions of streets stay, side streets lie level there
-    held[s["sa"][F]] = held[s["sb"][F]] = True
-    active = list(spread(bad, [[e[:2] for e in x] for x in near], 14)); most = np.where(np.isin(np.arange(len(P)), active), .5, 0)
-    for turn in range(60):
-        edges = {n: edge(near, P, n) for n in active if len(near[n]) > 1}; bad = [n for n, x in edges.items() if abs(x) > EASY]
-        if turn % 10 == 0: print(" ", turn, len(bad), "edges of more than %.3f, worst %.3f" % (EASY, max(map(abs, edges.values()))))
-        if not bad: break
-        new = P[:, 1].copy()
-        for n in {m for n in bad for m in [n] + [e[0] for e in near[n]]}:
-            if held[n] or len(near[n]) < 2: continue
-            w = [1 / e[1] for e in near[n]]; new[n] = P[n, 1] + .5 * (sum(x * P[e[0], 1] for x, e in zip(w, near[n])) / sum(w) - P[n, 1])
-        P[:, 1] = np.clip(new, was - most, was + most)
-    moved = np.flatnonzero(np.abs(P[:, 1] - was) > .02); print(len(moved), "points moved, at most %.2f m" % np.abs(P[:, 1] - was).max())
-    beside = np.zeros(len(P), bool); beside[list(spread(moved, [[e[:2] for e in x] for x in near], 14))] = True
-    return level(head, {**s, "nodes": P.astype("f4")}, P, beside)          # side streets still meet the others at their height
-
-
 def passage(head, s, lat, lon, far="6"):
     """The pieces within `far` metres (cut there) lead through the houses, which open a gate for them."""
     P = s["nodes"].reshape(-1, 3).astype(float); A, B, W = s["sa"], s["sb"], s["sway"]; p = place(lat, lon); far = float(far)
@@ -320,10 +266,10 @@ def slope(head, s, *at):
 
 def main(what, *rest):
     path = rest[-1] if rest and rest[-1].endswith(".bin") else FILE; head, s = read(path)
-    s = {"land": lay, "room": room, "passage": passage, "slope": slope, "even": even, "ease": ease}[what](head, s, *(x for x in rest if x != path))
+    s = {"land": lay, "room": room, "passage": passage, "slope": slope, "even": even}[what](head, s, *(x for x in rest if x != path))
     write(path, head, s)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage", "slope", "even", "ease"): sys.exit(__doc__)
+    if len(sys.argv) < 2 or sys.argv[1] not in ("land", "room", "passage", "slope", "even"): sys.exit(__doc__)
     main(*sys.argv[1:])
