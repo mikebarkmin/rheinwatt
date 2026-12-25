@@ -252,6 +252,21 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 				c *= 1.0 + (hash(floor(b)) - 0.5) * 0.14 * (1.0 - smoothstep(0.05, 0.2, w.y));
 			}
 		}
+		float order = fract(seed * 9.1);
+		if (front && !timber && fl > 0.5) {
+			if (brick && order < 0.55) c = mix(c, trim, 0.85 * max(line(p.y - lo + 0.02, 0.075, w.y), line(p.y - mix(lo, hi, 0.68), 0.075, w.y)));     // bands of pale stone
+			else if (!brick && !ashlar && order < 0.4 && n > 2.5 && pitch * 0.5 - hw > 0.5) {      // pilasters
+				float px = abs(abs(p.x) - pitch * 0.5);
+				float post = 1.0 - smoothstep(0.15 - w.x, 0.15 + w.x, px);
+				c = mix(c, trim, 0.9 * post);
+				c *= 1.0 - 0.3 * line(px - 0.16, 0.018, w.x);
+			}
+		}
+		if (front && wall.x > 6.0 && order > 0.6 && fl > 0.5) {      // corner stones
+			float wide_q = 0.34 + 0.2 * mod(floor(uv.y / 0.5), 2.0);
+			float from_edge = min(uv.x, wall.x - uv.x);
+			c = mix(c, trim * (1.0 - 0.2 * every(uv.y, 0.5, 0.02, w.y)), 0.9 * (1.0 - smoothstep(wide_q - w.x, wide_q + w.x, from_edge)));
+		}
 		c = mix(c, trim, 0.8 * line(uv.y - fl * sh - 0.12, 0.09, w.y) * step(0.5, fl) * float(front));
 	} else if (style == 25) {                              // courses of darker brick from window to window
 		c *= 1.0 - 0.22 * box(vec2(0.0, p.y), vec2(-1.0, lo - 0.3), vec2(1.0, lo - 0.08), w);
@@ -290,13 +305,20 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 		float k = floor(uv.x / bw);
 		vec2 q = vec2(uv.x - (k + 0.5) * bw, uv.y);
 		bool entry = k == floor(seed * bays);
-		vec3 dark = mix(vec3(0.16, 0.17, 0.20), vec3(0.34, 0.24, 0.18), step(0.6, seed));
+		float taste = fract(seed * 5.7);
+		vec3 dark = taste < 0.3 ? vec3(0.16, 0.17, 0.20) : (taste < 0.45 ? vec3(0.34, 0.24, 0.18) : (taste < 0.6 ? vec3(0.14, 0.28, 0.23) : (taste < 0.72 ? vec3(0.37, 0.13, 0.15) : (taste < 0.86 ? vec3(0.14, 0.21, 0.36) : vec3(0.80, 0.79, 0.76)))));
 		float shop = box(q, vec2(-bw * 0.5 + 0.22, -1.0), vec2(bw * 0.5 - 0.22, 2.75), w);
 		c = mix(c, dark, shop);
 		float pane = box(q, vec2(-bw * 0.5 + 0.32, 0.45), vec2(bw * 0.5 - 0.32, 2.62), w);
 		vec3 inside = mix(vec3(0.95, 0.80, 0.55), vec3(0.30, 0.40, 0.52), smoothstep(0.5, 1.7, q.y + 0.35 * hash(vec2(floor(q.x / 0.42), k + 3.0))));
 		inside = mix(inside, SHINE, 0.8 * box(q + vec2(q.y * 0.5, 0.0), vec2(0.25, 0.4), vec2(0.8, 2.7), w));
 		if (lamps > 0.0) inside = lit_up(inside, fract(seed * 7.7 + 0.13), 0.8);
+		// what is for sale stands behind the glass
+		float gx = floor(q.x / 0.36);
+		float ware = hash(vec2(gx, k + 11.0 + seed * 40.0));
+		float goods = box(vec2(q.x - (gx + 0.5) * 0.36, q.y), vec2(-0.15, 0.45), vec2(0.15, 0.62 + 0.5 * ware * ware), w) * step(0.2, ware) * (1.0 - smoothstep(0.08, 0.2, w.x));
+		vec3 colour_g = 0.58 + 0.27 * cos(6.283 * (fract(ware * 7.3) + vec3(0.0, 0.33, 0.67)));
+		inside = lamps > 0.0 ? mix(inside, inside * 0.55, goods) : mix(inside, colour_g, goods * 0.75);
 		if (entry) {
 			float door = box(q, vec2(-0.55, 0.08), vec2(0.55, 2.3), w);
 			c = mix(c, inside, pane * (1.0 - box(q, vec2(-0.66, -1.0), vec2(0.66, 2.62), w)));
@@ -375,8 +397,48 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 		}
 		c = mix(c, d, leaf);
 		there = false;
+		if (!wide_door || style == 11) {                       // lamp, bells and the blue plate with the number
+			float room = pitch * 0.5 - dw - 0.14;
+			if (room > 0.24) {
+				float side = dw + 0.14 + min(room * 0.5, 0.25);
+				c = mix(c, vec3(0.72, 0.74, 0.76), box(p, vec2(side - 0.07, 1.25), vec2(side + 0.07, 1.55), w));
+				c = mix(c, vec3(0.10, 0.22, 0.52), box(p, vec2(-side - 0.12, 1.72), vec2(-side + 0.12, 1.92), w));
+				c = mix(c, vec3(0.95), box(p, vec2(-side - 0.05, 1.77), vec2(-side + 0.05, 1.87), w));
+				if (fract(seed * 5.3) < 0.7) {
+					float globe = length(p - vec2(side, 2.05));
+					vec3 shine_l = lamps > 0.0 ? vec3(2.95, 2.75, 2.35) : vec3(0.96, 0.95, 0.90);
+					c = mix(c, vec3(0.16, 0.17, 0.20), 1.0 - smoothstep(0.14 - w.x, 0.14 + w.x, globe));
+					c = mix(c, shine_l, 1.0 - smoothstep(0.11 - w.x, 0.11 + w.x, globe));
+				}
+			}
+		}
 	}
 
+	if (style == 12 && mod(info.z, 2.0) > 0.5 && col == door_at && n > 2.5 && uv.y > 2.45) {     // the stairs: windows half a storey higher, or glass bricks
+		float upper = wall.y - 0.45;
+		there = false;
+		if (fract(seed * 6.3) < 0.35 && wall.y > 5.0) {
+			float strip = box(vec2(p.x, uv.y), vec2(-0.5, 2.75), vec2(0.5, upper), w);
+			vec3 bricks_g = mix(vec3(0.58, 0.71, 0.74), vec3(0.80, 0.88, 0.88), hash(floor(vec2(p.x + 0.5, uv.y) / 0.2) + seed));
+			if (lamps > 0.0) bricks_g = lit_up(bricks_g, fract(seed * 3.1 + 0.4), 0.5) * 0.8;
+			bricks_g = mix(bricks_g, bricks_g * 0.72, max(every(p.x + 0.5, 0.2, 0.014, w.x), every(uv.y, 0.2, 0.014, w.y)));
+			c = mix(c, vec3(0.92), box(vec2(p.x, uv.y), vec2(-0.58, 2.67), vec2(0.58, upper + 0.08), w));
+			c = mix(c, bricks_g, strip);
+			fill = 0.35;
+		} else {
+			float half_up = floor((uv.y - sh * 0.5) / sh);
+			vec2 q = vec2(p.x, uv.y - (half_up + 0.5) * sh);
+			if ((half_up + 0.5) * sh + 2.1 < wall.y) {
+				float luck_s = hash(vec2(half_up, seed * 71.0));
+				vec3 pane_s = glass(q - vec2(0.0, 0.8), w, luck_s);
+				if (lamps > 0.0) pane_s = lit_up(pane_s, luck_s, 0.35);
+				pane_s = mix(pane_s, vec3(0.94), 1.0 - box(q, vec2(-0.37, 1.03), vec2(0.37, 1.87), w));
+				c = mix(c, vec3(0.94), box(q, vec2(-0.52, 0.88), vec2(0.52, 2.02), w));
+				c = mix(c, pane_s, box(q, vec2(-0.42, 0.98), vec2(0.42, 1.92), w));
+				fill = 0.12;
+			}
+		}
+	}
 	if (there) {
 		fill = clamp(2.0 * hw * (hi - lo) / (pitch * (style == 17 || style == 18 ? max(wall.y, 1.0) : sh)), 0.0, 0.9);
 		float outer = rim > 0.0 ? hole(p, hw + rim, lo - rim, hi + rim, arch, w) : 0.0;
@@ -418,6 +480,7 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 			float deck = box(vec2(p.x, up), vec2(-hw - 0.26, 0.04), vec2(hw + 0.26, 0.18), w);
 			if (fl > 0.5 && fl < 2.5 && seed > 0.45) deck = max(deck, box(vec2(p.x, up), vec2(-hw - 0.2, 0.1), vec2(hw + 0.2, 0.18 + 0.32 * max(0.0, 1.0 - abs(p.x) / (hw + 0.2))), w));
 			if (front && !timber && arch == 0) c = mix(c, trim * 1.04, deck);
+			else if (arch == 1) c = mix(c, trim * 1.04, box(vec2(p.x, up), vec2(-0.12 - 0.12 * clamp(up + 0.2, 0.0, 0.5), -0.2), vec2(0.12 + 0.12 * clamp(up + 0.2, 0.0, 0.5), 0.16), w));
 			c = mix(c, paint * 0.62, line(up - 0.02, 0.022, w.y) * step(abs(p.x), hw + 0.26) * float(front && arch == 0));
 		}
 		if (style != 14 && style != 15 && style != 13 && style != 18) {
@@ -428,6 +491,11 @@ vec3 facade(vec3 c, vec2 uv, vec2 w, int style) {
 			float rail = box(p, vec2(-hw, 0.1), vec2(hw, 1.05), w);
 			c = mix(c, vec3(0.30, 0.33, 0.37), rail * max(0.25, max(every(p.x, 0.16, 0.018, w.x), line(p.y - 1.0, 0.04, w.y))));
 		}
+	}
+	if (front && wall.x > 6.0 && wall.y > 5.0 && (style == 10 || style == 11 || style == 12 || style == 25)) {     // the pipe from the gutter
+		float at_pipe = (seed < 0.5 ? uv.x : wall.x - uv.x) - 0.2;
+		vec3 zinc = style == 11 && fract(seed * 4.1) < 0.3 ? vec3(0.42, 0.60, 0.53) : vec3(0.60, 0.63, 0.65);
+		c = mix(c, zinc * (0.72 + 0.28 * smoothstep(-0.05, 0.03, at_pipe)) * (1.0 - 0.35 * every(uv.y, 2.1, 0.04, w.y)), line(at_pipe, 0.055, w.x));
 	}
 	if (style == 24) c = mix(c, trim, 0.7 * box(vec2(0.0, uv.y), vec2(-1.0, wall.y - 0.7), vec2(1.0, wall.y), w));
 	if (style == 16 || style == 14) c = mix(c, plain * 0.86, 0.6 * line(wall.y - uv.y - 0.5, 0.05, w.y));
@@ -483,9 +551,18 @@ vec3 old_wall(vec3 c, vec2 uv, vec2 w) {
 
 // One window that fills its wall, for dormers.
 vec3 pane(vec3 c, vec2 uv, vec2 w) {
-	float open = box(uv, vec2(0.2, 0.22), size - vec2(0.2, 0.2), w);
+	float edge = size.x < 1.0 ? 0.09 : 0.2;             // a window in the slope of the roof has a thin frame
+	float open = box(uv, vec2(edge, edge + 0.02), size - vec2(edge), w);
 	vec3 g = glass(uv - vec2(size.x * 0.4, 0.2), w, 0.6);
-	g = mix(g, vec3(0.95), max(line(uv.x - size.x * 0.5, 0.04, w.x), line(uv.y - size.y * 0.66, 0.04, w.y)));
+	if (lamps > 0.0) {                                  // the same luck for the whole pane: that of its corner
+		vec3 along = normalize(cross(face, vec3(0.0, 1.0, 0.0)));
+		vec3 corner = at - along * uv.x - normalize(vec3(0.0, 1.0, 0.0) - face * face.y) * uv.y;
+		g = lit_up(g, hash(floor(corner.xz * 4.0 + 0.5)), 0.3);
+	}
+	float bar = 0.0;
+	if (size.x > 2.2) bar = max(line(uv.x - size.x * 0.5, 0.07, w.x), line(abs(uv.x - size.x * 0.5) - size.x * 0.25, 0.03, w.x));
+	else if (size.x > 1.0) bar = max(line(uv.x - size.x * 0.5, 0.04, w.x), line(uv.y - size.y * 0.66, 0.04, w.y));
+	g = mix(g, vec3(0.95), bar);
 	return mix(mix(c, g, open), mix(c, GLASS, 0.45), smoothstep(0.2, 0.7, max(w.x, w.y)));
 }
 

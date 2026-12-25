@@ -1284,7 +1284,7 @@ static func _roof(m: Mesher, h: House) -> void:
 		m.i.append_array([s, s + 2, s + 1])
 	if r.is_empty() or not h.near:
 		return
-	if h.look in [Look.HOME, Look.GRAND, Look.BRICKWORK, Look.VILLAGE] and slopes[peak / 3].y < 0.94:
+	if h.look in [Look.HOME, Look.GRAND, Look.BRICKWORK, Look.VILLAGE, Look.POSTWAR] and slopes[peak / 3].y < 0.94:
 		# the ridge: from the highest corner to the furthest other one as high
 		var far := r[peak]
 		for p in r:
@@ -1365,6 +1365,7 @@ static func _adorn(m: Mesher, h: House, w: Wall) -> void:
 			if h.traits & Trait.BALCONY * 3 and w.wide > 8.0 and floors > 1 and w.top < w.eave + 0.6:
 				_steel_balconies(m, h, w, d, floors)
 		Look.POSTWAR, Look.MODERN:
+			_attic(m, h, w, d)
 			if floors < 2 or w.wide < 7.0 or pick(h.like, 12, 100) > 62 or w.gable:
 				return
 			var pitch: float = 3.0 if h.look == Look.POSTWAR else 3.4
@@ -1373,10 +1374,20 @@ static func _adorn(m: Mesher, h: House, w: Wall) -> void:
 			var c := h.paint.lerp(Color.WHITE, 0.5) if h.look == Look.POSTWAR else Color("6f7880")
 			if h.look == Look.POSTWAR and pick(h.like, 14, 3) == 0: c = TRIM[pick(h.like, 11, TRIM.size())].lerp(Color("c8c4ba"), 0.45)
 			var step := 3 if n > 5 else 2
+			var stairs := floori((h.seed + 0.5) / 32.0 * n) if h.look == Look.POSTWAR and w.bits & Bit.DOOR and n > 2.0 else -1
+			var open := pick(h.like, 23, 3) == 0      # bars and flower boxes instead of a parapet
 			for k in range(1 if n > 2 else 0, int(n), step):
 				if k / step > 3: break
+				if k == stairs: continue
 				for f in range(2 if w.bits & Bit.SHOPFRONT else 1, mini(floors, 7)):    # the name of the shop goes first
-					_box(m, w.a + d * (cell * k + 0.1), d, cell - 0.2, 1.15, h.ground + h.storey * f - 0.15, h.ground + h.storey * f + 0.85, c)
+					var at := w.a + d * (cell * k + 0.1)
+					var y := h.ground + h.storey * f
+					if open:
+						_box(m, at, d, cell - 0.2, 1.15, y - 0.15, y + 0.05, c)
+						_rail(m, h, at, d, cell - 0.2, 1.15, y + 0.05, 0.9)
+						if pick(h.like, 24 + f * 8 + k, 5) < 2: _flowers(m, at + d * 0.2 + w.out * 1.17, d, cell - 0.6, y + 0.7, pick(h.like, 24 + f, 3))
+					else:
+						_box(m, at, d, cell - 0.2, 1.15, y - 0.15, y + 0.85, c)
 		Look.HOTEL, Look.CULTURE, Look.HOSPITAL:
 			if w.bits & Bit.DOOR and w.wide > 5.0 and tall > 3.6:
 				var n := _columns(h, w.wide, {Look.HOTEL: 2.7, Look.HOSPITAL: 3.3, Look.CULTURE: 3.2}[h.look])
@@ -1384,11 +1395,53 @@ static func _adorn(m: Mesher, h: House, w: Wall) -> void:
 				var at := clampf((floorf((h.seed + 0.5) / 32.0 * n) + 0.5) * w.wide / n - wide / 2.0, 0.0, w.wide - wide)
 				_box(m, w.a + d * at, d, wide, 1.7, h.ground + 2.85, h.ground + 3.1, Color("e9e6de") if h.look != Look.HOTEL else Color("7c3b3b"))
 		Look.HOME, Look.VILLAGE:
+			_attic(m, h, w, d)
 			if w.bits & Bit.DOOR and w.wide > 3.0:      # a little roof over the door
 				var n := _columns(h, w.wide, 2.9)
 				var cell := w.wide / n
 				var k := floorf((h.seed + 0.5) / 32.0 * n)
 				_box(m, w.a + d * (cell * (k + 0.5) - 0.8), d, 1.6, 0.8, h.ground + 2.4, h.ground + 2.52, Color("5a5f68"))
+
+
+## What people have built into their roofs since: broad dormers with a flat lid, or windows that lie in the slope.
+static func _attic(m: Mesher, h: House, w: Wall, d: Vector2) -> void:
+	if w.gable or w.wide < 5.0 or w.top > w.eave + 0.6 or h.traits & Trait.KNOWN:
+		return
+	var luck := pick(h.like, 21, 100)
+	if luck > 80:
+		return
+	var rise := _pitch(h, w)
+	var room := 0.0
+	for p in h.roof: room = maxf(room, p.y - w.eave)
+	if rise < 0.5 or rise > 2.2 or room < 2.5:
+		return
+	if luck < 42 and room > 3.0 and w.wide > 6.5:
+		var wide := 1.7 if pick(h.like, 22, 2) else 2.5
+		var y := w.eave + 0.75
+		var count := clampi(floori((w.wide - 2.0) / (wide * 2.0)), 1, 4)
+		for k in count:
+			var u := 1.0 + (w.wide - 2.0) * (k + 0.5) / count - wide / 2.0
+			_dormer(m, h, w.a + d * u - w.out * (0.75 / rise), d, w.out, y, 1.4, rise, wide)
+		return
+	var n := Vector3(w.out.x * rise, 1.0, w.out.y * rise).normalized()
+	var tall := 1.15 / sqrt(1.0 + rise * rise)       # as much of it lies inwards
+	var from := (room * 0.42) / rise
+	var many := clampi(floori((w.wide - 2.0) / 3.2), 1, 5)
+	for k in many:
+		if pick(h.like, 30 + k, 4) == 0: continue
+		var u := 1.0 + (w.wide - 2.0) * (k + 0.5) / many
+		var a := w.a + d * (u - 0.42) - w.out * from
+		var b := a + d * 0.84
+		var back := -w.out * tall
+		var y := w.eave + from * rise
+		var up := n * 0.09
+		m.quad(Vector3(a.x, y, a.y) + up, Vector3(b.x, y, b.y) + up, Vector3(b.x + back.x, y + tall * rise, b.y + back.y) + up, Vector3(a.x + back.x, y + tall * rise, a.y + back.y) + up, n, Color(0.36, 0.38, 0.42, Look.WINDOW / 255.0), Vector2(0.84, 1.15))
+
+
+## A box of geraniums on the rail of a balcony.
+static func _flowers(m: Mesher, at: Vector2, d: Vector2, wide: float, y: float, kind: int) -> void:
+	_box(m, at, d, wide, 0.2, y, y + 0.17, Color("8a5a44"))
+	_box(m, at + d * 0.03, d, wide - 0.06, 0.24, y + 0.17, y + 0.36, [Color("c8453f"), Color("d9678f"), Color("5f9a50")][kind])
 
 
 ## A front of 1890 to 1914: cornices, bays, balconies and what stands on the eaves.
@@ -1425,6 +1478,10 @@ static func _grand(m: Mesher, h: House, w: Wall, d: Vector2, floors: int, whole:
 	_top_out(m, h, w, d, span.x, span.y, brow)
 	if floors < 2 or w.wide < 4.6 or not whole:
 		return
+	if w.bits & Bit.DOOR and w.bits & Bit.SHOPFRONT == 0:      # as wide as the shader spaces the windows
+		var doors := _columns(h, w.wide, 2.7 if h.seed > 17 else 2.15)
+		var x := (floorf((h.seed + 0.5) / 32.0 * doors) + 0.5) * w.wide / doors
+		_box(m, w.a + d * (x - 0.95), d, 1.9, 0.42, h.low - 0.3, h.ground + 0.1, Color("bdb7ab"), false)
 	var low := h.ground + h.storey + 0.02
 	var bay := h.traits / Trait.BAY & 7
 	var wide := clampf(w.wide * 0.34, 2.3, 3.6)
@@ -1618,14 +1675,13 @@ static func _top_out(m: Mesher, h: House, w: Wall, d: Vector2, g0: float, g1: fl
 				_dormer(m, h, w.a + d * (u - 0.75) - w.out * (0.45 / rise if not painted else -0.4), d, w.out, y, tall, rise if not painted else 4.0)
 
 
-static func _dormer(m: Mesher, h: House, at: Vector2, d: Vector2, out: Vector2, y: float, tall: float, rise: float) -> void:
-	const WIDE := 1.5
+static func _dormer(m: Mesher, h: House, at: Vector2, d: Vector2, out: Vector2, y: float, tall: float, rise: float, wide := 1.5) -> void:
 	var a := at
-	var b := at + d * WIDE
+	var b := at + d * wide
 	var back := -out * tall / rise
 	var top := y + tall
 	var n := Vector3(out.x, 0, out.y)
-	m.quad(Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), Vector3(b.x, top, b.y), Vector3(a.x, top, a.y), n, Color(h.trim, Look.WINDOW / 255.0), Vector2(WIDE, tall))
+	m.quad(Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), Vector3(b.x, top, b.y), Vector3(a.x, top, a.y), n, Color(h.trim, Look.WINDOW / 255.0), Vector2(wide, tall))
 	var side := Color(h.tiles.darkened(0.12), 0.0)
 	var k := m.v.size()
 	for q: Array in [[a, y], [a, top], [a + back, top]]: m.put(Vector3(q[0].x, q[1], q[0].y), Vector3(-d.x, 0, -d.y), side, Vector2.ZERO, Vector2.ZERO)
@@ -1633,7 +1689,7 @@ static func _dormer(m: Mesher, h: House, at: Vector2, d: Vector2, out: Vector2, 
 	m.i.append_array([k, k + 1, k + 2, k + 3, k + 5, k + 4])
 	var c := [a - d * 0.15 + out * 0.2, b + d * 0.15 + out * 0.2, b + d * 0.15 + back, a - d * 0.15 + back]
 	var roof := Color(h.tiles, 0.0)
-	m.quad(Vector3(c[0].x, top, c[0].y), Vector3(c[1].x, top, c[1].y), Vector3(c[1].x, top + 0.2, c[1].y), Vector3(c[0].x, top + 0.2, c[0].y), n, roof, Vector2(WIDE + 0.3, 0.2))
+	m.quad(Vector3(c[0].x, top, c[0].y), Vector3(c[1].x, top, c[1].y), Vector3(c[1].x, top + 0.2, c[1].y), Vector3(c[0].x, top + 0.2, c[0].y), n, roof, Vector2(wide + 0.3, 0.2))
 	m.quad(Vector3(c[0].x, top + 0.2, c[0].y), Vector3(c[1].x, top + 0.2, c[1].y), Vector3(c[2].x, top + 0.2, c[2].y), Vector3(c[3].x, top + 0.2, c[3].y), Vector3.UP, roof)
 
 
