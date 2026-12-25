@@ -377,7 +377,7 @@ func _end(s: int, node: int) -> PackedFloat32Array:
 		var own := _levels(way, ahead == (k == 0))
 		var x: int = best[k]
 		var phi: float = angle[k]
-		if x < 0 or phi < 1.7 or phi > 5.0:      # a corner: both run on into the junction, as far as the middle of the other one
+		if x < 0 or phi < 1.7 or phi > 5.0 or _is_corner(node, road, own.x, _levels(net.sway[x], (net.sa[x] == node) == (k == 1)).x, phi):      # a corner: both run on into the junction, as far as the middle of the other one
 			var lean := 0.0
 			if x >= 0 and phi < 1.45:
 				lean = minf(1.0 / tan(maxf(phi, 0.1)), minf(long, net.flat(net.sa[x]).distance_to(net.flat(net.sb[x]))) * 0.45 / own.z)
@@ -392,6 +392,12 @@ func _end(s: int, node: int) -> PackedFloat32Array:
 		var room := minf(long, net.flat(net.sa[x]).distance_to(net.flat(net.sb[x]))) * 0.45 / o
 		out.append_array([minf(1.0 / tan(phi / 2.0), room), h, q, o, 1.0])
 	return out
+
+
+## A wide and a narrow street that meet at a junction in an obtuse angle: they form a corner too, unless their edges cross behind the node.
+func _is_corner(node: int, road: bool, a: float, b: float, phi: float) -> bool:
+	return phi < 2.6 and absf(a - b) > 0.3 and a * cos(phi) + b > 0.05 and b * cos(phi) + a > 0.05 \
+		and (arms[node] as Array).filter(func(o: int) -> bool: return (net.kind[net.sway[o]] < 14) == road).size() > 2
 
 
 ## [segment, start, direction, stations]. A station is [metres along, height, and for the right and the left side

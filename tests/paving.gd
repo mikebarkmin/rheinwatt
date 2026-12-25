@@ -122,7 +122,7 @@ func _level(net: Streets) -> void:
 func _parked(net: Streets) -> void:
 	var many := 0
 	var least := INF
-	for place in ["Luegallee", "Dorfstraße", "Gerresheim"]:
+	for place in ["Luegallee", "51.23155, 6.7562", "Belsenplatz", "Hansaallee", "Heerdter Sandberg", "Dorfstraße", "Gerresheim"]:
 		var r := Roam.new(net, net.find(place))
 		var b := ChunkBuilder.new(r, true)
 		var key := Vector2i((r.pts[0] / 96.0).floor())
@@ -150,7 +150,7 @@ func _cutting(net: Streets) -> void:
 func _corners(net: Streets) -> void:
 	var many := 0
 	var open := 0
-	for place in ["Luegallee", "Dorfstraße", "51.246544, 6.754603", "51.256490, 6.720680"]:
+	for place in ["Luegallee", "51.23155, 6.7562", "Belsenplatz", "Hansaallee", "Heerdter Sandberg", "Dorfstraße", "51.246544, 6.754603", "51.256490, 6.720680"]:
 		var at: Vector2 = Roam.new(net, net.find(place)).pts[0]
 		var key := Vector2i((at / 96.0).floor())
 		var p := _paving(net, key)
@@ -162,17 +162,27 @@ func _corners(net: Streets) -> void:
 				var ring: PackedVector2Array = x[0]
 				if Paving._area(ring) < 0.2:
 					continue
-				var q := ring[0].lerp(ring[(x[4] + x[5]) / 2], 0.8) - p.base
 				many += 1
-				var hit := false
-				for i in range(0, p.v.size(), 3):
-					if Geometry2D.point_is_inside_triangle(q, Vector2(p.v[i].x, p.v[i].z), Vector2(p.v[i + 1].x, p.v[i + 1].z), Vector2(p.v[i + 2].x, p.v[i + 2].z)):
-						hit = true
-						break
-				if not hit:
-					print("      open at ", Landmarks.to_map(q + p.base))
-					open += 1
+				for m in range(1, ring.size() - 1):          # the middle of each of its triangles, and the edge of the streets beside it
+					var q := (ring[0] + ring[m] + ring[m + 1]) / 3.0 - p.base
+					if absf((ring[m] - ring[0]).cross(ring[m + 1] - ring[0])) > 0.02 and not _paved(p, q):
+						print("      open at ", Landmarks.to_map(q + p.base))
+						open += 1
+				for m: int in [1, ring.size() - 1] if x[1] and ring.size() == 8 else []:
+					var q := ring[0].lerp(ring[m], 0.5)
+					var away := (q - ring[0]).normalized().orthogonal() * 0.12
+					for w: Vector2 in [q + away, q - away]:
+						if Geometry2D.is_point_in_polygon(w, ring) or _paved(p, w - p.base): continue
+						print("      gap beside ", Landmarks.to_map(w))
+						open += 1
 	_check(many > 10 and open == 0, "%d corners at junctions are rounded, %d of them open" % [many, open])
+
+
+func _paved(p: Paving, q: Vector2) -> bool:
+	for i in range(0, p.v.size(), 3):
+		if Geometry2D.point_is_inside_triangle(q, Vector2(p.v[i].x, p.v[i].z), Vector2(p.v[i + 1].x, p.v[i + 1].z), Vector2(p.v[i + 2].x, p.v[i + 2].z)): return true
+	return false
+
 
 
 func _paving(net: Streets, key: Vector2i) -> Paving:
