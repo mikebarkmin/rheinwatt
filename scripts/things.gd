@@ -182,6 +182,7 @@ func build(net: Streets, base: Vector2, size: float, height: Callable, blocked :
 	var n := [PackedVector3Array(), PackedVector3Array()]
 	var c := [PackedColorArray(), PackedColorArray()]
 	for i in inside(Rect2(base, Vector2.ONE * size)):
+		if kinds[i] == 12 and LandmarksCenter.is_pillar(place(i)): continue      # with a figure on top: a sight
 		var p := roadside(net, i, blocked, walls)
 		if not p.is_finite():
 			continue

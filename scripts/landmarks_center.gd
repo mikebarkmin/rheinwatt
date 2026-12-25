@@ -6,6 +6,17 @@ class_name LandmarksCenter extends RefCounted
 ##
 ##   koe               bridge walls and fountains from the survey, water from OSM. Arches, lamps and the number of balusters after photos,
 ##                     their sizes and the places of the lamps along the water estimated.
+##   carlsplatz        square from OSM; number, places and wares of the stalls estimated.
+##   promenade         walls from the survey; benches, lamps, vault doors and sunshades estimated.
+##   altstadt          fountain and monument from OSM; pub tables estimated.
+##   k20, andreas      outlines and heights from the survey, fronts and towers simplified from memory.
+##   ratinger_tor      two houses from the survey, columns estimated.
+##   jaegerhof         outline and height from the survey, windows, roof and balcony estimated.
+##   hafen             crane from OSM, its shape estimated; railing, bollards, lamps and tables along the quay estimated.
+##   nordpark, rosse   basin, pond and statues from OSM; jets, rocks, lanterns and pines estimated.
+##   pillars_*         places and names from OSM ("Säulenheilige"), clothes and the way they look estimated.
+##   hofgarten_art, ehrenhof_art, kaiser, industrie    places from OSM and survey, figures simplified, sizes estimated.
+##   xmas_*, wheel     only with the Christmas lights; places and sizes estimated.
 
 const STONE := Color("cfc8b8")
 const LIGHT := Color("e2dccd")
@@ -777,6 +788,8 @@ const PILLARS := {
 	"pillars_west": [[1549.6, 1433.8, 2.6, "pair"], [1454.3, 1806.9, 0.4, "bride"], [1454.4, 1298.9, 0.2, "stranger"]],
 	"pillars_station": [[2927.8, 2155.4, 0.6, "photographer"], [2596.4, 1755.2, 1.8, "father"]],
 	"pillars_marlis": [[725.4, 2578.3, 2.4, "marlis"]],
+	"pillars_tourist": [[284.5, -2220.1, 1.0, "tourist"]],
+	"pillars_reader": [[5185.6, 721.0, 1.4, "reader"]],
 	"hofgarten_art": [[1721.9, 911.3, 1.2, "pair"]],
 	"ehrenhof_art": [[1500.1, 692.8, 0.3, "business"]]}
 
@@ -784,9 +797,14 @@ const PILLARS := {
 static func _pillar_people(k: Landmarks.Kit, id: String) -> void:
 	var o := _home(id)
 	var base: float = Landmarks.SITES[id].base
+	var net := Streets.shared()
 	for l: Array in PILLARS[id]:
 		var p := Vector2(l[0], l[1])
-		var y: float = _land(p, 36.0) - base + 3.12
+		var q := Things.beside(net, p, Vector2(0.5, 0.5)) if net != null else p
+		if q.is_finite(): p = q                           # beside the way, not on it
+		var y: float = _land(p, 36.0) - base
+		_pillar(k, p - o, y, l[2])
+		y += 3.42
 		var d := Vector2.from_angle(l[2])
 		var side := d.orthogonal()
 		match str(l[3]):
@@ -806,10 +824,36 @@ static func _pillar_people(k: Landmarks.Kit, id: String) -> void:
 			"father":
 				_person(k, _up(p - o - side * 0.2, y), d, 1.02, Color("6d86a8"), Color("3c4048"), Color("4a3426"))
 				_person(k, _up(p - o + side * 0.26, y), d, 0.66, Color("e0b03c"), Color("3f5f8c"), Color("8a5a2c"))
+			"tourist":
+				_person(k, _up(p - o, y), d, 1.0, Color("e8c050"), Color("b8a878"), Color("7a5030"))
+				k.box(p - o + side * 0.45, d, 0.34, 0.12, y, y + 0.62, Color("a83a34"))
+			"reader":
+				_person(k, _up(p - o, y), d, 0.95, Color("4f7f78"), Color("5a4a5c"), Color("8a4a2c"))
+				k.bar(_up(p - o + d * 0.3 - side * 0.16, y + 1.12), _up(p - o + d * 0.3 + side * 0.16, y + 1.12), 0.22, 0.05, Color("f4efe2"), false)
 			"marlis": _person(k, _up(p - o, y), d, 0.95, Color("a8486a"), Color("40384a"), Color("c8a050"))
 			"business":
 				_person(k, _up(p - o, y), d, 1.02, Color("3a3f4c"), Color("3a3f4c"), Color("3a2c22"))
 				k.box(p - o + side * 0.42, d, 0.2, 0.06, y + 0.35, y + 0.68, Color("4a3426"))
+
+
+## True where Things must not put a column of its own.
+static func is_pillar(p: Vector2) -> bool:
+	for id: String in PILLARS:
+		for l: Array in PILLARS[id]:
+			if Vector2(l[0], l[1]).distance_to(p) < 2.0: return true
+	return false
+
+
+## The column itself, like Furniture's but with a flat lid to stand on.
+static func _pillar(k: Landmarks.Kit, p: Vector2, y: float, turn: float) -> void:
+	var stone := Color("a9aca8")
+	k.turned(p, [[0.66, y - 0.7], [0.66, y + 0.34, stone], [0.6, y + 0.38, stone], [0.6, y + 2.92, Color("e4e6ea")], [0.8, y + 2.98, Color("8b929c")], [0.8, y + 3.12, Color("8b929c")], [0.62, y + 3.2, Color("c9ced6")], [0.6, y + 3.42, Color("c9ced6")], [0.01, y + 3.43, Color("c9ced6")]], 14)
+	var tints := ["ffb648", "58b7c4", "f0605a", "7a4f9e", "5fae6b", "ffd84f", "2f5fae"]
+	for i in 7:
+		var n := Vector2.from_angle(turn + i * TAU / 7)
+		k.sign_(_up(p + n * 0.56, y + 0.55 + (i % 3) * 0.14), n, 0.48, 1.35, Color(str(tints[i])), false, 0.07, false)
+		k.sign_(_up(p + n * 0.56, y + 1.0 + (i % 3) * 0.14), n, 0.26, 0.6, Color(str(tints[(i + 3) % 7])), false, 0.09, false)
+		k.sign_(_up(p + n * 0.56, y + 2.2 + (i % 2) * 0.05), n, 0.44, 0.55, Color(str(tints[(i + 5) % 7])), false, 0.07, false)
 
 
 ## A person in clothes, about 1.8 m at size 1.
@@ -854,6 +898,8 @@ static func _pillars_station(k: Landmarks.Kit) -> void: _pillar_people(k, "pilla
 
 
 static func _pillars_marlis(k: Landmarks.Kit) -> void: _pillar_people(k, "pillars_marlis")
+static func _pillars_tourist(k: Landmarks.Kit) -> void: _pillar_people(k, "pillars_tourist")
+static func _pillars_reader(k: Landmarks.Kit) -> void: _pillar_people(k, "pillars_reader")
 
 
 ## Hofgarten: the belling stag, the fairy tale fountain with three marble children, a pair on a column.
