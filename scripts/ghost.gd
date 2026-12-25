@@ -27,11 +27,8 @@ func load_best(route: Route, who: String, figure: Cyclist) -> void:
 	hide()
 	if route is Roam:
 		return
-	var f := FileAccess.open(file_of(route, who), FileAccess.READ)
-	if f == null:
-		return
-	var data: Variant = f.get_var()
-	if not data is Dictionary or not data.get("track") is PackedFloat32Array or data.track.size() < 2:
+	var data := Keep.data(file_of(route, who))
+	if not data.get("track") is PackedFloat32Array or data.track.size() < 2 or data.get("seconds") is not float:
 		return
 	track = data.track
 	seconds = data.seconds
@@ -88,8 +85,5 @@ func keep(route: Route, who: String, ridden: PackedFloat32Array, took: float) ->
 	var before := seconds
 	if route is Roam or ridden.size() < 10 or before > 0.0 and took >= before:
 		return before
-	DirAccess.make_dir_recursive_absolute(FOLDER)
-	var f := FileAccess.open(file_of(route, who), FileAccess.WRITE)
-	if f:
-		f.store_var({track = ridden, seconds = took})
+	Keep.store_data(file_of(route, who), {track = ridden, seconds = took})
 	return before

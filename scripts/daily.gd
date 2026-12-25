@@ -31,7 +31,7 @@ var _file := ConfigFile.new()
 func open(rider: String, day: int, city := true) -> void:
 	who = rider
 	_day = day
-	_file.load(FILE)
+	_file = Keep.config(FILE)
 	var list := TASKS.filter(func(t: Array) -> bool: return city or not t[4])
 	task = list[posmod(hash("%s %d" % [rider, day / list.size()]) + day * 5, list.size())]      # 5 and 12, or 5 and 6, share no divisor: all of them come round
 	var last: int = _file.get_value(who, "last", 0)
@@ -61,7 +61,7 @@ func save() -> void:
 		_file.set_value(who, "last", _day)
 		_file.set_value(who, "streak", streak)
 		_file.set_value(who, "total", total)
-	_file.save(FILE)
+	Keep.store_config(_file, FILE)
 
 
 func line() -> String:

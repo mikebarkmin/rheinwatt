@@ -117,9 +117,6 @@ msgstr "%.1f von %d km Straßen mit Namen\n%d von %d Sehenswürdigkeiten"
 msgid "%.1f s"
 msgstr "%.1f s"
 
-msgid "%.2f km in %s"
-msgstr "%.2f km in %s"
-
 msgid "%.2f watts for each heartbeat in the steady parts"
 msgstr "%.2f Watt pro Herzschlag in den gleichmäßigen Teilen"
 
@@ -384,23 +381,14 @@ msgstr "Winter, Frost"
 msgid "Autumn rain"
 msgstr "Herbstregen"
 
-msgid "Average  %.1f km/h   ·   %d W"
-msgstr "Durchschnitt  %.1f km/h   ·   %d W"
-
-msgid "Average heart rate  %d bpm"
-msgstr "Durchschnittspuls  %d bpm"
-
 msgid "Aylin"
 msgstr "Aylin"
 
 msgid "BEST POWER"
 msgstr "BESTLEISTUNG"
 
-msgid "BIKE AND RIDER"
-msgstr "RAD UND FAHRER"
-
 msgid "Back"
-msgstr "Handrücken"
+msgstr "Zurück"
 
 msgid "Back for more?"
 msgstr "Noch nicht genug?"
@@ -729,9 +717,6 @@ msgstr "Entdeckerkarte"
 msgid "Eyes"
 msgstr "Augen"
 
-msgid "F3, also during a ride: free camera with coordinates and the rideable streets in colour"
-msgstr "F3, auch während der Fahrt: freie Kamera mit Koordinaten und farbig markierten befahrbaren Straßen"
-
 msgid "FINISH"
 msgstr "ZIEL"
 
@@ -812,9 +797,6 @@ msgstr "Fleher Brücke"
 
 msgid "Flughafenbrücke"
 msgstr "Flughafenbrücke"
-
-msgid "Fly over the map"
-msgstr "Über die Karte fliegen"
 
 msgid "Follow  ·  %d W  (F)"
 msgstr "Mitfahren  ·  %d W  (F)"
@@ -1206,9 +1188,6 @@ msgstr "Neue Bestzeit!   %s schneller"
 msgid "New landmark   %s   %d of %d"
 msgstr "Neue Sehenswürdigkeit   %s   %d von %d"
 
-msgid "New rider"
-msgstr "Neuer Fahrer"
-
 msgid "New streets  %.1f km%s"
 msgstr "Neue Straßen  %.1f km%s"
 
@@ -1443,9 +1422,6 @@ msgstr "Schnelle Beine 8 × 1 · 35 min"
 msgid "RIDE"
 msgstr "LOSFAHREN"
 
-msgid "ROUTE"
-msgstr "STRECKE"
-
 msgid "Race"
 msgstr "Rennen"
 
@@ -1566,12 +1542,6 @@ msgstr "Raue Wege rütteln"
 msgid "Round, retro"
 msgstr "Rund, retro"
 
-msgid "SENSORS"
-msgstr "SENSOREN"
-
-msgid "SOUND AND VIEW"
-msgstr "TON UND ANSICHT"
-
 msgid "START"
 msgstr "START"
 
@@ -1592,9 +1562,6 @@ msgstr "Speichern"
 
 msgid "Save and use"
 msgstr "Speichern und nutzen"
-
-msgid "Saved as %s, and as FIT for Strava and others"
-msgstr "Gespeichert als %s und als FIT für Strava und andere"
 
 msgid "Says intervals, climbs and pauses aloud."
 msgstr "Sagt Intervalle, Anstiege und Pausen laut an."
@@ -1628,9 +1595,6 @@ msgstr "Jahreszeit"
 
 msgid "See you around!"
 msgstr "Man sieht sich!"
-
-msgid "Select sensors   ·   Power: %s"
-msgstr "Sensoren wählen   ·   Leistung: %s"
 
 msgid "Sensor"
 msgstr "Sensor"
@@ -1838,9 +1802,6 @@ msgstr "%d ältere Fahrten übernehmen"
 
 msgid "Take over one older ride"
 msgstr "Eine ältere Fahrt übernehmen"
-
-msgid "Targets follow your FTP. A trainer with automatic resistance is set to them."
-msgstr "Die Vorgaben folgen deiner FTP. Ein Trainer mit automatischem Widerstand wird darauf eingestellt."
 
 msgid "Team kit"
 msgstr "Teamtrikot"
@@ -3307,3 +3268,237 @@ msgid "From 1936, and protected as a monument."
 msgstr "Von 1936 und unter Denkmalschutz."
 msgid "Not in service"
 msgstr "Betriebsfahrt"
+
+msgid "Your bike"
+msgstr "Dein Rad"
+
+msgid "Power, cadence and pulse come from your bike, a power meter or a chest strap, with Bluetooth or ANT+. Pedal a few turns so that they wake up."
+msgstr "Leistung, Trittfrequenz und Puls kommen von deinem Rad, einem Leistungsmesser oder einem Brustgurt, über Bluetooth oder ANT+. Tritt ein paar Umdrehungen, damit sie aufwachen."
+
+msgid "Look for sensors"
+msgstr "Sensoren suchen"
+
+msgid "Chosen: %s"
+msgstr "Gewählt: %s"
+
+msgid "Step %d of %d"
+msgstr "Schritt %d von %d"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Low"
+msgstr "Niedrig"
+
+msgid "The picture was jerky   graphics are now: %s"
+msgstr "Das Bild hat geruckelt   Grafik jetzt: %s"
+
+msgid "One moment…"
+msgstr "Einen Moment…"
+
+msgid "Like last time"
+msgstr "Wie letztes Mal"
+
+msgid "Ride ended"
+msgstr "Fahrt beendet"
+
+msgid "By the Rhine"
+msgstr "Am Rhein"
+
+msgid "Picture saved   (F12)"
+msgstr "Bild gespeichert   (F12)"
+
+msgid "Distance"
+msgstr "Strecke"
+
+msgid "%.2f km"
+msgstr "%.2f km"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Average speed"
+msgstr "Ø Tempo"
+
+msgid "Average power"
+msgstr "Ø Leistung"
+
+msgid "Work"
+msgstr "Arbeit"
+
+msgid "%d kJ"
+msgstr "%d kJ"
+
+msgid "Climbing"
+msgstr "Bergauf"
+
+msgid "Average pulse"
+msgstr "Ø Puls"
+
+msgid "Load"
+msgstr "Belastung"
+
+msgid "Saved, also as FIT for Strava and others"
+msgstr "Gespeichert, auch als FIT für Strava und andere"
+
+msgid "Find and choose sensors for power, cadence and pulse"
+msgstr "Sensoren für Leistung, Trittfrequenz und Puls suchen und auswählen"
+
+msgid "Power: %s"
+msgstr "Leistung: %s"
+
+msgid "Who is riding"
+msgstr "Wer fährt"
+
+msgid "Ride"
+msgstr "Fahren"
+
+msgid "Rider and bike"
+msgstr "Fahrer und Rad"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "The route, length, effort and workout of your last ride"
+msgstr "Strecke, Länge, Intensität und Training deiner letzten Fahrt"
+
+msgid "Where to ride: free through the city, a tour, or a track of your own"
+msgstr "Wo du fährst: frei durch die Stadt, eine Tour oder ein eigener Track"
+
+msgid "Ride a track from your bike computer or from the web. You can also drop the file on this window."
+msgstr "Fahre einen Track von deinem Radcomputer oder aus dem Netz. Du kannst die Datei auch auf dieses Fenster ziehen."
+
+msgid "Targets follow your FTP. The game shows and says them; on a bike with a lever you set the resistance yourself."
+msgstr "Die Vorgaben richten sich nach deiner FTP. Das Spiel zeigt und sagt sie an; bei einem Rad mit Hebel stellst du den Widerstand selbst ein."
+
+msgid "Fly  (F3)"
+msgstr "Fliegen  (F3)"
+
+msgid "Look at the map from the air, also during a ride: free camera with coordinates and the rideable streets in colour"
+msgstr "Die Karte aus der Luft ansehen, auch während einer Fahrt: freie Kamera mit Koordinaten und den befahrbaren Straßen in Farbe"
+
+msgid "Your weight decides how fast you climb."
+msgstr "Dein Gewicht bestimmt, wie schnell du bergauf kommst."
+
+msgid "The colours of power and pulse, and a limit for your pulse"
+msgstr "Die Farben für Leistung und Puls und eine Grenze für deinen Puls"
+
+msgid "The power you can hold for about an hour. All targets follow it. The workout “FTP test, ramp” finds yours."
+msgstr "Die Leistung, die du etwa eine Stunde halten kannst. Alle Vorgaben richten sich danach. Das Training „FTP-Test, Rampe“ findet deine."
+
+msgid "Zones"
+msgstr "Zonen"
+
+msgid "Bike"
+msgstr "Rad"
+
+msgid "Figure"
+msgstr "Figur"
+
+msgid "SOMEBODY ELSE"
+msgstr "JEMAND ANDERES"
+
+msgid "Name of a new rider"
+msgstr "Name für neuen Fahrer"
+
+msgid "Every rider has their own sensors, FTP, bike, outfit and rides."
+msgstr "Jeder hat eigene Sensoren, FTP, Rad, Kleidung und Fahrten."
+
+msgid "PICTURE"
+msgstr "BILD"
+
+msgid "How far the land is drawn, how fine the shadows and edges are. Automatic goes a step down when the picture jerks."
+msgstr "Wie weit das Land gezeichnet wird und wie fein Schatten und Kanten sind. Automatisch geht eine Stufe herunter, wenn das Bild ruckelt."
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Full screen  (F11)"
+msgstr "Vollbild  (F11)"
+
+msgid "Large numbers while riding"
+msgstr "Große Zahlen beim Fahren"
+
+msgid "Power, cadence and pulse half as large again, for a screen that stands further away"
+msgstr "Leistung, Trittfrequenz und Puls anderthalbmal so groß, für einen Bildschirm, der weiter weg steht"
+
+msgid "SOUND"
+msgstr "TON"
+
+msgid "Voice"
+msgstr "Stimme"
+
+msgid "ON THE WAY"
+msgstr "UNTERWEGS"
+
+msgid "First steps"
+msgstr "Erste Schritte"
+
+msgid "Language, weight, FTP and sensors, one after the other"
+msgstr "Sprache, Gewicht, FTP und Sensoren, eins nach dem anderen"
+
+msgid "My pictures"
+msgstr "Meine Bilder"
+
+msgid "Opens the folder with the pictures of your rides and those taken with F12"
+msgstr "Öffnet den Ordner mit den Bildern deiner Fahrten und denen, die du mit F12 gemacht hast"
+
+msgid "End the ride"
+msgstr "Fahrt beenden"
+
+msgid "Saves the ride and shows how it was"
+msgstr "Speichert die Fahrt und zeigt, wie sie war"
+
+msgid "Try to save again"
+msgstr "Noch einmal speichern"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Welcome to Rheinwatt"
+msgstr "Willkommen bei Rheinwatt"
+
+msgid "Ride your spin bike or trainer through Düsseldorf, Meerbusch and Ratingen. Three short questions, then you can start."
+msgstr "Fahre mit deinem Spinbike oder Rollentrainer durch Düsseldorf, Meerbusch und Ratingen. Drei kurze Fragen, dann geht es los."
+
+msgid "About you"
+msgstr "Über dich"
+
+msgid "Your weight decides how fast you climb. From how often you ride follows a first guess of your power; you can change it at any time."
+msgstr "Dein Gewicht bestimmt, wie schnell du bergauf kommst. Aus der Frage, wie oft du fährst, folgt eine erste Schätzung deiner Leistung; du kannst sie jederzeit ändern."
+
+msgid "I ride a bike"
+msgstr "Ich fahre Rad"
+
+msgid "Now and then"
+msgstr "Ab und zu"
+
+msgid "Every week"
+msgstr "Jede Woche"
+
+msgid "A lot"
+msgstr "Viel"
+
+msgid "FTP is the power you can hold for about an hour. If you do not know it, leave the guess; the workout “FTP test, ramp” measures it later."
+msgstr "FTP ist die Leistung, die du etwa eine Stunde halten kannst. Wenn du sie nicht kennst, lass die Schätzung stehen; das Training „FTP-Test, Rampe“ misst sie später."
+
+msgid "Without sensors you can ride with simulated power: the arrow keys up and down change it. On a bike with a lever or a knob you set the resistance yourself; the game only says when."
+msgstr "Ohne Sensoren kannst du mit simulierter Leistung fahren: Die Pfeiltasten hoch und runter ändern sie. An einem Rad mit Hebel oder Knopf stellst du den Widerstand selbst ein; das Spiel sagt nur, wann."
+
+msgid "The computer was asleep; the ride has waited for you."
+msgstr "Der Computer hat geschlafen; die Fahrt hat auf dich gewartet."
+
+msgid "The ride could not be saved. Is the disk full? Make room and try again."
+msgstr "Die Fahrt konnte nicht gespeichert werden. Ist die Festplatte voll? Schaffe Platz und versuche es noch einmal."
+
+msgid "No signal from the power meter   the ride waits"
+msgstr "Kein Signal vom Leistungsmesser   die Fahrt wartet"

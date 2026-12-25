@@ -16,7 +16,7 @@ const SHOWN := {"load": ["Training load", ""], "seconds": ["Hours", " h"], "metr
 var book: Logbook
 var weight := 75.0
 var today := 0
-var head := UI._label("", 36)
+var head := UI._label("", 32)
 var tip_title := UI._label("", 24)
 var tip_text := UI._label("", 16, SOFT)
 var tip_button := Button.new()
@@ -119,6 +119,8 @@ func _init() -> void:
 	panel.add_child(col)
 	var line := HBoxContainer.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.clip_text = true
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line.add_child(head)
 	old.pressed.connect(func() -> void: take_old.emit())
 	line.add_child(old)
@@ -313,7 +315,7 @@ func close() -> void:
 	closed.emit()
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if visible and e.pressed and e.keycode == KEY_ESCAPE:
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()

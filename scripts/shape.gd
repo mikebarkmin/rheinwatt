@@ -3,6 +3,13 @@ class_name Shape extends RefCounted
 
 ## Skin over closed rings of points. UV: u around, v along; or uv_of(point) if given.
 static func skin(rings: Array, uv_of := Callable()) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin_arrays(rings, uv_of))
+	return mesh
+
+
+## The same without a mesh, for worker threads.
+static func skin_arrays(rings: Array, uv_of := Callable()) -> Array:
 	var n: int = rings[0].size()
 	var m := rings.size()
 	var verts := PackedVector3Array()
@@ -48,9 +55,7 @@ static func skin(rings: Array, uv_of := Callable()) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return arrays
 
 
 ## Does ring direction x along direction point outwards?
@@ -118,6 +123,10 @@ static func loft(points: Array, radii: Array, side := Vector3.RIGHT, sides := 14
 
 ## Box with soft corners.
 static func soft_box(size: Vector3, round := 0.25) -> ArrayMesh:
+	return skin(soft_rings(size, round))
+
+
+static func soft_rings(size: Vector3, round := 0.25) -> Array:
 	var rings := []
 	var h := size / 2.0
 	for s in [[-1.0, 0.0], [-1.0, 1.0 - round], [-1.0 + round * 0.5, 1.0], [1.0 - round * 0.5, 1.0], [1.0, 1.0 - round], [1.0, 0.0]]:
@@ -127,4 +136,4 @@ static func soft_box(size: Vector3, round := 0.25) -> ArrayMesh:
 			var c := Vector2(signf(cos(a)) * pow(absf(cos(a)), 0.35), signf(sin(a)) * pow(absf(sin(a)), 0.35))
 			ring.append(Vector3(c.x * h.x * maxf(s[1], 0.001), s[0] * h.y, c.y * h.z * maxf(s[1], 0.001)))
 		rings.append(ring)
-	return skin(rings)
+	return rings

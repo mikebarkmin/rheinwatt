@@ -1,7 +1,9 @@
 class_name World extends Node3D
 ## Streams the land and the road around the rider, so routes can be any length.
 
-const VIEW := 5               # terrain chunks in each direction
+var view := 5                 # terrain chunks in each direction, see Graphics
+var houses_from := 400.0      # metres to the simple houses of the horizon
+var near := 1.0               # share of the distances at which trees and plants are drawn
 const ROAD_CHUNK := 40.0
 const ROAD_AHEAD := 640.0
 const ROAD_BEHIND := 260.0
@@ -35,6 +37,10 @@ var daylight := Daylight.new(air)
 var weather := Weather.new()
 var focus: Variant = null     # fly mode: the point (city metres, height) around which the land is loaded instead of the rider
 var town: CityMap             # the offline city map, while riding inside it
+var _settled := []            # [middle, builder] once all land around is there
+var _marks_wait := 0          # frames until the landmarks are looked through again
+var _works := []              # closed roads whose barriers are still being made: [task, holder, node, place, turn]
+var _warm := []               # models that will be needed sooner or later
 var marks := {}               # landmark -> node
 var _mark_job := []           # [task, id] while its mesh is being made
 var credit := Label.new()
@@ -171,9 +177,42 @@ func load_route(r: Route) -> void:
 	else:
 		source.stop()
 	# with a horizon the haze is thin and goes on; without one the fog must hide the edge of the land
-	facade_mat.set_shader_parameter("far_limit", Horizon.BUILDING_DISTANCE if horizon else 0.0)
+	_settled = []
+	_marks_wait = 0
+	_show_reach()
 	air.fog_mode = Environment.FOG_MODE_EXPONENTIAL if horizon else Environment.FOG_MODE_DEPTH
 	set_haze()
+
+
+## How far the land goes and from where on the simple houses stand, see Graphics.
+func set_reach(pieces: int, houses: float, share: float) -> void:
+	view = pieces
+	houses_from = houses
+	_settled = []
+	if not is_equal_approx(near, share):
+		for k: Vector2i in chunks: _nearer(chunks[k], share / near)
+		near = share
+	_show_reach()
+
+
+func _show_reach() -> void:
+	facade_mat.set_shader_parameter("far_limit", houses_from if horizon else 0.0)
+	if horizon: horizon.set_near(houses_from)
+
+
+## Lets plants, trees and small things of a piece of land end earlier.
+static func _nearer(node: Node3D, by: float) -> void:
+	for n in node.get_children():
+		if n is MultiMeshInstance3D:
+			n.visibility_range_end *= by
+			n.visibility_range_begin *= by
+
+
+## Keeps the line about the map clear of a panel at the left.
+func shift_credit(left: float, shown := true) -> void:
+	var over: CanvasLayer = credit.get_parent()
+	over.offset.x = left / 2.0
+	over.visible = shown
 
 
 ## With a horizon the haze follows the time of day; without one the fog closes earlier in the mist.
@@ -232,6 +271,7 @@ func _clear() -> void:
 	if not _mark_job.is_empty():
 		WorkerThreadPool.wait_for_task_completion(_mark_job[0])
 		_mark_job = []
+	_place_works(true)
 	for id in marks:
 		marks[id].queue_free()
 	marks.clear()
@@ -267,7 +307,9 @@ func update(d: float, cam: Vector3) -> void:
 		credit.text = source.status
 	_update_land(route.origin + Vector2(here.x, here.z))
 	if town:
-		_update_marks(route.origin + Vector2(here.x, here.z))
+		_marks_wait -= 1
+		if _marks_wait <= 0 or not _mark_job.is_empty():
+			_update_marks(route.origin + Vector2(here.x, here.z))
 	if horizon:
 		horizon.update(route.origin + Vector2(here.x, here.z))
 	_update_road(d)
@@ -312,6 +354,7 @@ func _update_marks(p: Vector2) -> void:
 		elif far < reach:
 			_mark_job = [WorkerThreadPool.add_task(func(): Landmarks.meshes(id)), id]
 			return
+	_marks_wait = 15                 # nothing is missing: a few times a second is enough
 
 
 func _site(id: String) -> Dictionary:
@@ -322,6 +365,9 @@ func _site(id: String) -> Dictionary:
 
 func _update_land(p: Vector2) -> void:
 	var mid := Vector2i((p / ChunkBuilder.SIZE).floor())
+	if jobs.is_empty() and stale.is_empty() and _settled == [mid, builder]:
+		return
+	var complete := jobs.is_empty()
 	for k in jobs.keys():
 		if WorkerThreadPool.is_task_completed(jobs[k][0]):
 			WorkerThreadPool.wait_for_task_completion(jobs[k][0])
@@ -331,35 +377,66 @@ func _update_land(p: Vector2) -> void:
 			if chunks.has(k):
 				chunks[k].queue_free()
 			chunks[k] = _make_chunk(k, data)
+			if near != 1.0: _nearer(chunks[k], near)
 			if not outdated:
 				stale.erase(k)
 			break             # at most one per frame, to avoid stutter
 	for k: Vector2i in chunks.keys():
-		if maxi(absi(k.x - mid.x), absi(k.y - mid.y)) > VIEW + 1:
+		if maxi(absi(k.x - mid.x), absi(k.y - mid.y)) > view + 1:
 			chunks[k].queue_free()
 			chunks.erase(k)
+			complete = false
 			break             # freeing a whole row at once is a visible hitch
-	for ring in VIEW + 1:     # nearest first
+	for ring in view + 1:     # nearest first
 		for x in range(-ring, ring + 1):
 			for y in range(-ring, ring + 1):
-				if maxi(absi(x), absi(y)) != ring or jobs.size() >= 8:
+				if maxi(absi(x), absi(y)) != ring:
 					continue
 				var k := mid + Vector2i(x, y)
 				if jobs.has(k) or chunks.has(k) and not stale.has(k):
 					continue
+				complete = false
+				if jobs.size() >= 8:
+					break
 				if town and not town.ready(Rect2(Vector2(k) * ChunkBuilder.SIZE, Vector2.ONE * ChunkBuilder.SIZE)):
 					continue
 				var holder := [null]
 				var b := builder
 				jobs[k] = [WorkerThreadPool.add_task(func(): holder[0] = b.build(k)), holder, b]
+	_settled = [mid, builder] if complete and stale.is_empty() else []
+
+
+## Whether everything around the rider is there.
+func is_ready() -> bool:
+	return paved and jobs.is_empty() and (town == null or town.is_idle() and _mark_job.is_empty() and (horizon == null or horizon.is_idle()))
+
+
+## Loads on for some milliseconds. True once everything is there.
+func hurry(d: float, msec: float) -> bool:
+	var until := Time.get_ticks_usec() + int(msec * 1000.0)
+	update(d, Vector3.ZERO)
+	while not is_ready() and Time.get_ticks_usec() < until:
+		OS.delay_usec(400)
+		update(d, Vector3.ZERO)
+	return is_ready()
+
+
+## In the menu there is time to make one more of the models that would otherwise be made in the middle of a ride. False when all are there.
+func warm_up() -> bool:
+	if _warm.is_empty(): _warm = Shore.KINDS.keys() + [""]
+	if _warm.size() == 1: return false
+	Shore.mesh_of(_warm.pop_front())
+	return true
 
 
 ## Blocks until the land around distance d is there (before showing a new route).
 func finish_loading(d: float) -> void:
+	_marks_wait = 0
 	update(d, Vector3.ZERO)
-	while not paved or not jobs.is_empty() or town and (not town.is_idle() or not _mark_job.is_empty() or horizon and not horizon.is_idle()):
+	while not is_ready():
 		OS.delay_msec(1)
 		update(d, Vector3.ZERO)
+	_place_works(true)
 	for k: int in roads:
 		if roads[k].has_meta("verge"):
 			_grow(roads[k])
@@ -500,6 +577,7 @@ func _scatter(parent: Node3D, mesh: Mesh, mat: Material, buf: PackedFloat32Array
 # --- road
 
 func _update_road(d: float) -> void:
+	if not _works.is_empty(): _place_works()
 	var previous := _span
 	_span = route.road_span(d) if route is Roam else Vector2(0.0, INF)
 	var first := floori(maxf(_span.x, d - ROAD_BEHIND) / ROAD_CHUNK)
@@ -674,9 +752,26 @@ func _close_road(node: Node3D, start: float, stop: float) -> void:
 		var out: Vector2 = closed[0]
 		var at := Streets.shared().node(closed[1])
 		var land := _land_height(Vector2(at.x, at.z) + out * 9.0)
-		var works := _mesh(node, Roadworks.mesh(route.half_at(d), clampf(route.at(d).y - land, 0.0, 2.5)), works_mat)
-		works.position = route.at(d) - node.position       # the drawn road ends a little before the last point
-		works.rotation.y = atan2(-out.x, -out.y)
+		var half := route.half_at(d)
+		var drop := clampf(route.at(d).y - land, 0.0, 2.5)
+		var at_road := route.at(d) - node.position       # the drawn road ends a little before the last point
+		var holder := [null]                # an excavator takes a quarter of a second: not in the middle of a picture
+		_works.append([WorkerThreadPool.add_task(func() -> void: holder[0] = Roadworks.arrays(half, drop)), holder, node, at_road, atan2(-out.x, -out.y)])
+
+
+## Puts up the barriers that are ready, or waits for all of them.
+func _place_works(wait := false) -> void:
+	for i in range(_works.size() - 1, -1, -1):
+		var w: Array = _works[i]
+		if not wait and not WorkerThreadPool.is_task_completed(w[0]): continue
+		WorkerThreadPool.wait_for_task_completion(w[0])
+		_works.remove_at(i)
+		if not is_instance_valid(w[2]) or (w[2] as Node).is_queued_for_deletion(): continue
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, w[1][0])
+		var works := _mesh(w[2], mesh, works_mat)
+		works.position = w[3]
+		works.rotation.y = w[4]
 		works.name = "Roadworks"
 
 
@@ -1132,17 +1227,21 @@ static func puff(sd: int, blobs: Array, rough: float, S: int, R: int) -> ArrayMe
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b: Vector4 in blobs:
 		var c := Vector3(b.x, b.y, b.z)
+		var at := PackedVector3Array()          # every corner once, the noise is slow
+		var out := PackedVector3Array()
+		for i in S:
+			var a := i * TAU / S
+			for j in R + 1:
+				var t := j * PI / R
+				var d := Vector3(sin(t) * cos(a), cos(t), sin(t) * sin(a))
+				out.append(d)
+				at.append(c + d * b.w * (1 + rough * n.get_noise_3dv(d * 3 + c) * 2))
 		for i in S:
 			for j in R:
-				var p := []
-				for o in [[0, 0], [1, 0], [1, 1], [0, 1]]:
-					var a: float = ((i + o[0]) % S) * TAU / S
-					var t: float = (j + o[1]) * PI / R
-					var d := Vector3(sin(t) * cos(a), cos(t), sin(t) * sin(a))
-					p.append([c + d * b.w * (1 + rough * n.get_noise_3dv(d * 3 + c) * 2), d])
+				var p := [i * (R + 1) + j, (i + 1) % S * (R + 1) + j, (i + 1) % S * (R + 1) + j + 1, i * (R + 1) + j + 1]
 				for k in [0, 2, 1, 0, 3, 2]:
-					st.set_normal(p[k][1])
-					st.add_vertex(p[k][0])
+					st.set_normal(out[p[k]])
+					st.add_vertex(at[p[k]])
 	return st.commit()
 
 

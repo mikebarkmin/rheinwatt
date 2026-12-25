@@ -104,10 +104,7 @@ static func write(name: String, steps: Array) -> String:
 		elif is_equal_approx(s[2], s[3]): out += '    <SteadyState Duration="%d" Power="%.3f"%s/>\n' % [s[1], s[2], _rpm(s, "Cadence")]
 		else: out += '    <%s Duration="%d" PowerLow="%.3f" PowerHigh="%.3f"%s/>\n' % ["Warmup" if s[0] == "Warm up" else "Cooldown" if s[0] == "Cool down" else "Ramp", s[1], s[2], s[3], _rpm(s, "Cadence")]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
-	var f := FileAccess.open(file_of(id), FileAccess.WRITE)
-	if f == null: return ""
-	f.store_string(out + "  </workout>\n</workout_file>\n")
-	f.close()
+	if not Keep.fill(file_of(id), (out + "  </workout>\n</workout_file>\n").to_utf8_buffer()): return ""
 	_known.erase(id)
 	return id
 

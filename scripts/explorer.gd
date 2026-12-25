@@ -73,6 +73,7 @@ func open(rider: String) -> void:
 	secrets = {}
 	var f := FileAccess.open(file_of(rider), FileAccess.READ)
 	var data: Variant = f.get_var() if f else null
+	if f and data is not Dictionary: data = Keep.data(file_of(rider))      # damaged: the version before
 	if data is Dictionary:
 		var list: PackedInt32Array = data.get("ridden", PackedInt32Array())
 		for i in range(0, list.size(), 2): ridden[Vector2i(list[i], list[i + 1])] = true
@@ -93,6 +94,7 @@ func reset() -> void:
 
 func save() -> void:
 	if who == "": return
+	Keep.back_up(file_of(who))
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	var list := PackedInt32Array()
 	for k: Vector2i in ridden: list.append_array([k.x, k.y])

@@ -13,7 +13,7 @@ var _file := ConfigFile.new()
 
 func open(rider: String) -> void:
 	who = rider
-	_file.load(FILE)
+	_file = Keep.config(FILE)
 
 
 func of(name: String) -> Dictionary:
@@ -50,7 +50,7 @@ func race() -> Dictionary:
 func _keep(name: String, m: Dictionary) -> void:
 	if who == "": return
 	_file.set_value(who, name, m)
-	_file.save(FILE)
+	Keep.store_config(_file, FILE)
 
 
 ## What somebody says who has sprinted against the rider before, or "".

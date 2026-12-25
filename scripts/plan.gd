@@ -55,30 +55,29 @@ var feel := ["", 0]                 # how the rider feels, and the day
 
 func open(rider: String) -> void:
 	who = rider
-	var c := ConfigFile.new()
-	c.load(FILE)
-	on = c.get_value(who, "on", false)
-	goal = c.get_value(who, "goal", "fitness")
+	var c := Keep.config(FILE)
+	on = Keep.value(c, who, "on", false)
+	goal = Keep.value(c, who, "goal", "fitness")
 	if not GOALS.has(goal): goal = "fitness"
-	hours = c.get_value(who, "hours", 3.0)
-	days = c.get_value(who, "days", [1, 3, 5])
-	start = c.get_value(who, "start", 0)
-	begun = c.get_value(who, "begun", 0)
-	weeks = c.get_value(who, "weeks", 0)
-	km = c.get_value(who, "km", 100)
-	strength = c.get_value(who, "strength", false)
-	from = c.get_value(who, "from", 0.0)
-	reach = c.get_value(who, "reach", 0.0)
-	ftp_then = c.get_value(who, "ftp_then", 0.0)
-	feel = c.get_value(who, "feel", ["", 0])
+	hours = Keep.value(c, who, "hours", 3.0)
+	days = Keep.value(c, who, "days", [1, 3, 5])
+	start = Keep.value(c, who, "start", 0)
+	begun = Keep.value(c, who, "begun", 0)
+	weeks = Keep.value(c, who, "weeks", 0)
+	km = Keep.value(c, who, "km", 100)
+	strength = Keep.value(c, who, "strength", false)
+	from = Keep.value(c, who, "from", 0.0)
+	reach = Keep.value(c, who, "reach", 0.0)
+	ftp_then = Keep.value(c, who, "ftp_then", 0.0)
+	feel = Keep.value(c, who, "feel", ["", 0])
+	if feel.size() != 2: feel = ["", 0]
 
 
 func save() -> void:
 	if who == "": return
-	var c := ConfigFile.new()
-	c.load(FILE)
+	var c := Keep.config(FILE)
 	for k: String in ["on", "goal", "hours", "days", "start", "begun", "weeks", "km", "strength", "from", "reach", "ftp_then", "feel"]: c.set_value(who, k, get(k))
-	c.save(FILE)
+	Keep.store_config(c, FILE)
 
 
 static func monday(day: int) -> int:

@@ -17,6 +17,7 @@ var power_zones := Zones.new()
 var heart_zones := Zones.new()
 var none := UI._label("", 17, SOFT)
 var body := HBoxContainer.new()
+var picture := TextureRect.new()          # taken on the way, see album.gd
 var done := Button.new()
 var _shown := []
 
@@ -222,7 +223,15 @@ func _init() -> void:
 	list.custom_minimum_size.x = 250
 	list.add_theme_font_size_override("font_size", 15)
 	list.item_selected.connect(func(i: int) -> void: _show(_shown[i]))
-	both.add_child(list)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 12)
+	side.add_child(list)
+	picture.custom_minimum_size = Vector2(250, 141)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	side.add_child(picture)
+	both.add_child(side)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
@@ -307,6 +316,8 @@ func _show(r: Dictionary) -> void:
 	more.text = "\n".join(remarks(r))
 	more.visible = more.text != ""
 	none.visible = points.size() < 10
+	picture.texture = Album.of(file)
+	picture.visible = picture.texture != null
 	none.text = "This workout was recorded by your watch; only its summary is known here." if r.has("sport") else "The file of this ride is gone."
 	body.visible = points.size() >= 10
 	if points.size() < 10: return
@@ -351,7 +362,7 @@ func close() -> void:
 	closed.emit()
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if visible and e.pressed and e.keycode == KEY_ESCAPE:
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()

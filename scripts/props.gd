@@ -4,12 +4,19 @@ class_name Props extends RefCounted
 
 ## Joins meshes into one surface, each in its own vertex colour.
 static func merge(parts: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merge_arrays(parts))
+	return m
+
+
+## The same without a mesh. The parts may be arrays as well; then this may run on a worker thread.
+static func merge_arrays(parts: Array) -> Array:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
 	for p in parts:          # [mesh, transform, colour]
-		var a: Array = p[0].surface_get_arrays(0)
+		var a: Array = p[0] if p[0] is Array else p[0].surface_get_arrays(0)
 		var t: Transform3D = p[1]
 		var base := verts.size()
 		for v in a[Mesh.ARRAY_VERTEX]: verts.append(t * v)
@@ -23,12 +30,14 @@ static func merge(parts: Array) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+	return arrays
 
 
 static func _blob(c: Vector3, r: Vector3, rough: float, freq: float, sd: int, S := 14, R := 9) -> ArrayMesh:
+	return Shape.skin(_blob_rings(c, r, rough, freq, sd, S, R))
+
+
+static func _blob_rings(c: Vector3, r: Vector3, rough: float, freq: float, sd: int, S := 14, R := 9) -> Array:
 	var n := FastNoiseLite.new()
 	n.seed = sd
 	n.frequency = freq
@@ -41,7 +50,7 @@ static func _blob(c: Vector3, r: Vector3, rough: float, freq: float, sd: int, S 
 			var d := Vector3(cos(phi) * cos(a), sin(phi), cos(phi) * sin(a))
 			ring.append(d * r * (1.0 + rough * n.get_noise_3dv(d * 2.0 + c)))
 		rings.append(ring)
-	return Shape.skin(rings)
+	return rings
 
 
 static func rock() -> ArrayMesh:
@@ -202,12 +211,9 @@ static func lamp() -> ArrayMesh:
 		[_box(0.24, 0.12, 0.60), Transform3D(Basis(), Vector3(0, 5.0, 0.95)), Color("ffeeb0")]])
 
 
-static func _box(x: float, y: float, z: float) -> ArrayMesh:
-	var m := BoxMesh.new()
-	m.size = Vector3(x, y, z)
-	var a := ArrayMesh.new()
-	a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.get_mesh_arrays())
-	return a
+## Arrays, not a mesh: reading a mesh back for merge() makes the graphics card wait, and a house has dozens of them.
+static func _box(x: float, y: float, z: float) -> Array:
+	return Roadworks._box(Vector3(x, y, z))
 
 
 static var _houses := {}
@@ -232,14 +238,12 @@ static func _house_mesh(kind: int) -> Array:
 	var wood := Color("8b5a44")
 	var white := Color("ffffff")
 	var parts := []
-	var put := func(m: ArrayMesh, at: Vector3, c: Color, b := Basis()): parts.append([m, Transform3D(b, at), c])
+	var put := func(m: Array, at: Vector3, c: Color, b := Basis()): parts.append([m, Transform3D(b, at), c])
 	put.call(_box(7.2, 4.0, 9.2), Vector3(0, -1.5, 0), Color("a7adc4"))
 	put.call(_box(7.0, 3.6, 9.0), Vector3(0, 2.3, 0), wall)
 	var gable := PrismMesh.new()
 	gable.size = Vector3(7.0, 3.1, 9.0)
-	var g := ArrayMesh.new()
-	g.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gable.get_mesh_arrays())
-	put.call(g, Vector3(0, 5.65, 0), wall)
+	put.call(gable.get_mesh_arrays(), Vector3(0, 5.65, 0), wall)
 	var slope := atan2(3.1, 3.5)
 	for s in [-1, 1]:
 		var tilt := Basis(Vector3.BACK, -s * slope)

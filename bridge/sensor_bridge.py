@@ -241,7 +241,7 @@ class Trainer:
             return  # Keep reading measurements on bikes without usable ERG control.
         last = 0
         try:
-            while not gone.is_set():
+            while not gone.is_set() and self.client.is_connected:
                 watts = self.wanted()
                 if watts != last:
                     last = watts
@@ -316,7 +316,11 @@ async def run_ble(sensor, wanted, out, scan_lock, bike_power=False, kinds=None):
                 out.status(sensor, f"Connected: {name}")
                 if "gr7" in kinds and not out.echo:
                     await Trainer(client, sensor, out).run(gone)
-                await gone.wait()
+                while not gone.is_set() and client.is_connected:   # after a sleep nobody may tell that the link is gone
+                    try:
+                        await asyncio.wait_for(gone.wait(), 5)
+                    except asyncio.TimeoutError:
+                        pass
             out.status(sensor, "Connection lost, retrying")
         except asyncio.CancelledError:
             raise

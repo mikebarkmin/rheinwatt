@@ -3,6 +3,7 @@ class_name Sensors extends Node
 
 signal scan_complete(found: Array, error: String)
 const HOLD := 3.0
+const SILENT := 8.0                  # the bridge says every half second that it is there
 const METRICS := {"power": "Power", "cadence": "Cadence", "resistance": "Resistance", "hr": "Heart rate"}
 const FIELDS := {"power": ["power", "cadence"], "cadence": ["cadence"], "gr7": ["power", "cadence", "resistance"], "hr": ["hr"]}
 const DEFAULTS := {"power": "sim", "cadence": "sim", "hr": "sim", "resistance": "off"}
@@ -30,6 +31,9 @@ var _scan := 0
 var _pending := false
 var _ant := {}
 var bike_id := ""
+var _last_heard := 0.0
+var _pause := 3.0                    # seconds until the bridge is started again; longer every time
+var _again_at := INF
 var gr7: bool:
 	get: return sources.resistance != "off"
 var power_source: String:
@@ -110,6 +114,7 @@ func _radio(type: String) -> Dictionary:
 
 
 func connect_devices() -> void:
+	_again_at = INF
 	var ant := _radio("ant")
 	if devices.is_empty() and not _pending:
 		stop()
@@ -124,6 +129,7 @@ func connect_devices() -> void:
 		_fail("Cannot open sensor port")
 		return
 	_started = _now()
+	_last_heard = _started
 	_heard = false
 	var args := ["run", "--script", bridge(),
 		"--port", str(_udp.get_local_port()), "--managed", JSON.stringify(ant)]
@@ -175,6 +181,7 @@ func stop() -> void:
 		_udp.put_packet('{"stop":true}'.to_utf8_buffer())
 	_udp.close()
 	_pid = -1
+	_again_at = INF
 	_pending = false
 	status.clear()
 	readings.clear()
@@ -199,8 +206,18 @@ func _fail(text: String) -> void:
 		scan_complete.emit([], text)
 
 
+## The bridge is gone. It comes back by itself: the first time soon, then with longer and longer pauses.
+func _lose(why: String) -> void:
+	_pid = -1
+	_fail(why)
+	if _heard and _now() - _started > 60.0: _pause = 3.0
+	_again_at = _now() + _pause
+	_pause = minf(_pause * 2.0, 60.0)
+
+
 func _process(dt: float) -> void:
 	_receive()
+	if _now() > _again_at: connect_devices()
 	_update_values(dt)
 
 
@@ -230,6 +247,7 @@ func _receive() -> void:
 			continue
 		var message: Dictionary = packet.data
 		_heard = true
+		_last_heard = _now()
 		if message.has("alive"):
 			_udp.set_dest_address(_udp.get_packet_ip(), _udp.get_packet_port())
 			_send_control()
@@ -239,8 +257,10 @@ func _receive() -> void:
 		else:
 			_record(message)
 	if _pid > 0 and not OS.is_process_running(_pid):
-		_fail("Sensor bridge stopped")
-		_pid = -1
+		_lose("Sensor bridge stopped" if _heard else "Could not start the bridge. Check uv.")
+	elif _pid > 0 and _heard and _now() - _last_heard > SILENT:
+		stop()                              # it hangs, and ends itself when it hears no more from here
+		_lose("Sensor bridge stopped")
 	elif _pid > 0 and not _heard and _now() - _started > 4.0:
 		for key in devices:
 			status[key] = "Preparing sensor software"

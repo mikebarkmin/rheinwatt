@@ -84,6 +84,8 @@ func _init() -> void:
 		selectors[metric] = choice
 		choice.item_selected.connect(_choose.bind(metric))
 	summary.clip_text = true
+	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	summary.tooltip_text = "Find and choose sensors for power, cadence and pulse"
 	summary.pressed.connect(open)
 
 
@@ -128,7 +130,7 @@ func open() -> void:
 func close() -> void:
 	hide()
 	get_parent().menu.show()
-	summary.grab_focus()
+	if summary.is_visible_in_tree(): summary.grab_focus()
 	changed.emit()
 
 
@@ -203,7 +205,7 @@ func _choose(index: int, metric: String) -> void:
 
 func _summary() -> void:
 	var title: String = sensors.devices.get(sensors.power_source, {}).get("label", "Simulated" if sensors.power_source == "sim" else "Off")
-	summary.text = Lang.t("Select sensors   ·   Power: %s", title)
+	summary.text = Lang.t("Power: %s", title)
 
 
 func refresh() -> void:
